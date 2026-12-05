@@ -67,7 +67,7 @@ class ParityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.write_swf(root)
-            self.write_replay(root, '{"action":"up","state":{"hp":100}}\\n')
+            self.write_replay(root, '{"action":"up","state":{"hp":100}}\n')
             evidence = self.valid_evidence()
             with self.assertRaisesRegex(ValueError, "does not match repository game.swf"):
                 verify(evidence, root)
@@ -76,7 +76,7 @@ class ParityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.write_swf(root)
-            self.write_replay(root, '{"step":0}\\n')
+            self.write_replay(root, '{"step":0}\n')
             evidence = self.valid_evidence()
             evidence["original_swf_sha256"] = hashlib.sha256((root / "game.swf").read_bytes()).hexdigest()
             with self.assertRaisesRegex(ValueError, "valid non-empty action/state JSONL"):
@@ -86,7 +86,7 @@ class ParityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.write_swf(root)
-            self.write_replay(root, '{"action":"up","state":{"hp":100}}\\n')
+            self.write_replay(root, '{"action":"up","state":{"hp":100}}\n')
             evidence = self.valid_evidence()
             evidence["original_swf_sha256"] = hashlib.sha256((root / "game.swf").read_bytes()).hexdigest()
             verify(evidence, root)
