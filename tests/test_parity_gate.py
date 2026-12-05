@@ -63,6 +63,17 @@ class ParityTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "repository-relative"):
                 verify(evidence, root)
 
+    def test_replay_signoff_rejects_hash_not_matching_repository_swf(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write_swf(root)
+            replay = root / "evidence" / "floor00.jsonl"
+            replay.parent.mkdir()
+            replay.write_text('{"step":0}\\n', encoding="utf-8")
+            evidence = self.valid_evidence()
+            with self.assertRaisesRegex(ValueError, "does not match repository game.swf"):
+                verify(evidence, root)
+
     def test_valid_replay_reference_and_swf_hash_are_accepted(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
