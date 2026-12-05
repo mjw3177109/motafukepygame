@@ -67,20 +67,26 @@ class ParityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.write_swf(root)
-            replay = root / "evidence" / "floor00.jsonl"
-            replay.parent.mkdir()
-            replay.write_text('{"step":0}\\n', encoding="utf-8")
+            self.write_replay(root, '{"action":"up","state":{"hp":100}}\\n')
             evidence = self.valid_evidence()
             with self.assertRaisesRegex(ValueError, "does not match repository game.swf"):
+                verify(evidence, root)
+
+    def test_replay_signoff_rejects_existing_but_malformed_trace(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write_swf(root)
+            self.write_replay(root, '{"step":0}\\n')
+            evidence = self.valid_evidence()
+            evidence["original_swf_sha256"] = hashlib.sha256((root / "game.swf").read_bytes()).hexdigest()
+            with self.assertRaisesRegex(ValueError, "valid non-empty action/state JSONL"):
                 verify(evidence, root)
 
     def test_valid_replay_reference_and_swf_hash_are_accepted(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.write_swf(root)
-            replay = root / "evidence" / "floor00.jsonl"
-            replay.parent.mkdir()
-            replay.write_text('{"step":0}\n', encoding="utf-8")
+            self.write_replay(root, '{"action":"up","state":{"hp":100}}\\n')
             evidence = self.valid_evidence()
             evidence["original_swf_sha256"] = hashlib.sha256((root / "game.swf").read_bytes()).hexdigest()
             verify(evidence, root)
@@ -88,6 +94,12 @@ class ParityTests(unittest.TestCase):
     @staticmethod
     def write_swf(root):
         (root / "game.swf").write_bytes(b"test swf fixture")
+
+    @staticmethod
+    def write_replay(root, content):
+        replay = root / "evidence" / "floor00.jsonl"
+        replay.parent.mkdir()
+        replay.write_text(content, encoding="utf-8")
 
     @staticmethod
     def valid_evidence():
