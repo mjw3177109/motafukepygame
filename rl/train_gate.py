@@ -8,6 +8,8 @@ import re
 import sys
 from pathlib import Path
 
+from tools.verify_parity import load_trace
+
 
 REQUIRED_APPROVALS = (
     "all_floors_verified",
@@ -19,7 +21,7 @@ REQUIRED_APPROVALS = (
 
 
 def verify(evidence: dict, repository_root: Path | None = None) -> None:
-    """Validate sign-off shape and bind every replay reference to real repo files."""
+    """Validate sign-off shape and bind every replay reference to real JSONL traces."""
     if not isinstance(evidence, dict):
         raise ValueError("parity signoff must be a JSON object")
     for field in REQUIRED_APPROVALS:
@@ -50,6 +52,10 @@ def verify(evidence: dict, repository_root: Path | None = None) -> None:
         resolved = (root / candidate).resolve()
         if root not in resolved.parents or not resolved.is_file():
             raise ValueError(f"replay_evidence file is missing or outside repository: {reference}")
+        try:
+            load_trace(resolved)
+        except (ValueError, UnicodeError) as exc:
+            raise ValueError(f"replay_evidence is not a valid non-empty action/state JSONL trace: {reference}: {exc}") from exc
 
 
 def main() -> None:
@@ -62,7 +68,7 @@ def main() -> None:
         verify(json.loads(args.evidence.read_text(encoding="utf-8")))
     except (ValueError, json.JSONDecodeError) as exc:
         sys.exit("TRAINING BLOCKED: " + str(exc))
-    print("Prerequisite declaration and referenced files validated; human parity approval remains required.")
+    print("Prerequisite declaration and referenced JSONL traces validated; human parity approval remains required.")
 
 
 if __name__ == "__main__":
