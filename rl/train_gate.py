@@ -3,23 +3,37 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
 
+REQUIRED_APPROVALS = (
+    "all_floors_verified",
+    "all_events_verified",
+    "pygame_approved",
+    "html5_approved",
+    "ending_verified",
+)
+
+
 def verify(evidence: dict) -> None:
-    if not evidence.get("all_floors_verified"):
-        raise ValueError("all original floors must pass replay verification")
-    if not evidence.get("all_events_verified"):
-        raise ValueError("all original events and formulas must be verified")
-    if not evidence.get("pygame_approved") or not evidence.get("html5_approved"):
-        raise ValueError("both clients require visual and functional signoff")
-    if not evidence.get("ending_verified"):
-        raise ValueError("original ending / clear conditions not verified")
-    if not evidence.get("original_swf_sha256") or len(evidence["original_swf_sha256"]) != 64:
-        raise ValueError("original SWF SHA256 required")
-    if not evidence.get("replay_evidence"):
-        raise ValueError("replay evidence references required")
+    """Validate the sign-off declaration's shape, not merely its truthiness.
+
+    Supporting replay files must still be independently inspected before training.
+    """
+    if not isinstance(evidence, dict):
+        raise ValueError("parity signoff must be a JSON object")
+    for field in REQUIRED_APPROVALS:
+        if evidence.get(field) is not True:
+            raise ValueError(f"{field} must be explicitly true")
+    digest = evidence.get("original_swf_sha256")
+    if not isinstance(digest, str) or re.fullmatch(r"[0-9a-fA-F]{64}", digest) is None:
+        raise ValueError("original_swf_sha256 must be exactly 64 hexadecimal characters")
+    references = evidence.get("replay_evidence")
+    if (not isinstance(references, list) or not references or
+            any(not isinstance(item, str) or not item.strip() for item in references)):
+        raise ValueError("replay_evidence must be a non-empty list of file references")
 
 
 def main() -> None:
