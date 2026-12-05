@@ -1,4 +1,7 @@
+import hashlib
+import tempfile
 import unittest
+from pathlib import Path
 
 from tools.verify_parity import compare
 from rl.train_gate import verify
@@ -40,6 +43,40 @@ class ParityTests(unittest.TestCase):
             evidence["replay_evidence"] = references
             with self.subTest(references=references), self.assertRaisesRegex(ValueError, "non-empty list"):
                 verify(evidence)
+
+    def test_replay_references_must_exist_inside_repository(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write_swf(root)
+            evidence = self.valid_evidence()
+            evidence["original_swf_sha256"] = hashlib.sha256((root / "game.swf").read_bytes()).hexdigest()
+            with self.assertRaisesRegex(ValueError, "missing or outside"):
+                verify(evidence, root)
+
+    def test_replay_references_cannot_escape_repository(self):
+        with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryDirectory() as outside:
+            root = Path(directory)
+            self.write_swf(root)
+            evidence = self.valid_evidence()
+            evidence["original_swf_sha256"] = hashlib.sha256((root / "game.swf").read_bytes()).hexdigest()
+            evidence["replay_evidence"] = [str(Path(outside) / "capture.json")]
+            with self.assertRaisesRegex(ValueError, "repository-relative"):
+                verify(evidence, root)
+
+    def test_valid_replay_reference_and_swf_hash_are_accepted(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write_swf(root)
+            replay = root / "evidence" / "floor00.jsonl"
+            replay.parent.mkdir()
+            replay.write_text('{"step":0}\n', encoding="utf-8")
+            evidence = self.valid_evidence()
+            evidence["original_swf_sha256"] = hashlib.sha256((root / "game.swf").read_bytes()).hexdigest()
+            verify(evidence, root)
+
+    @staticmethod
+    def write_swf(root):
+        (root / "game.swf").write_bytes(b"test swf fixture")
 
     @staticmethod
     def valid_evidence():
