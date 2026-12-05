@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -17,23 +18,38 @@ REQUIRED_APPROVALS = (
 )
 
 
-def verify(evidence: dict) -> None:
-    """Validate the sign-off declaration's shape, not merely its truthiness.
-
-    Supporting replay files must still be independently inspected before training.
-    """
+def verify(evidence: dict, repository_root: Path | None = None) -> None:
+    """Validate sign-off shape and bind every replay reference to real repo files."""
     if not isinstance(evidence, dict):
         raise ValueError("parity signoff must be a JSON object")
     for field in REQUIRED_APPROVALS:
         if evidence.get(field) is not True:
             raise ValueError(f"{field} must be explicitly true")
+
+    root = (repository_root or Path.cwd()).resolve()
     digest = evidence.get("original_swf_sha256")
     if not isinstance(digest, str) or re.fullmatch(r"[0-9a-fA-F]{64}", digest) is None:
         raise ValueError("original_swf_sha256 must be exactly 64 hexadecimal characters")
+
+    swf_path = (root / "game.swf").resolve()
+    if not swf_path.is_file() or root not in swf_path.parents:
+        raise ValueError("repository root game.swf is missing or resolves outside repository")
+    actual_digest = hashlib.sha256(swf_path.read_bytes()).hexdigest()
+    if digest.lower() != actual_digest:
+        raise ValueError("original_swf_sha256 does not match repository game.swf")
+
     references = evidence.get("replay_evidence")
     if (not isinstance(references, list) or not references or
             any(not isinstance(item, str) or not item.strip() for item in references)):
         raise ValueError("replay_evidence must be a non-empty list of file references")
+
+    for reference in references:
+        candidate = Path(reference)
+        if candidate.is_absolute():
+            raise ValueError("replay_evidence references must be repository-relative")
+        resolved = (root / candidate).resolve()
+        if root not in resolved.parents or not resolved.is_file():
+            raise ValueError(f"replay_evidence file is missing or outside repository: {reference}")
 
 
 def main() -> None:
@@ -46,7 +62,7 @@ def main() -> None:
         verify(json.loads(args.evidence.read_text(encoding="utf-8")))
     except (ValueError, json.JSONDecodeError) as exc:
         sys.exit("TRAINING BLOCKED: " + str(exc))
-    print("Prerequisite declaration found; independently check supporting files before Kaggle training.")
+    print("Prerequisite declaration and referenced files validated; human parity approval remains required.")
 
 
 if __name__ == "__main__":
