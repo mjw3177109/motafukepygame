@@ -28,9 +28,16 @@ class ShopTransitionProbeTests(unittest.TestCase):
     def test_rejects_unsupported_and_invalid_state(self):
         base = {"gold": 100, "hp": 10, "attack": 3, "defense": 2,
                 "yellow_key": 0, "blue_key": 0, "red_key": 0}
-        for frame, option in ((3, 1), (2, 0), (2, 5), (True, 1), (2, False)):
+        for frame, option in ((3, 1), (True, 1), (2, False)):
             with self.subTest(frame=frame, option=option), self.assertRaises(ValueError):
                 step_shop(base, frame, option)
+        for option in (0, 5):
+            before = dict(base)
+            result = step_shop(before, 2, option)
+            self.assertEqual(result["state"], before)
+            self.assertFalse(result["success"])
+            self.assertEqual(result["event"], "shop_unmatched_option")
+            self.assertNotIn("sound", result)
         for field, invalid in (("gold", -1), ("gold", True), ("hp", None),
                                ("attack", MAX_SAFE_INTEGER + 1)):
             state = dict(base, **{field: invalid})

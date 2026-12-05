@@ -10,13 +10,15 @@ const EXITS = {2:'gotoAndPlay',4:'gotoAndStop'};
 
 export function stepShop(state, frame, option) {
   if (!Number.isSafeInteger(frame) || !Number.isSafeInteger(option) ||
-      !Object.hasOwn(EXITS, frame) || option < 1 || option > 4)
+      !Object.hasOwn(EXITS, frame))
     throw new Error('unsupported source-backed shop frame/option');
   if (!state || typeof state !== 'object' || Array.isArray(state) ||
       FIELDS.some(k => !Object.hasOwn(state,k) || !Number.isSafeInteger(state[k]) || state[k] < 0))
     throw new Error('shop requires nonnegative safe integer state fields');
   const after = structuredClone(state);
   const provenance = 'static_actionscript_expectation_not_runtime';
+  if (option < 1 || option > 4)
+    return {state:after, success:false, event:'shop_unmatched_option', provenance};
   if (option === 4)
     return {state:after, success:true, event:'shop_exit', sound:'music_07', exit_action:EXITS[frame],
       exit_label:'end', provenance};

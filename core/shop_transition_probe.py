@@ -22,14 +22,18 @@ def step_shop(state: dict, frame: int, option: int) -> dict:
     """Return a new state and source-scoped event; reject unsupported input."""
     if type(frame) is not int or type(option) is not int:
         raise ValueError("frame and option must be integers")
-    if frame not in EXITS or option not in (1, 2, 3, 4):
-        raise ValueError("unsupported source-backed shop frame/option")
+    if frame not in EXITS:
+        raise ValueError("unsupported source-backed shop frame")
     if not isinstance(state, dict) or any(
         type(state.get(k)) is not int or not (0 <= state[k] <= MAX_SAFE_INTEGER)
         for k in FIELDS
     ):
         raise ValueError("shop requires nonnegative safe integer state fields")
     after = deepcopy(state)
+    if option not in (1, 2, 3, 4):
+        # The ActionScript switch has no matching case: no state or sound effect.
+        return {"state": after, "success": False, "event": "shop_unmatched_option",
+                "provenance": "static_actionscript_expectation_not_runtime"}
     if option == 4:
         return {"state": after, "success": True, "event": "shop_exit",
                 "sound": "music_07", "exit_action": EXITS[frame], "exit_label": "end",

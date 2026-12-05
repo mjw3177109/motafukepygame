@@ -37,8 +37,15 @@ test('exit actions retain distinct frame semantics', () => {
   }
 });
 test('invalid values and overflow are rejected', () => {
-  for (const [frame,option] of [[3,1],[2,0],[2,5],[true,1],[2,false]]) {
+  for (const [frame,option] of [[3,1],[true,1],[2,false]]) {
     assert.throws(()=>stepShop(initial(),frame,option));
+  }
+  for (const option of [0,5]) {
+    const before=initial(), result=stepShop(before,2,option);
+    assert.deepEqual(result.state,before);
+    assert.equal(result.success,false);
+    assert.equal(result.event,'shop_unmatched_option');
+    assert.equal(Object.hasOwn(result,'sound'),false);
   }
   for (const value of [-1,true,null,Number.MAX_SAFE_INTEGER+1]) {
     assert.throws(()=>stepShop({...initial(),gold:value},2,1));
