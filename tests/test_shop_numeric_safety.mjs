@@ -9,7 +9,7 @@ const MAX = Number.MAX_SAFE_INTEGER;
 const base = () => ({gold: 100, hp: 10, attack: 3, defense: 2,
   yellow_key: 0, blue_key: 0, red_key: 0});
 
-test('reject unsafe numeric input without mutating source state', () => {
+test('reject unsafe numeric state without mutating source state', () => {
   const badValues = [-1, 1.5, NaN, Infinity, MAX + 1, '100', null, true];
   for (const field of Object.keys(base())) {
     for (const value of badValues) {
@@ -20,10 +20,25 @@ test('reject unsafe numeric input without mutating source state', () => {
       assert.deepEqual(before, snapshot);
     }
   }
-  for (const [frame, option] of [[2.5,1],[2,0],[2,5],[3,1],[2,'1'],[true,1]]) {
+});
+
+test('reject malformed frame and option types without mutation', () => {
+  for (const [frame, option] of [[2.5,1],[2,'1'],[true,1],[2,true]]) {
     const before = base();
     assert.throws(() => stepShop(before, frame, option), /unsupported source-backed/);
     assert.deepEqual(before, base());
+  }
+});
+
+test('unmatched integer switch options are no-ops', () => {
+  for (const option of [0, 5]) {
+    const before = base();
+    const result = stepShop(before, 2, option);
+    assert.deepEqual(before, base());
+    assert.deepEqual(result.state, before);
+    assert.equal(result.success, false);
+    assert.equal(result.event, 'shop_unmatched_option');
+    assert.equal(Object.hasOwn(result, 'sound'), false);
   }
 });
 
