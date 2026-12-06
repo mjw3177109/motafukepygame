@@ -113,14 +113,20 @@ def decode_button_condition_flags(flags: int) -> dict:
     """Decode BUTTONCONDACTION condition bits as specified by SWF."""
     if not isinstance(flags, int) or isinstance(flags, bool) or not 0 <= flags <= 0xFFFF:
         raise ValueError("condition flags must be an unsigned 16-bit integer")
+    # BUTTONCONDACTION is a packed bitfield, not a host-endian UI16
+    # bit-numbering scheme. In the serialized little-endian word, the first
+    # condition byte is flags[7:0] (mouse transitions); the second byte holds
+    # CondKeyPress in flags[15:9] and CondOverDownToIdle in flags[8].
+    # This layout is cross-checked against FFDec's real button 856 Up/Down
+    # exports (raw flags 0x1C00/0x1E00) and button 718 key "2" (0x6400).
     transition_bits = {
-        "idle_to_over_down": 15, "out_down_to_idle": 14,
-        "out_down_to_over_down": 13, "over_down_to_out_down": 12,
-        "over_down_to_over_up": 11, "over_up_to_over_down": 10,
-        "over_up_to_idle": 9, "idle_to_over_up": 8,
-        "over_down_to_idle": 0,
+        "idle_to_over_down": 7, "out_down_to_idle": 6,
+        "out_down_to_over_down": 5, "over_down_to_out_down": 4,
+        "over_down_to_over_up": 3, "over_up_to_over_down": 2,
+        "over_up_to_idle": 1, "idle_to_over_up": 0,
+        "over_down_to_idle": 8,
     }
-    key_code = (flags >> 1) & 0x7F
+    key_code = (flags >> 9) & 0x7F
     key_names = {1: "left", 2: "right", 3: "home", 4: "end", 5: "insert",
                  6: "delete", 8: "backspace", 13: "enter", 14: "up",
                  15: "down", 16: "page_up", 17: "page_down", 18: "tab", 19: "escape"}
