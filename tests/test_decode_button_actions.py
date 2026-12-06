@@ -50,7 +50,7 @@ class DefineButton2RawDecoderTests(unittest.TestCase):
             decode_define_button2(payload)
 
     def test_rejects_long_action_past_condition_boundary(self):
-        payload = struct.pack("<HBH", 718, 0, 1) + b"\x00" + struct.pack("<HH", 0, 0) + bytes([0x96, 8, 0, 1])
+        payload = struct.pack("<HBH", 718, 0, 3) + b"\x00" + struct.pack("<HH", 0, 0) + bytes([0x96, 8, 0, 1])
         with self.assertRaisesRegex(ValueError, "exceeds condition block"):
             decode_define_button2(payload)
 
