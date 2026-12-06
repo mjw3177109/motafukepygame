@@ -5,9 +5,16 @@ advance animations, complete a floor refresh, or unlock input.
 """
 import math
 
+MAX_SAFE_INTEGER = (1 << 53) - 1
+
 
 def _finite_number(value):
-    return type(value) in (int, float) and math.isfinite(value)
+    """Match the HTML5 adapter's finite, exactly representable integer domain."""
+    if type(value) is int:
+        return abs(value) <= MAX_SAFE_INTEGER
+    if type(value) is float:
+        return math.isfinite(value) and (not value.is_integer() or abs(value) <= MAX_SAFE_INTEGER)
+    return False
 
 
 def prepare_floor_draws(plan, assets):
@@ -32,7 +39,8 @@ def prepare_floor_draws(plan, assets):
         if not isinstance(source, str) or not source or not isinstance(instance, str) or not instance or instance in instances:
             raise ValueError('invalid or duplicate sprite instance')
         instances.add(instance)
-        if type(item.get('depth')) is not int or not all(_finite_number(item.get(k)) for k in ('x', 'y')):
+        if (type(item.get('depth')) is not int or abs(item['depth']) > MAX_SAFE_INTEGER or
+                not all(_finite_number(item.get(k)) for k in ('x', 'y'))):
             raise ValueError('invalid placement depth or coordinates')
         asset = assets.get(source)
         if not isinstance(asset, dict) or asset.get('image') is None or not all(_finite_number(asset.get(k)) for k in ('origin_x', 'origin_y')):

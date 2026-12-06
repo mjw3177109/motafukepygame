@@ -41,6 +41,17 @@ test('unlocked plan and duplicate instances fail closed',()=>{
   assert.throws(()=>prepareFloorDraws({...plan,key_unlock:true},assets));
   assert.throws(()=>prepareFloorDraws({...plan,placements:[...plan.placements,plan.placements[0]]},assets));
 });
+test('rejects unsafe integer coordinates, depth, and registration in the same domain as Python',()=>{
+  const {plan,assets}=fixture();
+  for (const [field,value] of [['x',Number.MAX_SAFE_INTEGER+1],['y',1e308],['depth',Number.MAX_SAFE_INTEGER+1]]) {
+    const bad=structuredClone(plan);
+    bad.placements[0][field]=value;
+    assert.throws(()=>prepareFloorDraws(bad,assets));
+  }
+  const badAssets=structuredClone(assets);
+  badAssets.mt_01.origin_x=Number.MAX_SAFE_INTEGER+1;
+  assert.throws(()=>prepareFloorDraws(plan,badAssets));
+});
 test('invalid canvas context is rejected',()=>{
   const {plan,assets}=fixture();
   assert.throws(()=>drawFloorPlan(null,plan,assets));

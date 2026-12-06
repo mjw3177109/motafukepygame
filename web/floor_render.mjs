@@ -1,4 +1,8 @@
 // HTML5 Canvas draw adapter. Does not claim Flash pixel parity or unlock input.
+function finiteCoordinate(value) {
+  return Number.isFinite(value) && (!Number.isInteger(value) || Number.isSafeInteger(value));
+}
+
 export function prepareFloorDraws(plan, assets) {
   if (!plan || plan.floor_refresh_pending !== true || plan.key_unlock !== false ||
       !Array.isArray(plan.placements) || plan.placements.length === 0 ||
@@ -9,13 +13,13 @@ export function prepareFloorDraws(plan, assets) {
   const prepared = plan.placements.map((p, index) => {
     if (!p || typeof p.source !== 'string' || !p.source ||
         typeof p.instance !== 'string' || !p.instance || seen.has(p.instance) ||
-        !Number.isSafeInteger(p.depth) || !Number.isFinite(p.x) || !Number.isFinite(p.y)) {
+        !Number.isSafeInteger(p.depth) || !finiteCoordinate(p.x) || !finiteCoordinate(p.y)) {
       throw new Error('invalid or duplicate sprite placement');
     }
     seen.add(p.instance);
     const asset = Object.hasOwn(assets, p.source) ? assets[p.source] : undefined;
-    if (!asset || asset.image == null || !Number.isFinite(asset.origin_x) ||
-        !Number.isFinite(asset.origin_y)) {
+    if (!asset || asset.image == null || !finiteCoordinate(asset.origin_x) ||
+        !finiteCoordinate(asset.origin_y)) {
       throw new Error(`missing verified image/registration for ${p.source}`);
     }
     return {source:p.source, instance:p.instance, depth:p.depth,

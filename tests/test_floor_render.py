@@ -52,6 +52,19 @@ class FloorRenderTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 prepare_floor_draws(bad, self.assets)
 
+    def test_rejects_unsafe_integer_coordinates_and_depth(self):
+        for field, value in (('x', 1 << 53), ('y', 10 ** 400), ('depth', 1 << 53)):
+            bad = copy.deepcopy(self.plan)
+            bad['placements'][0][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                prepare_floor_draws(bad, self.assets)
+
+    def test_rejects_unsafe_integer_registration(self):
+        assets = copy.deepcopy(self.assets)
+        assets['mt_01']['origin_x'] = 1 << 53
+        with self.assertRaises(ValueError):
+            prepare_floor_draws(self.plan, assets)
+
     def test_invalid_surface_rejected(self):
         with self.assertRaises(ValueError):
             blit_floor_plan(None, self.plan, self.assets)
