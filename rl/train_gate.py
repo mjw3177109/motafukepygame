@@ -20,6 +20,34 @@ REQUIRED_APPROVALS = (
 )
 
 
+def _reject_duplicate_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def _reject_non_finite(value):
+    raise ValueError(f"non-standard JSON numeric constant: {value}")
+
+
+def load_signoff(path: Path) -> dict:
+    """Load approvals strictly; duplicate keys and NaN/Infinity must fail closed."""
+    try:
+        value = json.loads(
+            path.read_text(encoding="utf-8"),
+            object_pairs_hook=_reject_duplicate_keys,
+            parse_constant=_reject_non_finite,
+        )
+    except (json.JSONDecodeError, UnicodeError, ValueError) as exc:
+        raise ValueError(f"invalid strict parity signoff JSON: {exc}") from exc
+    if not isinstance(value, dict):
+        raise ValueError("parity signoff must be a JSON object")
+    return value
+
+
 def verify(evidence: dict, repository_root: Path | None = None) -> None:
     """Validate sign-off shape and bind every replay reference to real JSONL traces."""
     if not isinstance(evidence, dict):
@@ -65,7 +93,7 @@ def main() -> None:
     if not args.evidence.is_file():
         sys.exit("TRAINING BLOCKED: parity signoff file missing. Do not train on invented rules.")
     try:
-        verify(json.loads(args.evidence.read_text(encoding="utf-8")))
+        verify(load_signoff(args.evidence))
     except (ValueError, json.JSONDecodeError) as exc:
         sys.exit("TRAINING BLOCKED: " + str(exc))
     print("Prerequisite declaration and referenced JSONL traces validated; human parity approval remains required.")
