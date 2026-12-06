@@ -18,7 +18,7 @@ def fixture(compressed=False):
     rect = bytes([0b00001000, 0])  # Nbits=1, remaining bits padded
     frame_header = struct.pack("<HH", 24 * 256, 1)
     action = bytes([0x96, 0x00, 0x00, 0x00])  # ActionPush, zero-length payload; ActionEnd
-    sprite_tags = tag(12, action) + tag(1) + tag(12, b"\\x96\\x00\\x00\\x00") + tag(0)
+    sprite_tags = tag(12, action) + tag(1) + tag(12, b"\x96\x00\x00\x00") + tag(0)
     sprite = struct.pack("<HH", 671, 2) + sprite_tags
     body = rect + frame_header + tag(39, sprite) + tag(0)
     if compressed:
@@ -48,7 +48,7 @@ class SpriteActionExtractionTests(unittest.TestCase):
             extract(fixture(), 671, 3)
 
     def test_rejects_truncated_nested_tag(self):
-        body = bytes([0b00001000, 0]) + struct.pack("<HH", 24 * 256, 1) + tag(39, struct.pack("<HH", 671, 1) + b"\\xff")
+        body = bytes([0b00001000, 0]) + struct.pack("<HH", 24 * 256, 1) + tag(39, struct.pack("<HH", 671, 1) + b"\xff")
         with self.assertRaises(ValueError):
             find_sprite_frame_actions(body, 671, 1)
 
