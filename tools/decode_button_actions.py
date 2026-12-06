@@ -57,6 +57,11 @@ def iter_tags(body: bytes):
 
 
 def decode_action_records(data: bytes) -> list[dict]:
+    """Decode ActionRecord boundaries and resolve ActionJump/ActionIf targets.
+
+    Branch offsets are signed little-endian SI16 values relative to the byte
+    immediately following the branch ActionRecord (SWF AVM1 rule).
+    """
     records, offset = [], 0
     while offset < len(data):
         start = offset
@@ -67,7 +72,8 @@ def decode_action_records(data: bytes) -> list[dict]:
                             "name": "End"})
             if offset != len(data):
                 raise ValueError("bytes remain after ActionEnd")
-            return records
+            break
+        payload = b""
         if opcode >= 0x80:
             if offset + 2 > len(data):
                 raise ValueError("truncated long ActionRecord length")
@@ -75,12 +81,34 @@ def decode_action_records(data: bytes) -> list[dict]:
             offset += 2
             if offset + size > len(data):
                 raise ValueError("ActionRecord payload exceeds condition block")
+            payload = data[offset:offset + size]
             offset += size
-        records.append({"offset": start, "opcode": opcode,
-                        "length": offset - start})
-    raise ValueError("ActionRecord sequence has no End opcode")
+        record = {"offset": start, "opcode": opcode, "length": offset - start}
+        if opcode in (0x99, 0x9D):  # ActionJump / ActionIf
+            if len(payload) != 2:
+                raise ValueError("ActionJump/ActionIf must have a 2-byte SI16 offset")
+            displacement = struct.unpack("<h", payload)[0]
+            target = offset + displacement
+            record.update({
+                "name": "ActionJump" if opcode == 0x99 else "ActionIf",
+                "branch_displacement": displacement,
+                "branch_target_offset": target,
+            })
+        records.append(record)
+    else:
+        raise ValueError("ActionRecord sequence has no End opcode")
 
-
+    # Resolve targets only after all instruction boundaries are known.
+    boundary_to_index = {record["offset"]: i for i, record in enumerate(records)}
+    for record in records:
+        if "branch_target_offset" in record:
+            target = record["branch_target_offset"]
+            if target not in boundary_to_index:
+                raise ValueError(
+                    f"branch target {target} is not an ActionRecord boundary"
+                )
+            record["branch_target_record_index"] = boundary_to_index[target]
+    return records
 def decode_define_button2(payload: bytes) -> dict:
     if len(payload) < 6:
         raise ValueError("DefineButton2 payload too short")
