@@ -109,6 +109,28 @@ def decode_action_records(data: bytes) -> list[dict]:
                 )
             record["branch_target_record_index"] = boundary_to_index[target]
     return records
+def decode_button_condition_flags(flags: int) -> dict:
+    """Decode BUTTONCONDACTION condition bits as specified by SWF."""
+    if not isinstance(flags, int) or isinstance(flags, bool) or not 0 <= flags <= 0xFFFF:
+        raise ValueError("condition flags must be an unsigned 16-bit integer")
+    transition_bits = {
+        "idle_to_over_down": 15, "out_down_to_idle": 14,
+        "out_down_to_over_down": 13, "over_down_to_out_down": 12,
+        "over_down_to_over_up": 11, "over_up_to_over_down": 10,
+        "over_up_to_idle": 9, "idle_to_over_up": 8,
+        "over_down_to_idle": 0,
+    }
+    key_code = (flags >> 1) & 0x7F
+    key_names = {1: "left", 2: "right", 3: "home", 4: "end", 5: "insert",
+                 6: "delete", 8: "backspace", 13: "enter", 14: "up",
+                 15: "down", 16: "page_up", 17: "page_down", 18: "tab", 19: "escape"}
+    return {
+        "raw": flags,
+        "key_code": key_code,
+        "key_name": key_names.get(key_code, chr(key_code) if 32 <= key_code <= 126 else None),
+        "transitions": {name: bool(flags & (1 << bit)) for name, bit in transition_bits.items()},
+    }
+
 def decode_define_button2(payload: bytes) -> dict:
     if len(payload) < 6:
         raise ValueError("DefineButton2 payload too short")
@@ -143,6 +165,7 @@ def decode_define_button2(payload: bytes) -> dict:
         records = decode_action_records(action_bytes)
         result["conditions"].append({
             "condition_flags": condition,
+            "decoded_condition": decode_button_condition_flags(condition),
             "block_offset": block_start,
             "block_size": block_size,
             "action_bytes": len(action_bytes),
