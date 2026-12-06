@@ -5,11 +5,15 @@ from tools.decode_avm1_actions import decode_actions
 
 class DecodeAvm1ActionsTests(unittest.TestCase):
     def test_push_string_integer_and_end(self):
-        raw = bytes.fromhex("96 0b00 00 4e6f772e687000 07 2a000000 00")
+        raw = bytes.fromhex("96 0d00 00 4e6f772e687000 07 2a000000 00")
         records = decode_actions(raw)
         self.assertEqual([r["name"] for r in records], ["Push", "End"])
         self.assertEqual(records[0]["push_values"][0]["value"], "Now.hp")
         self.assertEqual(records[0]["push_values"][1]["value"], 42)
+
+    def test_float32_push(self):
+        records = decode_actions(bytes.fromhex("96 0500 01 0000803f 00"))
+        self.assertEqual(records[0]["push_values"][0]["value"], 1.0)
 
     def test_unknown_short_opcode_is_preserved(self):
         records = decode_actions(bytes.fromhex("fe 00"))
