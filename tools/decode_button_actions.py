@@ -27,7 +27,6 @@ def swf_body(raw: bytes) -> tuple[str, bytes]:
 
 
 def iter_tags(body: bytes):
-    # Skip RECT (Nbits plus four signed coordinates), frame rate and frame count.
     if not body:
         raise ValueError("empty SWF body")
     nbits = body[0] >> 3
@@ -91,7 +90,10 @@ def decode_define_button2(payload: bytes) -> dict:
               "conditions": []}
     if action_offset == 0:
         return result
-    first = 5 + action_offset
+
+    # SWF spec: ActionOffset is measured from the start of the ActionOffset
+    # UI16 field (payload offset 3), not from the end of that field.
+    first = 3 + action_offset
     if first < 6 or first + 4 > len(payload):
         raise ValueError("ActionOffset points outside DefineButton2 payload")
     cursor = first
@@ -129,7 +131,7 @@ def extract(raw: bytes) -> dict:
     signature, body = swf_body(raw)
     buttons = []
     for tag_code, payload, body_offset in iter_tags(body):
-        if tag_code == 34:  # DefineButton2
+        if tag_code == 34:
             item = decode_define_button2(payload)
             item["tag_body_offset"] = body_offset
             item["payload_sha256"] = hashlib.sha256(payload).hexdigest()
@@ -145,11 +147,11 @@ def main():
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     report = extract(args.swf.read_bytes())
-    text = json.dumps(report, indent=2) + "\n"
+    output = json.dumps(report, indent=2) + "\\n"
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(text, encoding="utf-8")
-    print(text, end="")
+        args.output.write_text(output, encoding="utf-8")
+    print(output, end="")
 
 
 if __name__ == "__main__":
