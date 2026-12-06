@@ -45,7 +45,7 @@ class DefineButton2RawDecoderTests(unittest.TestCase):
             decode_define_button2(payload)
 
     def test_rejects_action_record_without_end(self):
-        payload = struct.pack("<HBH", 718, 0, 1) + b"\x00" + struct.pack("<HH", 0, 0) + b"\x04"
+        payload = struct.pack("<HBH", 718, 0, 3) + b"\x00" + struct.pack("<HH", 0, 0) + b"\x04"
         with self.assertRaisesRegex(ValueError, "no End"):
             decode_define_button2(payload)
 
