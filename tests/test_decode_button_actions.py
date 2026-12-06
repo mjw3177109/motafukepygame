@@ -29,6 +29,18 @@ class DefineButton2RawDecoderTests(unittest.TestCase):
         self.assertTrue(decoded["transitions"]["idle_to_over_down"])
         self.assertTrue(decoded["transitions"]["over_down_to_idle"])
         self.assertFalse(decoded["transitions"]["out_down_to_idle"])
+        self.assertEqual(decoded["key_event_semantics"], "special-key-code")
+
+    def test_printable_cond_keypress_is_shift_composite_not_physical_key(self):
+        decoded = decode_button_condition_flags(ord("a") << 1)
+        self.assertEqual(decoded["key_code"], ord("a"))
+        self.assertEqual(decoded["key_name"], "a")
+        self.assertEqual(decoded["key_event_semantics"], "shift-composite-character")
+
+    def test_zero_cond_keypress_means_no_key_activation(self):
+        decoded = decode_button_condition_flags(0)
+        self.assertIsNone(decoded["key_name"])
+        self.assertEqual(decoded["key_event_semantics"], "no-key")
 
     def test_decodes_direction_key_codes_from_swf_spec(self):
         for code, name in ((1, "left"), (2, "right"), (14, "up"), (15, "down")):
