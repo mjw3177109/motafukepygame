@@ -119,5 +119,32 @@ class DefineButton2RawDecoderTests(unittest.TestCase):
             decode_action_records(bytes([0x99, 2, 0, 0xFF, 0xFF, 0]))
 
 
+    def test_all_condition_flag_bits_are_independent(self):
+        # Exhaustively verify the serialized UI16 bit layout: bits 9..15
+        # encode CondKeyPress, bit 8 is OverDownToIdle, bits 0..7
+        # encode the eight remaining mouse transitions.
+        transition_by_bit = {
+            0: "idle_to_over_up",
+            1: "over_up_to_idle",
+            2: "over_up_to_over_down",
+            3: "over_down_to_over_up",
+            4: "over_down_to_out_down",
+            5: "out_down_to_over_down",
+            6: "out_down_to_idle",
+            7: "idle_to_over_down",
+            8: "over_down_to_idle",
+        }
+        for bit in range(16):
+            with self.subTest(bit=bit):
+                decoded = decode_button_condition_flags(1 << bit)
+                if bit >= 9:
+                    self.assertEqual(decoded["key_code"], 1 << (bit - 9))
+                    self.assertFalse(any(decoded["transitions"].values()))
+                else:
+                    self.assertEqual(decoded["key_code"], 0)
+                    active = [name for name, enabled in decoded["transitions"].items() if enabled]
+                    self.assertEqual(active, [transition_by_bit[bit]])
+
+
 if __name__ == "__main__":
     unittest.main()
