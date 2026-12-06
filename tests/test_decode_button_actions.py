@@ -55,5 +55,27 @@ class DefineButton2RawDecoderTests(unittest.TestCase):
             decode_define_button2(payload)
 
 
+    def test_resolves_forward_action_jump_to_end_boundary(self):
+        from tools.decode_button_actions import decode_action_records
+        records = decode_action_records(bytes([0x99, 2, 0, 0, 0, 0]))
+        self.assertEqual(records[0]["name"], "ActionJump")
+        self.assertEqual(records[0]["branch_displacement"], 0)
+        self.assertEqual(records[0]["branch_target_offset"], 5)
+        self.assertEqual(records[0]["branch_target_record_index"], 1)
+
+    def test_resolves_backward_action_if_to_prior_record(self):
+        from tools.decode_button_actions import decode_action_records
+        records = decode_action_records(bytes([0x04, 0x9D, 2, 0, 0xFA, 0, 0]))
+        self.assertEqual(records[1]["name"], "ActionIf")
+        self.assertEqual(records[1]["branch_displacement"], -6)
+        self.assertEqual(records[1]["branch_target_offset"], 0)
+        self.assertEqual(records[1]["branch_target_record_index"], 0)
+
+    def test_rejects_branch_target_inside_action_record(self):
+        from tools.decode_button_actions import decode_action_records
+        with self.assertRaisesRegex(ValueError, "not an ActionRecord boundary"):
+            decode_action_records(bytes([0x99, 2, 0, 0xFF, 0xFF, 0]))
+
+
 if __name__ == "__main__":
     unittest.main()
