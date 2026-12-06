@@ -65,7 +65,7 @@ class DefineButton2RawDecoderTests(unittest.TestCase):
 
     def test_resolves_backward_action_if_to_prior_record(self):
         from tools.decode_button_actions import decode_action_records
-        records = decode_action_records(bytes([0x04, 0x9D, 2, 0, 0xFA, 0, 0]))
+        records = decode_action_records(bytes([0x04, 0x9D, 2, 0, 0xFA, 0xFF, 0]))
         self.assertEqual(records[1]["name"], "ActionIf")
         self.assertEqual(records[1]["branch_displacement"], -6)
         self.assertEqual(records[1]["branch_target_offset"], 0)
