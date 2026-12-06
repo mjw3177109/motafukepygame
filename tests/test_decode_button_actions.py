@@ -6,10 +6,10 @@ from tools.decode_button_actions import decode_define_button2, extract
 
 
 def define_button2_payload():
-    # CharacterID 718; flags 0; ActionOffset 1; one-byte BUTTONRECORD terminator.
+    # CharacterID 718; flags 0; ActionOffset 3; one-byte BUTTONRECORD terminator.
     # Final CondAction has size 0, condition flags 0x0200, then ActionPush(1 byte), End.
     actions = bytes([0x96, 1, 0, 0x01, 0x00])
-    return struct.pack("<HBH", 718, 0, 1) + b"\x00" + struct.pack("<HH", 0, 0x0200) + actions
+    return struct.pack("<HBH", 718, 0, 3) + b"\x00" + struct.pack("<HH", 0, 0x0200) + actions
 
 
 def fake_swf(payload, compressed=False):
