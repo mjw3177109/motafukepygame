@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.verify_parity import compare
+from tools.verify_parity import compare, load_trace
 from rl.train_gate import verify
 
 
@@ -19,6 +19,44 @@ class ParityTests(unittest.TestCase):
 
     def test_length(self):
         self.assertEqual(compare([{"action": "a", "state": {}}], [])[0]["kind"], "length")
+
+    def test_load_trace_rejects_empty_action(self):
+        self.assert_invalid_trace('{"action":"  ","state":{}}\n', "action must be a non-empty string")
+
+    def test_load_trace_rejects_non_string_action(self):
+        for action in (None, 1, [], {}):
+            with self.subTest(action=action):
+                self.assert_invalid_trace(
+                    __import__("json").dumps({"action": action, "state": {}}) + "\n",
+                    "action must be a non-empty string",
+                )
+
+    def test_load_trace_requires_state_object(self):
+        for state in (None, [], "hp=100", 100):
+            with self.subTest(state=state):
+                self.assert_invalid_trace(
+                    __import__("json").dumps({"action": "up", "state": state}) + "\n",
+                    "state must be an object",
+                )
+
+    def test_load_trace_rejects_duplicate_keys(self):
+        self.assert_invalid_trace(
+            '{"action":"up","action":"down","state":{}}\n',
+            "duplicate JSON key",
+        )
+
+    def test_load_trace_rejects_non_finite_numbers(self):
+        self.assert_invalid_trace(
+            '{"action":"up","state":{"hp":NaN}}\n',
+            "non-standard JSON numeric constant",
+        )
+
+    def assert_invalid_trace(self, content, message):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "trace.jsonl"
+            path.write_text(content, encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, message):
+                load_trace(path)
 
     def test_missing_approval_blocks_training(self):
         with self.assertRaises(ValueError):
