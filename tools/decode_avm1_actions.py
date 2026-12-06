@@ -35,20 +35,16 @@ def _push_values(data: bytes) -> list[dict[str, Any]]:
             item["value"] = data[pos:end].decode("utf-8", errors="replace")
             pos = end + 1
         elif kind in (1, 6):
-            if pos + 8 > len(data):
+            size = 4 if kind == 1 else 8
+            if pos + size > len(data):
                 raise ValueError("truncated ActionPush floating-point value")
-            raw = data[pos:pos + 8]
+            raw = data[pos:pos + size]
             item["raw_hex"] = raw.hex()
-            # AVM1 type 1 is IEEE-754 float32; type 6 is IEEE-754 double
-            # with the two 32-bit words stored in SWF byte order.
             if kind == 1:
-                if pos + 4 > len(data):
-                    raise ValueError("truncated ActionPush float")
-                item["value"] = struct.unpack("<f", data[pos:pos + 4])[0]
-                pos += 4
+                item["value"] = struct.unpack("<f", raw)[0]
             else:
                 item["value"] = struct.unpack("<d", raw[4:8] + raw[0:4])[0]
-                pos += 8
+            pos += size
         elif kind in (2, 3):
             item["value"] = None
         elif kind == 4:
