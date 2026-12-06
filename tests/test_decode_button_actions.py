@@ -23,7 +23,9 @@ def fake_swf(payload, compressed=False):
 
 class DefineButton2RawDecoderTests(unittest.TestCase):
     def test_decodes_cond_key_press_and_transition_bits(self):
-        decoded = decode_button_condition_flags((2 << 1) | (1 << 15) | 1)
+        # Serialized BUTTONCONDACTION layout: key code in bits 15..9,
+        # first eight mouse transitions in bits 7..0, final transition in bit 8.
+        decoded = decode_button_condition_flags((2 << 9) | (1 << 7) | (1 << 8))
         self.assertEqual(decoded["key_code"], 2)
         self.assertEqual(decoded["key_name"], "right")
         self.assertTrue(decoded["transitions"]["idle_to_over_down"])
@@ -31,8 +33,18 @@ class DefineButton2RawDecoderTests(unittest.TestCase):
         self.assertFalse(decoded["transitions"]["out_down_to_idle"])
         self.assertEqual(decoded["key_event_semantics"], "special-key-code")
 
+    def test_real_swf_button_flags_match_ffdec_keypress_exports(self):
+        # Values are taken from the archived raw_button_actions.json for this
+        # repository's original game.swf and cross-checked with FFDec exports.
+        self.assertEqual(decode_button_condition_flags(0x1C00)["key_name"], "up")
+        self.assertEqual(decode_button_condition_flags(0x1E00)["key_name"], "down")
+        two = decode_button_condition_flags(0x6400)
+        self.assertEqual(two["key_code"], ord("2"))
+        self.assertEqual(two["key_name"], "2")
+        self.assertEqual(two["key_event_semantics"], "shift-composite-character")
+
     def test_printable_cond_keypress_is_shift_composite_not_physical_key(self):
-        decoded = decode_button_condition_flags(ord("a") << 1)
+        decoded = decode_button_condition_flags(ord("a") << 9)
         self.assertEqual(decoded["key_code"], ord("a"))
         self.assertEqual(decoded["key_name"], "a")
         self.assertEqual(decoded["key_event_semantics"], "shift-composite-character")
@@ -45,7 +57,7 @@ class DefineButton2RawDecoderTests(unittest.TestCase):
     def test_decodes_direction_key_codes_from_swf_spec(self):
         for code, name in ((1, "left"), (2, "right"), (14, "up"), (15, "down")):
             with self.subTest(code=code):
-                self.assertEqual(decode_button_condition_flags(code << 1)["key_name"], name)
+                self.assertEqual(decode_button_condition_flags(code << 9)["key_name"], name)
 
     def test_rejects_invalid_condition_flag_values(self):
         for value in (-1, 0x10000, True, 1.5):
