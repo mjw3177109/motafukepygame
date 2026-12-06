@@ -147,7 +147,7 @@ def main():
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     report = extract(args.swf.read_bytes())
-    output = json.dumps(report, indent=2) + "\\n"
+    output = json.dumps(report, indent=2)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(output + chr(10), encoding="utf-8")
