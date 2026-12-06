@@ -124,10 +124,21 @@ def decode_button_condition_flags(flags: int) -> dict:
     key_names = {1: "left", 2: "right", 3: "home", 4: "end", 5: "insert",
                  6: "delete", 8: "backspace", 13: "enter", 14: "up",
                  15: "down", 16: "page_up", 17: "page_down", 18: "tab", 19: "escape"}
+    if key_code == 0:
+        key_event_semantics = "no-key"
+    elif key_code in key_names:
+        key_event_semantics = "special-key-code"
+    elif 32 <= key_code <= 126:
+        # SWF specifies these as composite character events: Shift changes
+        # the trapped character. They are not raw physical-key identifiers.
+        key_event_semantics = "shift-composite-character"
+    else:
+        key_event_semantics = "unmapped-key-code"
     return {
         "raw": flags,
         "key_code": key_code,
         "key_name": key_names.get(key_code, chr(key_code) if 32 <= key_code <= 126 else None),
+        "key_event_semantics": key_event_semantics,
         "transitions": {name: bool(flags & (1 << bit)) for name, bit in transition_bits.items()},
     }
 
