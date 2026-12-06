@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from tools.verify_parity import compare, load_trace
-from rl.train_gate import verify
+from rl.train_gate import load_signoff, verify
 
 
 class ParityTests(unittest.TestCase):
@@ -57,6 +57,27 @@ class ParityTests(unittest.TestCase):
             path.write_text(content, encoding="utf-8")
             with self.assertRaisesRegex(ValueError, message):
                 load_trace(path)
+
+    def test_signoff_rejects_duplicate_approval_keys(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "signoff.json"
+            path.write_text('{"all_floors_verified":false,"all_floors_verified":true}', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "duplicate JSON key"):
+                load_signoff(path)
+
+    def test_signoff_rejects_non_finite_numbers(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "signoff.json"
+            path.write_text('{"all_floors_verified":true,"unused":NaN}', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "non-standard JSON numeric constant"):
+                load_signoff(path)
+
+    def test_signoff_requires_top_level_object(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "signoff.json"
+            path.write_text('[]', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "must be a JSON object"):
+                load_signoff(path)
 
     def test_missing_approval_blocks_training(self):
         with self.assertRaises(ValueError):
