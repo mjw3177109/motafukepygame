@@ -150,7 +150,7 @@ def main():
     output = json.dumps(report, indent=2) + "\\n"
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(output, encoding="utf-8")
+        args.output.write_text(output + chr(10), encoding="utf-8")
     print(output, end="")
 
 
