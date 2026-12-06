@@ -118,6 +118,8 @@ jobs:
         with:
           python-version: '3.11'
       - run: python tools/extract_swf.py --swf game.swf --ffdec FFDec/ffdec.jar --out .swf_audit
+      - name: Decode raw DefineButton2 ActionRecords independently of FFDec text
+        run: python tools/decode_button_actions.py game.swf --output .swf_audit/raw_button_actions.json
       - name: Repeat FFDec export independently and compare every exported file (fail closed)
         run: |
           python tools/extract_swf.py --swf game.swf --ffdec FFDec/ffdec.jar --out .swf_audit_repeat
