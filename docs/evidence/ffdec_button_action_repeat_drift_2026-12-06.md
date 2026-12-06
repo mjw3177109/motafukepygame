@@ -45,3 +45,17 @@ Keep the fail-closed comparison. Do not normalize, discard, or bless these Actio
 ## Scope
 
 This is a forensic finding and regression target, not a gameplay fix. Pygame/HTML5 remain incomplete; original dynamic movement, complete combat, floor events, save/load, ending, and manual three-way parity remain unverified. Gymnasium/Kaggle remain blocked.
+
+
+## Follow-up verification on PR head 3188ac1 (2026-12-06 06:16–06:18 UTC)
+
+The latest PR-head audit was rerun against commit `3188ac1384bb734792580b278fca07edf9a263c5`:
+
+- [SWF Original Audit run 47617127546](https://github.com/mjw3177109/motafukepygame/actions/runs/47617127546): completed successfully; all 81 job steps completed successfully or were conditionally skipped as expected.
+- [Python tooling run 47617127542](https://github.com/mjw3177109/motafukepygame/actions/runs/47617127542): completed successfully; unittest discovery, JavaScript regression tests, and SWF header probe all passed.
+- In the latest SWF run, step 6, “Repeat FFDec export independently and compare every exported file (fail closed),” passed. The failure-only preservation/diagnostic steps were skipped, and the archive step retained 911 exact exports.
+- Latest artifact: [15973208747](https://github.com/mjw3177109/motafukepygame/actions/runs/47617127546/artifacts/15973208747).
+
+Interpretation update: the keyPress 2/8 mismatch observed in run 47612051507 was **not reproduced** by the later independent-export comparison on PR head 3188ac1. This makes the earlier mismatch an intermittent observation, not a currently reproducible failure. It does not identify its root cause, prove ActionRecord semantic equivalence, or establish that all other historical FFDec drift cases are resolved. Keep the original failure evidence and strict byte comparison; do not rewrite the old hashes or call the disputed button actions verified.
+
+The current run still reports `Flash parity NOT VERIFIED` for the mt_06 visual baseline because no approved Flash baseline is present. Pygame/HTML5 full gameplay parity, save/load, and ending remain unverified. This follow-up is evidence bookkeeping only; it does not alter source anchors or unlock Gymnasium/Kaggle.
