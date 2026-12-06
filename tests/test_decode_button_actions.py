@@ -2,7 +2,7 @@ import struct
 import unittest
 import zlib
 
-from tools.decode_button_actions import decode_define_button2, extract
+from tools.decode_button_actions import decode_button_condition_flags, decode_define_button2, extract
 
 
 def define_button2_payload():
@@ -22,6 +22,24 @@ def fake_swf(payload, compressed=False):
 
 
 class DefineButton2RawDecoderTests(unittest.TestCase):
+    def test_decodes_cond_key_press_and_transition_bits(self):
+        decoded = decode_button_condition_flags((2 << 1) | (1 << 15) | 1)
+        self.assertEqual(decoded["key_code"], 2)
+        self.assertEqual(decoded["key_name"], "right")
+        self.assertTrue(decoded["transitions"]["idle_to_over_down"])
+        self.assertTrue(decoded["transitions"]["over_down_to_idle"])
+        self.assertFalse(decoded["transitions"]["out_down_to_idle"])
+
+    def test_decodes_direction_key_codes_from_swf_spec(self):
+        for code, name in ((1, "left"), (2, "right"), (14, "up"), (15, "down")):
+            with self.subTest(code=code):
+                self.assertEqual(decode_button_condition_flags(code << 1)["key_name"], name)
+
+    def test_rejects_invalid_condition_flag_values(self):
+        for value in (-1, 0x10000, True, 1.5):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    decode_button_condition_flags(value)
     def test_extracts_exact_action_bytes_and_opcode_boundaries(self):
         report = extract(fake_swf(define_button2_payload()))
         self.assertEqual(report["define_button2_count"], 1)
