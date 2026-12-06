@@ -237,6 +237,8 @@ jobs:
           # Never upload raw export/: upload-artifact treats case-only filenames as duplicates.
           path: |
             .swf_audit/swf_header.json
+            # Preserve raw DefineButton2 byte/record evidence for offline control-flow analysis.
+            .swf_audit/raw_button_actions.json
             .swf_audit/ffdec_script_drift_diagnostic.json
             .swf_audit/map_export_diagnostic.json
             .swf_audit/manifest.json
