@@ -1,0 +1,135 @@
+"""Structural AVM1 action-record decoder.
+
+This module deliberately does not execute AVM1 or infer game semantics. It
+preserves raw operands and decodes only well-defined ActionPush value forms.
+"""
+from __future__ import annotations
+
+import json
+import struct
+from typing import Any
+
+NAMES = {
+    0x00: "End", 0x04: "NextFrame", 0x06: "Play", 0x07: "Stop",
+    0x0A: "Add", 0x0B: "Subtract", 0x0C: "Multiply", 0x0D: "Divide",
+    0x0E: "Equals", 0x0F: "Less", 0x10: "And", 0x11: "Or",
+    0x12: "Not", 0x13: "StringEquals", 0x17: "Pop",
+    0x18: "ToInteger", 0x1C: "GetVariable", 0x1D: "SetVariable",
+    0x21: "StringAdd", 0x22: "GetProperty", 0x23: "SetProperty",
+    0x2B: "SetTarget", 0x83: "GetURL", 0x96: "Push",
+    0x99: "Jump", 0x9B: "DefineFunction", 0x9D: "If",
+}
+
+
+def _push_values(data: bytes) -> list[dict[str, Any]]:
+    values = []
+    pos = 0
+    while pos < len(data):
+        kind = data[pos]
+        pos += 1
+        item: dict[str, Any] = {"type": kind}
+        if kind == 0:
+            end = data.find(b"\\0", pos)
+            if end < 0:
+                raise ValueError("unterminated ActionPush string")
+            item["value"] = data[pos:end].decode("utf-8", errors="replace")
+            pos = end + 1
+        elif kind in (1, 6):
+            if pos + 8 > len(data):
+                raise ValueError("truncated ActionPush floating-point value")
+            raw = data[pos:pos + 8]
+            item["raw_hex"] = raw.hex()
+            # AVM1 type 1 is IEEE-754 float32; type 6 is IEEE-754 double
+            # with the two 32-bit words stored in SWF byte order.
+            if kind == 1:
+                if pos + 4 > len(data):
+                    raise ValueError("truncated ActionPush float")
+                item["value"] = struct.unpack("<f", data[pos:pos + 4])[0]
+                pos += 4
+            else:
+                item["value"] = struct.unpack("<d", raw[4:8] + raw[0:4])[0]
+                pos += 8
+        elif kind in (2, 3):
+            item["value"] = None
+        elif kind == 4:
+            if pos >= len(data):
+                raise ValueError("truncated ActionPush register")
+            item["value"] = data[pos]
+            pos += 1
+        elif kind == 5:
+            if pos >= len(data):
+                raise ValueError("truncated ActionPush boolean")
+            item["value"] = bool(data[pos])
+            pos += 1
+        elif kind == 7:
+            if pos + 4 > len(data):
+                raise ValueError("truncated ActionPush integer")
+            item["value"] = struct.unpack_from("<i", data, pos)[0]
+            pos += 4
+        elif kind == 8:
+            if pos >= len(data):
+                raise ValueError("truncated ActionPush constant8")
+            item["constant_index"] = data[pos]
+            pos += 1
+        elif kind == 9:
+            if pos + 2 > len(data):
+                raise ValueError("truncated ActionPush constant16")
+            item["constant_index"] = struct.unpack_from("<H", data, pos)[0]
+            pos += 2
+        else:
+            raise ValueError(f"unsupported ActionPush value type {kind}")
+        values.append(item)
+    return values
+
+
+def decode_actions(raw: bytes) -> list[dict[str, Any]]:
+    """Decode AVM1 records; long records are length-bounded and never guessed."""
+    records = []
+    pos = 0
+    ended = False
+    while pos < len(raw):
+        start = pos
+        opcode = raw[pos]
+        pos += 1
+        length = 0
+        if opcode >= 0x80:
+            if pos + 2 > len(raw):
+                raise ValueError("truncated long action length")
+            length = struct.unpack_from("<H", raw, pos)[0]
+            pos += 2
+        end = pos + length
+        if end > len(raw):
+            raise ValueError("action payload exceeds DoAction tag")
+        payload = raw[pos:end]
+        record: dict[str, Any] = {
+            "offset": start, "opcode": opcode,
+            "name": NAMES.get(opcode, f"Unknown_0x{opcode:02x}"),
+            "length": length, "payload_hex": payload.hex(),
+        }
+        if opcode == 0x96:
+            record["push_values"] = _push_values(payload)
+        if opcode == 0x00:
+            if length:
+                raise ValueError("End action must not carry a payload")
+            ended = True
+            if end != len(raw):
+                raise ValueError("bytes remain after AVM1 End action")
+        records.append(record)
+        pos = end
+        if ended:
+            break
+    if not ended:
+        raise ValueError("DoAction stream has no AVM1 End action")
+    return records
+
+
+def main() -> None:
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("hex_bytes", help="DoAction payload as hexadecimal")
+    args = parser.parse_args()
+    print(json.dumps(decode_actions(bytes.fromhex(args.hex_bytes)), ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
