@@ -1,0 +1,156 @@
+"""Decode raw DefineButton2 ButtonCondAction byte ranges without FFDec decompilation.
+
+This is a structural parser only: it preserves exact ActionRecord bytes and does not
+claim to interpret ActionScript control flow or prove gameplay parity.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import struct
+import zlib
+from pathlib import Path
+
+
+def swf_body(raw: bytes) -> tuple[str, bytes]:
+    if len(raw) < 8:
+        raise ValueError("SWF header truncated")
+    signature = raw[:3]
+    if signature not in (b"FWS", b"CWS"):
+        raise ValueError("only FWS/CWS are supported")
+    declared = struct.unpack_from("<I", raw, 4)[0]
+    body = raw[8:] if signature == b"FWS" else zlib.decompress(raw[8:])
+    if len(body) + 8 != declared:
+        raise ValueError("SWF declared length mismatch")
+    return signature.decode("ascii"), body
+
+
+def iter_tags(body: bytes):
+    # Skip RECT (Nbits plus four signed coordinates), frame rate and frame count.
+    if not body:
+        raise ValueError("empty SWF body")
+    nbits = body[0] >> 3
+    if not 1 <= nbits <= 31:
+        raise ValueError("invalid RECT width")
+    rect_bytes = (5 + 4 * nbits + 7) // 8
+    offset = rect_bytes + 4
+    if offset > len(body):
+        raise ValueError("truncated frame header")
+    while offset + 2 <= len(body):
+        tag_start = offset
+        info = struct.unpack_from("<H", body, offset)[0]
+        offset += 2
+        tag_code, length = info >> 6, info & 0x3F
+        if length == 0x3F:
+            if offset + 4 > len(body):
+                raise ValueError("truncated long tag header")
+            length = struct.unpack_from("<I", body, offset)[0]
+            offset += 4
+        end = offset + length
+        if end > len(body):
+            raise ValueError("tag payload exceeds SWF body")
+        yield tag_code, body[offset:end], tag_start
+        offset = end
+        if tag_code == 0:
+            return
+    raise ValueError("missing End tag")
+
+
+def decode_action_records(data: bytes) -> list[dict]:
+    records, offset = [], 0
+    while offset < len(data):
+        start = offset
+        opcode = data[offset]
+        offset += 1
+        if opcode == 0:
+            records.append({"offset": start, "opcode": 0, "length": 1,
+                            "name": "End"})
+            if offset != len(data):
+                raise ValueError("bytes remain after ActionEnd")
+            return records
+        if opcode >= 0x80:
+            if offset + 2 > len(data):
+                raise ValueError("truncated long ActionRecord length")
+            size = struct.unpack_from("<H", data, offset)[0]
+            offset += 2
+            if offset + size > len(data):
+                raise ValueError("ActionRecord payload exceeds condition block")
+            offset += size
+        records.append({"offset": start, "opcode": opcode,
+                        "length": offset - start})
+    raise ValueError("ActionRecord sequence has no End opcode")
+
+
+def decode_define_button2(payload: bytes) -> dict:
+    if len(payload) < 6:
+        raise ValueError("DefineButton2 payload too short")
+    character_id, = struct.unpack_from("<H", payload, 0)
+    action_offset, = struct.unpack_from("<H", payload, 3)
+    result = {"character_id": character_id, "action_offset": action_offset,
+              "conditions": []}
+    if action_offset == 0:
+        return result
+    first = 5 + action_offset
+    if first < 6 or first + 4 > len(payload):
+        raise ValueError("ActionOffset points outside DefineButton2 payload")
+    cursor = first
+    while True:
+        if cursor + 4 > len(payload):
+            raise ValueError("truncated ButtonCondAction header")
+        block_start = cursor
+        block_size, condition = struct.unpack_from("<HH", payload, cursor)
+        cursor += 4
+        if block_size:
+            block_end = block_start + block_size
+            if block_end <= cursor or block_end > len(payload):
+                raise ValueError("invalid ButtonCondAction size")
+            action_bytes = payload[cursor:block_end]
+            cursor = block_end
+        else:
+            block_end = len(payload)
+            action_bytes = payload[cursor:block_end]
+        records = decode_action_records(action_bytes)
+        result["conditions"].append({
+            "condition_flags": condition,
+            "block_offset": block_start,
+            "block_size": block_size,
+            "action_bytes": len(action_bytes),
+            "action_sha256": hashlib.sha256(action_bytes).hexdigest(),
+            "action_hex": action_bytes.hex(),
+            "records": records,
+        })
+        if block_size == 0:
+            break
+    return result
+
+
+def extract(raw: bytes) -> dict:
+    signature, body = swf_body(raw)
+    buttons = []
+    for tag_code, payload, body_offset in iter_tags(body):
+        if tag_code == 34:  # DefineButton2
+            item = decode_define_button2(payload)
+            item["tag_body_offset"] = body_offset
+            item["payload_sha256"] = hashlib.sha256(payload).hexdigest()
+            buttons.append(item)
+    return {"signature": signature, "swf_sha256": hashlib.sha256(raw).hexdigest(),
+            "define_button2_count": len(buttons), "buttons": buttons,
+            "semantic_interpretation": False}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("swf", type=Path)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    report = extract(args.swf.read_bytes())
+    text = json.dumps(report, indent=2) + "\n"
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(text, encoding="utf-8")
+    print(text, end="")
+
+
+if __name__ == "__main__":
+    main()
