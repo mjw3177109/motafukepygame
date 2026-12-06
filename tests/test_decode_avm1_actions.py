@@ -1,0 +1,33 @@
+import unittest
+
+from tools.decode_avm1_actions import decode_actions
+
+
+class DecodeAvm1ActionsTests(unittest.TestCase):
+    def test_push_string_integer_and_end(self):
+        raw = bytes.fromhex("96 0b00 00 4e6f772e687000 07 2a000000 00")
+        records = decode_actions(raw)
+        self.assertEqual([r["name"] for r in records], ["Push", "End"])
+        self.assertEqual(records[0]["push_values"][0]["value"], "Now.hp")
+        self.assertEqual(records[0]["push_values"][1]["value"], 42)
+
+    def test_unknown_short_opcode_is_preserved(self):
+        records = decode_actions(bytes.fromhex("fe 00"))
+        self.assertEqual(records[0]["name"], "Unknown_0xfe")
+        self.assertEqual(records[0]["payload_hex"], "")
+
+    def test_truncated_long_action_rejected(self):
+        with self.assertRaisesRegex(ValueError, "truncated long action length"):
+            decode_actions(bytes.fromhex("96 01"))
+
+    def test_payload_overrun_rejected(self):
+        with self.assertRaisesRegex(ValueError, "exceeds DoAction"):
+            decode_actions(bytes.fromhex("96 0500 00"))
+
+    def test_missing_end_rejected(self):
+        with self.assertRaisesRegex(ValueError, "no AVM1 End"):
+            decode_actions(bytes.fromhex("17"))
+
+
+if __name__ == "__main__":
+    unittest.main()
