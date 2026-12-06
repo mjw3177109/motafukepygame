@@ -154,5 +154,14 @@ class OriginalAuditTriggerTests(unittest.TestCase):
         self.assertIn("java-version: '8'", self.text)
 
 
+    def test_raw_button_action_report_is_archived(self):
+        # The parser output is required evidence for the next offline semantic pass.
+        self.assertIn(
+            'python tools/decode_button_actions.py game.swf --output .swf_audit/raw_button_actions.json',
+            self.text,
+        )
+        self.assertIn('            .swf_audit/raw_button_actions.json', self.text)
+
+
 if __name__ == '__main__':
     unittest.main()
