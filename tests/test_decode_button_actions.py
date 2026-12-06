@@ -8,7 +8,7 @@ from tools.decode_button_actions import decode_define_button2, extract
 def define_button2_payload():
     # CharacterID 718; flags 0; ActionOffset 1; one-byte BUTTONRECORD terminator.
     # Final CondAction has size 0, condition flags 0x0200, then ActionPush(1 byte), End.
-    actions = bytes([0x96, 1, 0x01, 0x00])
+    actions = bytes([0x96, 1, 0, 0x01, 0x00])
     return struct.pack("<HBH", 718, 0, 1) + b"\x00" + struct.pack("<HH", 0, 0x0200) + actions
 
 
@@ -29,7 +29,7 @@ class DefineButton2RawDecoderTests(unittest.TestCase):
         self.assertEqual(button["character_id"], 718)
         condition = button["conditions"][0]
         self.assertEqual(condition["condition_flags"], 0x0200)
-        self.assertEqual(condition["action_hex"], "96010100")
+        self.assertEqual(condition["action_hex"], "9601000100")
         self.assertEqual([r["opcode"] for r in condition["records"]], [0x96, 0])
         self.assertFalse(report["semantic_interpretation"])
 
