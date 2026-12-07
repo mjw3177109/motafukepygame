@@ -9,7 +9,11 @@ def _read_c_string(data: bytes, pos: int, field: str) -> tuple[str, int]:
     end = data.find(b"\0", pos)
     if end < 0:
         raise ValueError(f"unterminated DefineFunction {field}")
-    return data[pos:end].decode("utf-8", errors="replace"), end + 1
+    try:
+        value = data[pos:end].decode("utf-8", errors="strict")
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"invalid UTF-8 in DefineFunction {field} at byte {pos + exc.start}") from exc
+    return value, end + 1
 
 
 def _read_code_tail(payload: bytes, pos: int, label: str) -> dict[str, Any]:
