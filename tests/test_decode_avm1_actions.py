@@ -59,5 +59,22 @@ class DecodeAvm1ActionsTests(unittest.TestCase):
             decode_actions(bytes.fromhex("17"))
 
 
+    def test_push_constant8_and_constant16_resolve_against_active_pool(self):
+        raw = bytes.fromhex(
+            "88 1300 0200 4e6f772e687000 4e6f772e6d6f6e657900 "
+            "96 0500 08 00 09 0100 00"
+        )
+        records = decode_actions(raw)
+        values = records[1]["push_values"]
+        self.assertEqual(values[0]["constant_index"], 0)
+        self.assertEqual(values[0]["constant_value"], "Now.hp")
+        self.assertEqual(values[1]["constant_index"], 1)
+        self.assertEqual(values[1]["constant_value"], "Now.money")
+
+    def test_push_constant_reference_out_of_range_is_rejected(self):
+        raw = bytes.fromhex("88 0200 0000 96 0200 08 00 00")
+        with self.assertRaisesRegex(ValueError, "constant index 0 out of range"):
+            decode_actions(raw)
+
 if __name__ == "__main__":
     unittest.main()
