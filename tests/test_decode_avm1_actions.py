@@ -23,13 +23,13 @@ class DecodeAvm1ActionsTests(unittest.TestCase):
         self.assertEqual(records[0]["payload_hex"], "")
 
     def test_shop_relevant_opcodes_are_named_without_claiming_execution(self):
-        raw = bytes.fromhex("4e 4f 52 53 88 0200 0100 00")
+        raw = bytes.fromhex("4e 4f 52 53 88 0200 0000 00")
         records = decode_actions(raw)
         self.assertEqual(
             [r["name"] for r in records],
             ["GetMember", "SetMember", "CallMethod", "NewMethod", "ConstantPool", "End"],
         )
-        self.assertEqual(records[4]["payload_hex"], "0100")
+        self.assertEqual(records[4]["payload_hex"], "0000")
 
     def test_constant_pool_decodes_counted_nul_strings(self):
         raw = bytes.fromhex("88 1300 0200 4e6f772e687000 4e6f772e6d6f6e657900 00")
