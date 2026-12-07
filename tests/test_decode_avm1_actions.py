@@ -22,6 +22,15 @@ class DecodeAvm1ActionsTests(unittest.TestCase):
         self.assertEqual(records[0]["name"], "Unknown_0x7e")
         self.assertEqual(records[0]["payload_hex"], "")
 
+    def test_shop_relevant_opcodes_are_named_without_claiming_execution(self):
+        raw = bytes.fromhex("4e 4f 52 53 88 0200 0100 00")
+        records = decode_actions(raw)
+        self.assertEqual(
+            [r["name"] for r in records],
+            ["GetMember", "SetMember", "CallMethod", "NewMethod", "ConstantPool", "End"],
+        )
+        self.assertEqual(records[4]["payload_hex"], "0100")
+
     def test_truncated_long_action_rejected(self):
         with self.assertRaisesRegex(ValueError, "truncated long action length"):
             decode_actions(bytes.fromhex("96 01"))
