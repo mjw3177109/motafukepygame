@@ -20,11 +20,11 @@ class DefineFunctionPayloadTests(unittest.TestCase):
 
     def test_rejects_invalid_utf8_function_name(self):
         with self.assertRaisesRegex(ValueError, "invalid UTF-8 in DefineFunction name"):
-            parse_define_function(b"\\xff\\0\\0\\0\\0\\0")
+            parse_define_function(b"\xff\0\0\0\0\0")
 
     def test_rejects_invalid_utf8_parameter_name(self):
         with self.assertRaisesRegex(ValueError, "invalid UTF-8 in DefineFunction parameter 0"):
-            parse_define_function(b"f\\0\\x01\\x00\\xff\\0\\0\\0")
+            parse_define_function(b"f\0\x01\x00\xff\0\0\0")
 
     def test_rejects_truncated_parameter_count(self):
         with self.assertRaisesRegex(ValueError, "parameter count"):
