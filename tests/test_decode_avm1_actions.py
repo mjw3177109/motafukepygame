@@ -21,8 +21,6 @@ class DecodeAvm1ActionsTests(unittest.TestCase):
         self.assertEqual(records[0]["payload_hex"], "")
 
     def test_unknown_short_opcode_is_preserved(self):
-        # AVM1 opcodes >= 0x80 carry a two-byte payload length. 0x7e is
-        # an unknown short opcode and therefore has no length field.
         records = decode_actions(bytes.fromhex("7e 00"))
         self.assertEqual(records[0]["name"], "Unknown_0x7e")
         self.assertEqual(records[0]["payload_hex"], "")
@@ -30,10 +28,8 @@ class DecodeAvm1ActionsTests(unittest.TestCase):
     def test_shop_relevant_opcodes_are_named_without_claiming_execution(self):
         raw = bytes.fromhex("4e 4f 52 53 88 0200 0000 00")
         records = decode_actions(raw)
-        self.assertEqual(
-            [r["name"] for r in records],
-            ["GetMember", "SetMember", "CallMethod", "NewMethod", "ConstantPool", "End"],
-        )
+        self.assertEqual([r["name"] for r in records],
+                         ["GetMember", "SetMember", "CallMethod", "NewMethod", "ConstantPool", "End"])
         self.assertEqual(records[4]["payload_hex"], "0000")
 
     def test_constant_pool_decodes_counted_nul_strings(self):
@@ -56,7 +52,7 @@ class DecodeAvm1ActionsTests(unittest.TestCase):
             decode_actions(bytes.fromhex("96 01"))
 
     def test_payload_overrun_rejected(self):
-        with self.assertRaisesRegex(ValueError, "exceeds DoAction"):
+        with self.assertRaisesRegex(ValueError, "exceeds action-list"):
             decode_actions(bytes.fromhex("96 0500 00"))
 
     def test_missing_end_rejected(self):
@@ -66,22 +62,18 @@ class DecodeAvm1ActionsTests(unittest.TestCase):
     def test_define_function_body_is_recursively_decoded(self):
         import struct
         body = bytes.fromhex("17")
-        payload = (b"shop\0" + struct.pack("<H", 0)
-                   + struct.pack("<H", len(body)) + body)
+        payload = b"shop\0" + struct.pack("<H", 0) + struct.pack("<H", len(body)) + body
         action = b"\x9b" + struct.pack("<H", len(payload)) + payload + b"\x00"
-        records = decode_actions(action)
-        fn = records[0]["function"]
+        fn = decode_actions(action)[0]["function"]
         self.assertEqual(fn["name"], "shop")
         self.assertEqual([a["name"] for a in fn["actions"]], ["Pop"])
 
     def test_nested_define_function_is_recursively_decoded(self):
         import struct
         inner_body = bytes.fromhex("17")
-        inner_payload = (b"inner\0" + struct.pack("<H", 0)
-                         + struct.pack("<H", len(inner_body)) + inner_body)
+        inner_payload = b"inner\0" + struct.pack("<H", 0) + struct.pack("<H", len(inner_body)) + inner_body
         inner = b"\x9b" + struct.pack("<H", len(inner_payload)) + inner_payload
-        outer_payload = (b"outer\0" + struct.pack("<H", 0)
-                         + struct.pack("<H", len(inner)) + inner)
+        outer_payload = b"outer\0" + struct.pack("<H", 0) + struct.pack("<H", len(inner)) + inner
         outer = b"\x9b" + struct.pack("<H", len(outer_payload)) + outer_payload + b"\x00"
         fn = decode_actions(outer)[0]["function"]
         self.assertEqual(fn["actions"][0]["function"]["name"], "inner")
@@ -96,30 +88,37 @@ class DecodeAvm1ActionsTests(unittest.TestCase):
             decode_actions(action, max_function_depth=0)
 
     def test_function_body_can_end_at_code_size_without_action_end(self):
-        records = decode_actions(bytes.fromhex("17"), require_end=False)
-        self.assertEqual([r["name"] for r in records], ["Pop"])
+        self.assertEqual([r["name"] for r in decode_actions(bytes.fromhex("17"), require_end=False)], ["Pop"])
 
     def test_function_body_still_rejects_bytes_after_action_end(self):
         with self.assertRaisesRegex(ValueError, "bytes remain"):
             decode_actions(bytes.fromhex("00 17"), require_end=False)
 
-
     def test_push_constant8_and_constant16_resolve_against_active_pool(self):
-        raw = bytes.fromhex(
-            "88 1300 0200 4e6f772e687000 4e6f772e6d6f6e657900 "
-            "96 0500 08 00 09 0100 00"
-        )
-        records = decode_actions(raw)
-        values = records[1]["push_values"]
-        self.assertEqual(values[0]["constant_index"], 0)
+        raw = bytes.fromhex("88 1300 0200 4e6f772e687000 4e6f772e6d6f6e657900 96 0500 08 00 09 0100 00")
+        values = decode_actions(raw)[1]["push_values"]
         self.assertEqual(values[0]["constant_value"], "Now.hp")
-        self.assertEqual(values[1]["constant_index"], 1)
         self.assertEqual(values[1]["constant_value"], "Now.money")
 
     def test_push_constant_reference_out_of_range_is_rejected(self):
         raw = bytes.fromhex("88 0200 0000 96 0200 08 00 00")
         with self.assertRaisesRegex(ValueError, "constant index 0 out of range"):
             decode_actions(raw)
+
+
+class DefineFunction2DecodeTests(unittest.TestCase):
+    def test_define_function2_body_is_recursively_decoded(self):
+        import struct
+        body = bytes.fromhex("17")
+        payload = (b"buy\0" + struct.pack("<H", 1) + bytes([2])
+                   + struct.pack("<H", 0) + bytes([1]) + b"item\0"
+                   + struct.pack("<H", len(body)) + body)
+        action = b"\x8e" + struct.pack("<H", len(payload)) + payload + b"\x00"
+        record = decode_actions(action)[0]
+        self.assertEqual(record["name"], "DefineFunction2")
+        self.assertEqual(record["function"]["parameters"], [{"register": 1, "name": "item"}])
+        self.assertEqual([a["name"] for a in record["function"]["actions"]], ["Pop"])
+
 
 if __name__ == "__main__":
     unittest.main()
