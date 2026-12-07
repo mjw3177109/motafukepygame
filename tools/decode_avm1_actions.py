@@ -36,7 +36,7 @@ def _push_values(data: bytes) -> list[dict[str, Any]]:
         pos += 1
         item: dict[str, Any] = {"type": kind}
         if kind == 0:
-            end = data.find(b"\0", pos)
+        end = data.find(b"\0", pos)
             if end < 0:
                 raise ValueError("unterminated ActionPush string")
             item["value"] = data[pos:end].decode("utf-8", errors="replace")
