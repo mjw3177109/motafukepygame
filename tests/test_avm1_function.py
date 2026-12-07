@@ -8,9 +8,9 @@ class DefineFunctionPayloadTests(unittest.TestCase):
     def test_parses_header_and_isolates_exact_body(self):
         body = bytes.fromhex("9601001700")
         payload = (
-            b"Case_buy_02\\0"
+            b"Case_buy_02\0"
             + struct.pack("<H", 2)
-            + b"item\\0price\\0"
+            + b"item\0price\0"
             + struct.pack("<H", len(body))
             + body
         )
@@ -26,19 +26,19 @@ class DefineFunctionPayloadTests(unittest.TestCase):
 
     def test_rejects_truncated_parameter_count(self):
         with self.assertRaisesRegex(ValueError, "parameter count"):
-            parse_define_function(b"f\\0\\x01")
+            parse_define_function(b"f\0\x01")
 
     def test_rejects_unterminated_parameter(self):
         with self.assertRaisesRegex(ValueError, "parameter 0"):
-            parse_define_function(b"f\\0\\x01\\x00abc")
+            parse_define_function(b"f\0\x01\x00abc")
 
     def test_rejects_code_size_overrun(self):
         with self.assertRaisesRegex(ValueError, "code exceeds"):
-            parse_define_function(b"f\\0\\x00\\x00\\x05\\x00\\x00")
+            parse_define_function(b"f\0\x00\x00\x05\x00\x00")
 
     def test_rejects_trailing_bytes(self):
         with self.assertRaisesRegex(ValueError, "trailing bytes"):
-            parse_define_function(b"f\\0\\x00\\x00\\x00\\x00x")
+            parse_define_function(b"f\0\x00\x00\x00\x00x")
 
 
 if __name__ == "__main__":
