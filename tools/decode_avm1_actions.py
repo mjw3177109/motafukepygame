@@ -109,6 +109,7 @@ def decode_actions(raw: bytes) -> list[dict[str, Any]]:
     records = []
     pos = 0
     ended = False
+    constant_pool: list[str] = []
     while pos < len(raw):
         start = pos
         opcode = raw[pos]
@@ -129,9 +130,20 @@ def decode_actions(raw: bytes) -> list[dict[str, Any]]:
             "length": length, "payload_hex": payload.hex(),
         }
         if opcode == 0x96:
-            record["push_values"] = _push_values(payload)
+            push_values = _push_values(payload)
+            for value in push_values:
+                if value["type"] in (8, 9):
+                    index = value["constant_index"]
+                    if index >= len(constant_pool):
+                        raise ValueError(
+                            f"ActionPush constant index {index} out of range "
+                            f"for pool size {len(constant_pool)}"
+                        )
+                    value["constant_value"] = constant_pool[index]
+            record["push_values"] = push_values
         if opcode == 0x88:
-            record["constant_pool"] = _constant_pool(payload)
+            constant_pool = _constant_pool(payload)
+            record["constant_pool"] = constant_pool
         if opcode == 0x00:
             if length:
                 raise ValueError("End action must not carry a payload")
