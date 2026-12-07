@@ -32,17 +32,17 @@ class DecodeAvm1ActionsTests(unittest.TestCase):
         self.assertEqual(records[4]["payload_hex"], "0100")
 
     def test_constant_pool_decodes_counted_nul_strings(self):
-        raw = bytes.fromhex("88 0b00 0200 4e6f772e687000 4e6f772e6d6f6e657900 00")
+        raw = bytes.fromhex("88 1300 0200 4e6f772e687000 4e6f772e6d6f6e657900 00")
         records = decode_actions(raw)
         self.assertEqual(records[0]["constant_pool"], ["Now.hp", "Now.money"])
 
     def test_constant_pool_rejects_unterminated_string(self):
-        raw = bytes.fromhex("88 0400 0100 414243 00")
+        raw = bytes.fromhex("88 0500 0100 414243 00")
         with self.assertRaisesRegex(ValueError, "unterminated ConstantPool"):
             decode_actions(raw)
 
     def test_constant_pool_rejects_trailing_payload(self):
-        raw = bytes.fromhex("88 0400 0000 414243 00")
+        raw = bytes.fromhex("88 0600 0000 414243 00")
         with self.assertRaisesRegex(ValueError, "trailing bytes"):
             decode_actions(raw)
 
