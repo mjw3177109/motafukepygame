@@ -63,6 +63,38 @@ class DecodeAvm1ActionsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no AVM1 End"):
             decode_actions(bytes.fromhex("17"))
 
+    def test_define_function_body_is_recursively_decoded(self):
+        import struct
+        body = bytes.fromhex("17")
+        payload = (b"shop\\0" + struct.pack("<H", 0)
+                   + struct.pack("<H", len(body)) + body)
+        action = b"\\x9b" + struct.pack("<H", len(payload)) + payload + b"\\x00"
+        records = decode_actions(action)
+        fn = records[0]["function"]
+        self.assertEqual(fn["name"], "shop")
+        self.assertEqual([a["name"] for a in fn["actions"]], ["Pop"])
+
+    def test_nested_define_function_is_recursively_decoded(self):
+        import struct
+        inner_body = bytes.fromhex("17")
+        inner_payload = (b"inner\\0" + struct.pack("<H", 0)
+                         + struct.pack("<H", len(inner_body)) + inner_body)
+        inner = b"\\x9b" + struct.pack("<H", len(inner_payload)) + inner_payload
+        outer_payload = (b"outer\\0" + struct.pack("<H", 0)
+                         + struct.pack("<H", len(inner)) + inner)
+        outer = b"\\x9b" + struct.pack("<H", len(outer_payload)) + outer_payload + b"\\x00"
+        fn = decode_actions(outer)[0]["function"]
+        self.assertEqual(fn["actions"][0]["function"]["name"], "inner")
+        self.assertEqual(fn["actions"][0]["function"]["actions"][0]["name"], "Pop")
+
+    def test_define_function_nesting_limit_is_enforced(self):
+        import struct
+        body = bytes.fromhex("17")
+        payload = b"f\\0" + struct.pack("<H", 0) + struct.pack("<H", len(body)) + body
+        action = b"\\x9b" + struct.pack("<H", len(payload)) + payload + b"\\x00"
+        with self.assertRaisesRegex(ValueError, "nesting limit"):
+            decode_actions(action, max_function_depth=0)
+
     def test_function_body_can_end_at_code_size_without_action_end(self):
         records = decode_actions(bytes.fromhex("17"), require_end=False)
         self.assertEqual([r["name"] for r in records], ["Pop"])
