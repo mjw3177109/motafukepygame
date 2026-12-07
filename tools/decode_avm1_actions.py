@@ -38,7 +38,12 @@ def _push_values(data: bytes) -> list[dict[str, Any]]:
             end = data.find(b"\0", pos)
             if end < 0:
                 raise ValueError("unterminated ActionPush string")
-            item["value"] = data[pos:end].decode("utf-8", errors="replace")
+            raw_string = data[pos:end]
+            try:
+                item["value"] = raw_string.decode("utf-8", errors="strict")
+            except UnicodeDecodeError as exc:
+                raise ValueError(f"invalid UTF-8 in ActionPush string at byte {pos + exc.start}") from exc
+            item["raw_hex"] = raw_string.hex()
             pos = end + 1
         elif kind in (1, 6):
             size = 4 if kind == 1 else 8
@@ -85,7 +90,11 @@ def _constant_pool(data: bytes) -> list[str]:
         end = data.find(b"\0", pos)
         if end < 0:
             raise ValueError("unterminated ConstantPool string")
-        values.append(data[pos:end].decode("utf-8", errors="replace"))
+        raw_string = data[pos:end]
+        try:
+            values.append(raw_string.decode("utf-8", errors="strict"))
+        except UnicodeDecodeError as exc:
+            raise ValueError(f"invalid UTF-8 in ConstantPool string at byte {pos + exc.start}") from exc
         pos = end + 1
     if pos != len(data):
         raise ValueError("trailing bytes in ConstantPool payload")
