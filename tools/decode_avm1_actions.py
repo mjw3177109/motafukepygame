@@ -23,6 +23,7 @@ NAMES = {
     0x4A: "ToNumber", 0x4B: "ToString", 0x4C: "PushDuplicate",
     0x4D: "StackSwap", 0x4E: "GetMember", 0x4F: "SetMember",
     0x52: "CallMethod", 0x53: "NewMethod",
+    0x66: "StrictEquals",
     0x83: "GetURL", 0x88: "ConstantPool", 0x96: "Push",
     0x99: "Jump", 0x9B: "DefineFunction", 0x9D: "If",
 }
