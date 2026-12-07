@@ -63,6 +63,14 @@ class DecodeAvm1ActionsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no AVM1 End"):
             decode_actions(bytes.fromhex("17"))
 
+    def test_function_body_can_end_at_code_size_without_action_end(self):
+        records = decode_actions(bytes.fromhex("17"), require_end=False)
+        self.assertEqual([r["name"] for r in records], ["Pop"])
+
+    def test_function_body_still_rejects_bytes_after_action_end(self):
+        with self.assertRaisesRegex(ValueError, "bytes remain"):
+            decode_actions(bytes.fromhex("00 17"), require_end=False)
+
 
     def test_push_constant8_and_constant16_resolve_against_active_pool(self):
         raw = bytes.fromhex(
