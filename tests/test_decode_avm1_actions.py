@@ -15,6 +15,11 @@ class DecodeAvm1ActionsTests(unittest.TestCase):
         records = decode_actions(bytes.fromhex("96 0500 01 0000803f 00"))
         self.assertEqual(records[0]["push_values"][0]["value"], 1.0)
 
+    def test_strict_equals_0x66_is_named_as_short_action(self):
+        records = decode_actions(bytes.fromhex("66 00"))
+        self.assertEqual(records[0]["name"], "StrictEquals")
+        self.assertEqual(records[0]["payload_hex"], "")
+
     def test_unknown_short_opcode_is_preserved(self):
         # AVM1 opcodes >= 0x80 carry a two-byte payload length. 0x7e is
         # an unknown short opcode and therefore has no length field.
