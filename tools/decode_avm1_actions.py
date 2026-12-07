@@ -105,13 +105,15 @@ def _constant_pool(data: bytes) -> list[str]:
     return values
 
 
-def decode_actions(raw: bytes, *, require_end: bool = True) -> list[dict[str, Any]]:
+def decode_actions(raw: bytes, *, require_end: bool = True, _depth: int = 0, max_function_depth: int = 32) -> list[dict[str, Any]]:
     """Decode AVM1 records within this byte buffer.
 
     Top-level DoAction streams require ActionEnd by default. DefineFunction
     bodies are delimited by their enclosing codeSize instead, so callers may
     set require_end=False; any ActionEnd that is present must still be final.
     """
+    if _depth > max_function_depth:
+        raise ValueError("AVM1 DefineFunction nesting limit exceeded")
     records = []
     pos = 0
     ended = False
@@ -150,6 +152,15 @@ def decode_actions(raw: bytes, *, require_end: bool = True) -> list[dict[str, An
         if opcode == 0x88:
             constant_pool = _constant_pool(payload)
             record["constant_pool"] = constant_pool
+        if opcode == 0x9B:
+            from tools.parse_avm1_function import parse_define_function
+            function = parse_define_function(payload)
+            body = bytes.fromhex(function["code_hex"])
+            function["actions"] = decode_actions(
+                body, require_end=False, _depth=_depth + 1,
+                max_function_depth=max_function_depth,
+            )
+            record["function"] = function
         if opcode == 0x00:
             if length:
                 raise ValueError("End action must not carry a payload")
