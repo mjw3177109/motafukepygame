@@ -16,8 +16,10 @@ class DecodeAvm1ActionsTests(unittest.TestCase):
         self.assertEqual(records[0]["push_values"][0]["value"], 1.0)
 
     def test_unknown_short_opcode_is_preserved(self):
-        records = decode_actions(bytes.fromhex("fe 00"))
-        self.assertEqual(records[0]["name"], "Unknown_0xfe")
+        # AVM1 opcodes >= 0x80 carry a two-byte payload length. 0x7e is
+        # an unknown short opcode and therefore has no length field.
+        records = decode_actions(bytes.fromhex("7e 00"))
+        self.assertEqual(records[0]["name"], "Unknown_0x7e")
         self.assertEqual(records[0]["payload_hex"], "")
 
     def test_truncated_long_action_rejected(self):
