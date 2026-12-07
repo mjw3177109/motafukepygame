@@ -105,8 +105,13 @@ def _constant_pool(data: bytes) -> list[str]:
     return values
 
 
-def decode_actions(raw: bytes) -> list[dict[str, Any]]:
-    """Decode AVM1 records; long records are length-bounded and never guessed."""
+def decode_actions(raw: bytes, *, require_end: bool = True) -> list[dict[str, Any]]:
+    """Decode AVM1 records within this byte buffer.
+
+    Top-level DoAction streams require ActionEnd by default. DefineFunction
+    bodies are delimited by their enclosing codeSize instead, so callers may
+    set require_end=False; any ActionEnd that is present must still be final.
+    """
     records = []
     pos = 0
     ended = False
@@ -155,7 +160,7 @@ def decode_actions(raw: bytes) -> list[dict[str, Any]]:
         pos = end
         if ended:
             break
-    if not ended:
+    if require_end and not ended:
         raise ValueError("DoAction stream has no AVM1 End action")
     return records
 
