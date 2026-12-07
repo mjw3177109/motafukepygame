@@ -47,6 +47,29 @@ class SpriteActionExtractionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "declares only"):
             extract(fixture(), 671, 3)
 
+    def test_cli_output_is_valid_json_with_real_trailing_newline(self):
+        import contextlib
+        import io
+        import json
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from tools.extract_sprite_actions import main
+
+        with tempfile.TemporaryDirectory() as tmp:
+            swf = Path(tmp) / "fixture.swf"
+            output = Path(tmp) / "report.json"
+            swf.write_bytes(fixture())
+            with patch("sys.argv", ["extract_sprite_actions", str(swf),
+                                    "--sprite-id", "671", "--frame", "2",
+                                    "--output", str(output)]):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    main()
+            rendered = output.read_text(encoding="utf-8")
+            self.assertTrue(rendered.endswith("\\n"))
+            parsed = json.loads(rendered)
+            self.assertEqual(parsed["actions"][0]["action_hex"], "96000000")
+
     def test_rejects_truncated_nested_tag(self):
         body = bytes([0b00001000, 0]) + struct.pack("<HH", 24 * 256, 1) + tag(39, struct.pack("<HH", 671, 1) + b"\xff")
         with self.assertRaises(ValueError):
