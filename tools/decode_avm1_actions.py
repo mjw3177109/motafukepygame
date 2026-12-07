@@ -85,6 +85,25 @@ def _push_values(data: bytes) -> list[dict[str, Any]]:
     return values
 
 
+
+def _constant_pool(data: bytes) -> list[str]:
+    """Decode an AVM1 ConstantPool payload (UI16 count + NUL strings)."""
+    if len(data) < 2:
+        raise ValueError("truncated ConstantPool count")
+    count = struct.unpack_from("<H", data, 0)[0]
+    values: list[str] = []
+    pos = 2
+    for _ in range(count):
+        end = data.find(b"\\0", pos)
+        if end < 0:
+            raise ValueError("unterminated ConstantPool string")
+        values.append(data[pos:end].decode("utf-8", errors="replace"))
+        pos = end + 1
+    if pos != len(data):
+        raise ValueError("trailing bytes in ConstantPool payload")
+    return values
+
+
 def decode_actions(raw: bytes) -> list[dict[str, Any]]:
     """Decode AVM1 records; long records are length-bounded and never guessed."""
     records = []
@@ -111,6 +130,8 @@ def decode_actions(raw: bytes) -> list[dict[str, Any]]:
         }
         if opcode == 0x96:
             record["push_values"] = _push_values(payload)
+        if opcode == 0x88:
+            record["constant_pool"] = _constant_pool(payload)
         if opcode == 0x00:
             if length:
                 raise ValueError("End action must not carry a payload")
