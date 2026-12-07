@@ -66,7 +66,7 @@ class SpriteActionExtractionTests(unittest.TestCase):
                 with contextlib.redirect_stdout(io.StringIO()):
                     main()
             rendered = output.read_text(encoding="utf-8")
-            self.assertTrue(rendered.endswith("\\n"))
+            self.assertTrue(rendered.endswith("\n"))
             parsed = json.loads(rendered)
             self.assertEqual(parsed["actions"][0]["action_hex"], "96000000")
 
