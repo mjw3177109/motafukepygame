@@ -10,7 +10,7 @@ from typing import Any
 
 
 def _read_c_string(data: bytes, pos: int, field: str) -> tuple[str, int]:
-    end = data.find(b"\\0", pos)
+    end = data.find(b"\0", pos)
     if end < 0:
         raise ValueError(f"unterminated DefineFunction {field}")
     return data[pos:end].decode("utf-8", errors="replace"), end + 1
