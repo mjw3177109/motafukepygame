@@ -16,7 +16,14 @@ NAMES = {
     0x12: "Not", 0x13: "StringEquals", 0x17: "Pop",
     0x18: "ToInteger", 0x1C: "GetVariable", 0x1D: "SetVariable",
     0x21: "StringAdd", 0x22: "GetProperty", 0x23: "SetProperty",
-    0x2B: "SetTarget", 0x83: "GetURL", 0x96: "Push",
+    0x2B: "SetTarget", 0x3A: "Delete", 0x3C: "DefineLocal",
+    0x41: "DefineLocal2", 0x42: "InitArray", 0x43: "InitObject",
+    0x44: "TypeOf", 0x45: "TargetPath", 0x46: "Enumerate",
+    0x47: "Add2", 0x48: "Less2", 0x49: "Equals2",
+    0x4A: "ToNumber", 0x4B: "ToString", 0x4C: "PushDuplicate",
+    0x4D: "StackSwap", 0x4E: "GetMember", 0x4F: "SetMember",
+    0x52: "CallMethod", 0x53: "NewMethod",
+    0x83: "GetURL", 0x88: "ConstantPool", 0x96: "Push",
     0x99: "Jump", 0x9B: "DefineFunction", 0x9D: "If",
 }
 
@@ -29,7 +36,7 @@ def _push_values(data: bytes) -> list[dict[str, Any]]:
         pos += 1
         item: dict[str, Any] = {"type": kind}
         if kind == 0:
-            end = data.find(b"\0", pos)
+            end = data.find(b"\\0", pos)
             if end < 0:
                 raise ValueError("unterminated ActionPush string")
             item["value"] = data[pos:end].decode("utf-8", errors="replace")
