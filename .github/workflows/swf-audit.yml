@@ -118,6 +118,10 @@ jobs:
         with:
           python-version: '3.11'
       - run: python tools/extract_swf.py --swf game.swf --ffdec FFDec/ffdec.jar --out .swf_audit
+      - name: Decode every original DoInitAction from raw SWF bytes (structural only)
+        run: |
+          python tools/build_original_action_inventory.py game.swf --output .swf_audit/action_inventory.json
+          python -m tools.decode_inventory_action_containers .swf_audit/action_inventory.json --output .swf_audit/doinitaction_inventory.json
       - name: Decode raw DefineButton2 ActionRecords independently of FFDec text
         run: python tools/decode_button_actions.py game.swf --output .swf_audit/raw_button_actions.json
       - name: Extract raw Sprite 671 frame 3 DoAction bytes (structural evidence only)
@@ -240,6 +244,9 @@ jobs:
           # Never upload raw export/: upload-artifact treats case-only filenames as duplicates.
           path: |
             .swf_audit/swf_header.json
+            # Preserve raw-SWF DoInitAction-to-AVM1 structural inventory.
+            .swf_audit/action_inventory.json
+            .swf_audit/doinitaction_inventory.json
             # Preserve raw DefineButton2 byte/record evidence for offline control-flow analysis.
             .swf_audit/raw_button_actions.json
             # Preserve raw Sprite 671 frame 3 DoAction bytes for AVM1 stack analysis.
