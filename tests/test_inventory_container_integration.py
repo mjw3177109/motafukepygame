@@ -1,7 +1,6 @@
 import hashlib
 import struct
 import unittest
-import zlib
 
 from tools.build_original_action_inventory import inventory
 from tools.decode_inventory_action_containers import decode_inventory
@@ -14,12 +13,12 @@ def tag(code, payload=b""):
 
 
 def make_swf(tags):
-    body = b"\\x08\\x00\\x00\\x00\\x00\\x00" + tags
-    return b"FWS\\x06" + struct.pack("<I", len(body) + 8) + body
+    body = b"\x08\x00\x00\x00\x00\x00" + tags
+    return b"FWS\x06" + struct.pack("<I", len(body) + 8) + body
 
 
 class InventoryContainerIntegrationTests(unittest.TestCase):
-    def test_joins_real_inventory_record_and_preserves_source_coordinates(self):
+    def test_joins_inventory_record_and_preserves_source_coordinates(self):
         action_stream = bytes.fromhex("171800")
         payload = struct.pack("<H", 671) + action_stream
         source = inventory(make_swf(tag(59, payload) + tag(0)))
@@ -36,7 +35,7 @@ class InventoryContainerIntegrationTests(unittest.TestCase):
         self.assertEqual([a["opcode"] for a in item["parsed"]["actions"]], [0x17, 0x18, 0])
 
     def test_ignores_other_action_tags_without_reinterpreting_them(self):
-        source = inventory(make_swf(tag(12, b"\\x00") + tag(0)))
+        source = inventory(make_swf(tag(12, b"\x00") + tag(0)))
         result = decode_inventory(source)
         self.assertEqual(result["decoded_count"], 0)
         self.assertEqual(result["records"], [])
