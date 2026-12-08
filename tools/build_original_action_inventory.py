@@ -15,7 +15,7 @@ from pathlib import Path
 ACTION_TAGS = {12: "DoAction", 59: "DoInitAction", 34: "DefineButton2"}
 
 
-def _tag_stream(data: bytes, start: int, end: int, path: str, frame: int = 0, depth: int = 0):
+def _tag_stream(data: bytes, start: int, end: int, path: str, frame: int = 1, depth: int = 0):
     pos, current_frame = start, frame
     while pos < end:
         tag_start = pos
