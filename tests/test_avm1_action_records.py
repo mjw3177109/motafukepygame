@@ -6,7 +6,8 @@ from tools.parse_avm1_action_records import parse_action_records
 
 class AVM1ActionRecordTests(unittest.TestCase):
     def test_short_actions_and_end_have_exact_offsets(self):
-        records = parse_action_records(bytes.fromhex("17001800"))
+        # 0x17 and 0x18 are short actions; 0x00 is the sole ActionEnd.
+        records = parse_action_records(bytes.fromhex("171800"))
         self.assertEqual([r["opcode"] for r in records], [0x17, 0x18, 0])
         self.assertEqual([r["action_offset"] for r in records], [0, 1, 2])
         self.assertEqual(records[-1]["name"], "ActionEnd")
