@@ -14,7 +14,7 @@ def tag(code, payload=b""):
 
 def make_swf(tags, compressed=False):
     # RECT: Nbits=1 plus four one-bit coordinates (2 bytes), then frame metadata.
-    body = b"\\x08\\x00\\x00\\x00\\x00\\x00" + tags
+    body = b"\x08\x00\x00\x00\x00\x00" + tags
     raw = b"FWS" + bytes([6]) + struct.pack("<I", len(body) + 8) + body
     return b"CWS" + raw[3:8] + zlib.compress(body) if compressed else raw
 
@@ -31,25 +31,25 @@ class ActionInventoryTests(unittest.TestCase):
         self.assertEqual(record["payload_hex"], payload.hex())
 
     def test_nested_sprite_action_is_scoped(self):
-        nested = tag(12, b"\\x17") + tag(0)
+        nested = tag(12, b"\x17") + tag(0)
         sprite = struct.pack("<HH", 671, 1) + nested
         record = inventory(make_swf(tag(39, sprite) + tag(0)))["records"][0]
         self.assertEqual(record["container"], "root/sprite:671")
 
     def test_cws_and_doinitaction(self):
-        payload = struct.pack("<H", 7) + b"\\x17"
+        payload = struct.pack("<H", 7) + b"\x17"
         record = inventory(make_swf(tag(59, payload) + tag(0), compressed=True))["records"][0]
         self.assertEqual(record["tag_name"], "DoInitAction")
         self.assertEqual(record["payload_hex"], payload.hex())
 
     def test_definebutton2_is_indexed_without_interpreting_payload(self):
-        record = inventory(make_swf(tag(34, b"\\x01\\x00\\x00") + tag(0)))["records"][0]
+        record = inventory(make_swf(tag(34, b"\x01\x00\x00") + tag(0)))["records"][0]
         self.assertEqual(record["tag_name"], "DefineButton2")
         self.assertNotIn("payload_hex", record)
 
     def test_rejects_truncated_tag(self):
         with self.assertRaisesRegex(ValueError, "truncated"):
-            inventory(make_swf(b"\\x01"))
+            inventory(make_swf(b"\x01"))
 
     def test_rejects_declared_length_mismatch(self):
         raw = make_swf(tag(0))
