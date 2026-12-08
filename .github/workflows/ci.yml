@@ -32,3 +32,5 @@ jobs:
             node --test "$test_file" || exit 1
           done
       - run: python tools/swf_probe.py game.swf --output /tmp/swf_original.json
+      - name: Build source-addressable SWF action inventory (structural only)
+        run: python tools/build_original_action_inventory.py game.swf --output /tmp/original_action_inventory.json
