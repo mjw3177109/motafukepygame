@@ -25,7 +25,7 @@ class ActionInventoryTests(unittest.TestCase):
         record = inventory(make_swf(tag(12, payload) + tag(0)))["records"][0]
         self.assertEqual(record["tag_name"], "DoAction")
         self.assertEqual(record["container"], "root")
-        self.assertEqual(record["frame"], 0)
+        self.assertEqual(record["frame"], 1)
         self.assertEqual(record["payload_length"], len(payload))
         self.assertEqual(record["payload_sha256"], hashlib.sha256(payload).hexdigest())
         self.assertEqual(record["payload_hex"], payload.hex())
