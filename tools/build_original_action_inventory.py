@@ -1,7 +1,8 @@
 """Build a source-addressable inventory of AVM1 action-bearing SWF tags.
 
-This is a structural index, not an AVM1 interpreter. Unknown action bytes are
-preserved verbatim; semantic claims must be made by later, separately tested tools.
+Offsets are measured in the decompressed SWF body (after the 8-byte file
+header), not in the compressed CWS byte stream. This is a structural index,
+not an AVM1 interpreter.
 """
 from __future__ import annotations
 
@@ -33,21 +34,18 @@ def _tag_stream(data: bytes, start: int, end: int, path: str, frame: int = 1, de
         if payload_end > end:
             raise ValueError(f"tag {code} exceeds container at {tag_start}")
         payload = data[payload_start:payload_end]
-        if code == 1:
-            current_frame += 1
         if code in ACTION_TAGS:
             record = {
                 "container": path,
                 "frame": current_frame,
                 "tag_code": code,
                 "tag_name": ACTION_TAGS[code],
+                "offset_space": "decompressed_swf_body",
                 "tag_offset": tag_start,
                 "payload_offset": payload_start,
                 "payload_length": length,
                 "payload_sha256": hashlib.sha256(payload).hexdigest(),
             }
-            # Keep raw action bytes for reproducibility. Button payloads can be
-            # large and are represented by their source range and digest.
             if code in (12, 59):
                 record["payload_hex"] = payload.hex()
             yield record
@@ -59,9 +57,11 @@ def _tag_stream(data: bytes, start: int, end: int, path: str, frame: int = 1, de
             sprite_id, declared_frames = struct.unpack_from("<HH", payload, 0)
             yield from _tag_stream(
                 data, payload_start + 4, payload_end,
-                f"{path}/sprite:{sprite_id}", 0, depth + 1
+                f"{path}/sprite:{sprite_id}", 1, depth + 1
             )
         pos = payload_end
+        if code == 1:  # ShowFrame closes the current frame
+            current_frame += 1
         if code == 0:
             break
 
@@ -84,6 +84,7 @@ def inventory(raw: bytes) -> dict:
         "source_sha256": hashlib.sha256(raw).hexdigest(),
         "source_bytes": len(raw),
         "swf_version": raw[3],
+        "offset_space": "decompressed_swf_body",
         "records": records,
         "record_count": len(records),
         "semantic_execution": False,
