@@ -56,7 +56,7 @@ def main() -> None:
     args = parser.parse_args()
     result = decode_inventory(json.loads(args.inventory.read_text(encoding="utf-8")))
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"decoded_doinitaction={result['decoded_count']} source_sha256={result['source_sha256']}")
 
 
