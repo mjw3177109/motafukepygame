@@ -2,7 +2,7 @@ name: SWF Original Audit
 on:
   workflow_dispatch:
   push:
-    branches: [feature/mota112-swf-audit-foundation]
+    branches: [feature/mota112-swf-audit-foundation, feature/mota112-do-init-action-container]
     paths:
       - 'game.swf'
       - 'FFDec/**'
