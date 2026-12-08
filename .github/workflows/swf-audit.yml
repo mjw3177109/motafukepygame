@@ -124,9 +124,10 @@ jobs:
           python -m tools.decode_inventory_action_containers .swf_audit/action_inventory.json --output .swf_audit/doinitaction_inventory.json
       - name: Decode raw DefineButton2 ActionRecords independently of FFDec text
         run: python tools/decode_button_actions.py game.swf --output .swf_audit/raw_button_actions.json
-      - name: Extract raw Sprite 671 frame 3 DoAction bytes (structural evidence only)
+      - name: Extract raw Sprite 671 shop DoAction bytes for both source-anchored frames (structural evidence only)
         run: |
-          python -m tools.extract_sprite_actions game.swf --sprite-id 671 --frame 3 --output .swf_audit/sprite_671_frame_3_actions.json
+          python -m tools.extract_sprite_actions game.swf --sprite-id 671 --frame 2 --output .swf_audit/sprite_671_frame_2_actions.json
+          python -m tools.extract_sprite_actions game.swf --sprite-id 671 --frame 4 --output .swf_audit/sprite_671_frame_4_actions.json
       - name: Repeat FFDec export independently and compare every exported file (fail closed)
         run: |
           python tools/extract_swf.py --swf game.swf --ffdec FFDec/ffdec.jar --out .swf_audit_repeat
@@ -249,7 +250,9 @@ jobs:
             .swf_audit/doinitaction_inventory.json
             # Preserve raw DefineButton2 byte/record evidence for offline control-flow analysis.
             .swf_audit/raw_button_actions.json
-            # Preserve raw Sprite 671 frame 3 DoAction bytes for AVM1 stack analysis.
+            # Preserve both source-anchored shop frames; retain frame 3 as historical evidence if generated.
+            .swf_audit/sprite_671_frame_2_actions.json
+            .swf_audit/sprite_671_frame_4_actions.json
             .swf_audit/sprite_671_frame_3_actions.json
             .swf_audit/ffdec_script_drift_diagnostic.json
             .swf_audit/map_export_diagnostic.json
