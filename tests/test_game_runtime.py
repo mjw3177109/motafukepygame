@@ -1,0 +1,70 @@
+"""Tests for the narrow reset/step adapter; not a full-game parity claim."""
+import json
+import unittest
+
+from core.game_runtime import GameRuntime
+from core.movement_probe import UnsupportedTileError
+from core.initial_floor_loader import (
+    EXPECTED_SWF_SHA256, EXPECTED_ACTIONSCRIPT_SHA256, EXPECTED_RENDERER_SHA256,
+)
+
+
+def floor_payload(target=0):
+    grid = [[1] * 11 for _ in range(11)]
+    grid[9][5] = 99
+    grid[9][6] = target
+    return json.dumps({
+        "schema_version": 1,
+        "source": {
+            "swf_sha256": EXPECTED_SWF_SHA256,
+            "actionscript_sha256": EXPECTED_ACTIONSCRIPT_SHA256,
+            "renderer_actionscript_sha256": EXPECTED_RENDERER_SHA256,
+        },
+        "floors": {"00": grid},
+    })
+
+
+class GameRuntimeAdapterTests(unittest.TestCase):
+    def setUp(self):
+        self.game = GameRuntime()
+        self.initial = self.game.reset(
+            floor_payload(), {"hp": 1000, "attack": 10, "defense": 10}
+        )
+
+    def test_reset_uses_spawn_and_explicit_stats(self):
+        self.assertEqual((self.initial["row"], self.initial["col"]), (9, 5))
+        self.assertEqual(self.initial["hp"], 1000)
+        self.assertEqual(self.initial["keys"], {"yellow": 0, "blue": 0, "red": 0})
+
+    def test_step_returns_state_event_and_exact_cell_delta(self):
+        result = self.game.step(2)
+        self.assertEqual(result["event"], "move")
+        self.assertEqual((result["state"]["row"], result["state"]["col"]), (9, 6))
+        self.assertEqual(result["changed_cells"], [
+            {"row": 9, "col": 5, "before": 99, "after": 0}
+        ])
+        self.assertIs(result["terminal"], False)
+
+    def test_unsupported_tile_is_fail_closed_and_state_is_unchanged(self):
+        self.game.reset(floor_payload(13), {"hp": 1000, "attack": 10, "defense": 10})
+        before = self.game.state
+        with self.assertRaises(UnsupportedTileError):
+            self.game.step(2)
+        self.assertEqual(self.game.state, before)
+
+    def test_reset_rejects_implicit_or_unsafe_stats(self):
+        with self.assertRaises(ValueError):
+            self.game.reset(floor_payload(), {"hp": 1000, "attack": 10})
+        with self.assertRaises(ValueError):
+            self.game.reset(floor_payload(), {
+                "hp": True, "attack": 10, "defense": 10
+            })
+
+    def test_step_before_reset_is_rejected(self):
+        fresh = GameRuntime()
+        with self.assertRaises(RuntimeError):
+            fresh.step(2)
+
+
+if __name__ == "__main__":
+    unittest.main()
