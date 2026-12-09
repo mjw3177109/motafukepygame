@@ -1,4 +1,6 @@
 import struct
+import subprocess
+import sys
 import unittest
 import zlib
 
@@ -112,6 +114,20 @@ class DefineButton2RawDecoderTests(unittest.TestCase):
         self.assertEqual(records[1]["branch_displacement"], -6)
         self.assertEqual(records[1]["branch_target_offset"], 0)
         self.assertEqual(records[1]["branch_target_record_index"], 0)
+
+    def test_direct_script_import_path_can_load_shared_decoder(self):
+        # The SWF audit workflow invokes this file as a script, so sys.path[0]
+        # is tools/ rather than the repository root.
+        code = (
+            "import sys; sys.path.insert(0, 'tools'); "
+            "from decode_button_actions import decode_action_records; "
+            "assert decode_action_records(bytes([0]))[0]['name'] == 'End'"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", code],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_rejects_branch_target_inside_action_record(self):
         from tools.decode_button_actions import decode_action_records
