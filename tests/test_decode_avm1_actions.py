@@ -131,5 +131,31 @@ class DefineFunction2DecodeTests(unittest.TestCase):
         self.assertEqual([a["name"] for a in record["function"]["actions"]], ["Pop"])
 
 
+class Avm1BranchResolutionTests(unittest.TestCase):
+    def test_jump_and_if_targets_resolve_to_record_boundaries(self):
+        # Jump/If end at byte 5; displacement +1 targets End at byte 6,
+        # skipping the one-byte Pop at byte 5.
+        for opcode, name in ((0x99, "Jump"), (0x9D, "If")):
+            with self.subTest(opcode=opcode):
+                raw = bytes([opcode, 2, 0, 1, 0, 0x17, 0x00])
+                records = decode_actions(raw)
+                self.assertEqual(records[0]["name"], name)
+                self.assertEqual(records[0]["branch_displacement"], 1)
+                self.assertEqual(records[0]["branch_target_offset"], 6)
+                self.assertEqual(records[0]["branch_target_record_index"], 2)
+
+    def test_branch_into_instruction_payload_is_rejected(self):
+        # The branch record occupies bytes 0..4; offset 4 is its payload,
+        # not an ActionRecord boundary.
+        raw = bytes.fromhex("99 0200 ffff 00")
+        with self.assertRaisesRegex(ValueError, "not an ActionRecord boundary"):
+            decode_actions(raw)
+
+    def test_branch_action_requires_exactly_two_payload_bytes(self):
+        raw = bytes.fromhex("9d 0100 00 00")
+        with self.assertRaisesRegex(ValueError, "exactly 2 bytes"):
+            decode_actions(raw)
+
+
 if __name__ == "__main__":
     unittest.main()

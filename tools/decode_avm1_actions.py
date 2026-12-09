@@ -141,6 +141,12 @@ def decode_actions(raw: bytes, *, require_end: bool = True, _depth: int = 0, max
             body = bytes.fromhex(function["code_hex"])
             function["actions"] = decode_actions(body, require_end=False, _depth=_depth + 1, max_function_depth=max_function_depth)
             record["function"] = function
+        elif opcode in (0x99, 0x9D):
+            if len(payload) != 2:
+                raise ValueError("ActionJump/ActionIf payload must be exactly 2 bytes")
+            displacement = struct.unpack("<h", payload)[0]
+            record["branch_displacement"] = displacement
+            record["branch_target_offset"] = end + displacement
         elif opcode == 0x00:
             if length:
                 raise ValueError("End action must not carry a payload")
@@ -153,6 +159,17 @@ def decode_actions(raw: bytes, *, require_end: bool = True, _depth: int = 0, max
             break
     if require_end and not ended:
         raise ValueError("DoAction stream has no AVM1 End action")
+    # AVM1 branch displacements are relative to the byte after the branch
+    # record. Resolve only after every instruction boundary is known.
+    boundaries = {record["offset"]: index for index, record in enumerate(records)}
+    for record in records:
+        if "branch_target_offset" in record:
+            target = record["branch_target_offset"]
+            if target not in boundaries:
+                raise ValueError(
+                    f"AVM1 branch target {target} is not an ActionRecord boundary"
+                )
+            record["branch_target_record_index"] = boundaries[target]
     return records
 
 

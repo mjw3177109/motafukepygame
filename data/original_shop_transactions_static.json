@@ -86,5 +86,25 @@
     "flash_runtime_verified": false,
     "pygame_verified": false,
     "html5_verified": false
+  },
+  "raw_action_payloads": {
+    "swf_sha256": "04b317b7fd9d32c5b083c993e99a3eea527f392e5fc938d23928e953bb638db9",
+    "verification_scope": "raw_doaction_payload_identity_only_not_avm1_semantics",
+    "frames": {
+      "2": {
+        "tag_code": 12,
+        "tag_body_offset": 617756,
+        "payload_body_offset": 617762,
+        "payload_length": 880,
+        "action_sha256": "ab93fcdde508526175c675179b2ec3c161faeaacc93c0ab9071c4143e2d13819"
+      },
+      "4": {
+        "tag_code": 12,
+        "tag_body_offset": 619618,
+        "payload_body_offset": 619624,
+        "payload_length": 932,
+        "action_sha256": "b49fe6715d255baab872ea789fa38c97968c56ad57835dfb284eb8d3139b3c56"
+      }
+    }
   }
 }
