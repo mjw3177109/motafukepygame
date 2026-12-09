@@ -128,6 +128,9 @@ jobs:
         run: |
           python -m tools.extract_sprite_actions game.swf --sprite-id 671 --frame 2 --output .swf_audit/sprite_671_frame_2_actions.json
           python -m tools.extract_sprite_actions game.swf --sprite-id 671 --frame 4 --output .swf_audit/sprite_671_frame_4_actions.json
+      - name: Verify raw shop DoAction payloads against original SWF pins (identity only)
+        run: |
+          python -m tools.verify_shop_raw_actions --frame2 .swf_audit/sprite_671_frame_2_actions.json --frame4 .swf_audit/sprite_671_frame_4_actions.json --expected data/original_shop_transactions_static.json --output .swf_audit/shop_raw_action_identity.json
       - name: Repeat FFDec export independently and compare every exported file (fail closed)
         run: |
           python tools/extract_swf.py --swf game.swf --ffdec FFDec/ffdec.jar --out .swf_audit_repeat
