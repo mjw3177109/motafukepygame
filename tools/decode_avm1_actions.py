@@ -101,8 +101,8 @@ def _constant_pool(data: bytes) -> list[str]:
     return values
 
 
-def decode_actions(raw: bytes, *, require_end: bool = True, _depth: int = 0, max_function_depth: int = 32) -> list[dict[str, Any]]:
-    """Decode one action list; function bodies are bounded by their codeSize."""
+def decode_actions(raw: bytes, *, require_end: bool = True, decode_operands: bool = True, _depth: int = 0, max_function_depth: int = 32) -> list[dict[str, Any]]:
+    """Decode one action list; optionally decode operands beyond record framing."""
     if _depth > max_function_depth:
         raise ValueError("AVM1 function nesting limit exceeded")
     records, pos, ended = [], 0, False
@@ -123,7 +123,7 @@ def decode_actions(raw: bytes, *, require_end: bool = True, _depth: int = 0, max
             "offset": start, "opcode": opcode, "name": NAMES.get(opcode, f"Unknown_0x{opcode:02x}"),
             "length": length, "payload_hex": payload.hex(),
         }
-        if opcode == 0x96:
+        if opcode == 0x96 and decode_operands:
             values = _push_values(payload)
             for value in values:
                 if value["type"] in (8, 9):
@@ -132,10 +132,10 @@ def decode_actions(raw: bytes, *, require_end: bool = True, _depth: int = 0, max
                         raise ValueError(f"ActionPush constant index {index} out of range for pool size {len(constant_pool)}")
                     value["constant_value"] = constant_pool[index]
             record["push_values"] = values
-        elif opcode == 0x88:
+        elif opcode == 0x88 and decode_operands:
             constant_pool = _constant_pool(payload)
             record["constant_pool"] = constant_pool
-        elif opcode in (0x9B, 0x8E):
+        elif opcode in (0x9B, 0x8E) and decode_operands:
             from tools.parse_avm1_function import parse_define_function, parse_define_function2
             function = parse_define_function(payload) if opcode == 0x9B else parse_define_function2(payload)
             body = bytes.fromhex(function["code_hex"])
