@@ -21,7 +21,8 @@ PINS = {
 
 def report(frame, pin):
     return {"swf_sha256": SWF, "sprite_id": 671, "frame_number": frame,
-            "actions": [{"tag_code": pin["tag_code"],\n                         "tag_body_offset": pin["tag_body_offset"],
+            "actions": [{"tag_code": pin["tag_code"],
+                         "tag_body_offset": pin["tag_body_offset"],
                          "payload_body_offset": pin["payload_body_offset"],
                          "payload_length": pin["payload_length"],
                          "action_sha256": pin["action_sha256"]}]}
