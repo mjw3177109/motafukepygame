@@ -1,0 +1,68 @@
+/** Stateful JavaScript adapter for the same source-pinned Floor 00 movement subset. */
+import { stepMoveArrow, isDenseOriginalGrid } from './movement_probe.mjs';
+
+export const SOURCE_PINS = Object.freeze({
+  swf_sha256: '04b317b7fd9d32c5b083c993e99a3eea527f392e5fc938d23928e953bb638db9',
+  actionscript_sha256: '2372dc16f71b6ede1110b61101b47ff11dd529803fc4077accd075381bffe97c',
+  renderer_actionscript_sha256: '0de19a0338cd966446acb4fd2acb82f82cf77992c8839356e17afc8f3085d034',
+});
+const MAX_SAFE = Number.MAX_SAFE_INTEGER;
+
+function clone(value) { return structuredClone(value); }
+
+export class GameRuntime {
+  #state = null;
+
+  get state() {
+    if (this.#state === null) throw new Error('reset must be called before reading state');
+    return clone(this.#state);
+  }
+
+  reset(payload, heroStats) {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload) ||
+        !Number.isSafeInteger(payload.schema_version) || payload.schema_version !== 1) {
+      throw new Error('invalid original floor schema version');
+    }
+    const source = payload.source;
+    if (!source || typeof source !== 'object' ||
+        Object.entries(SOURCE_PINS).some(([key, value]) => source[key] !== value)) {
+      throw new Error('original SWF/ActionScript source pin mismatch');
+    }
+    if (!payload.floors || typeof payload.floors !== 'object' ||
+        !Object.hasOwn(payload.floors, '00')) throw new Error('missing zero-padded original floor 00');
+    if (!heroStats || typeof heroStats !== 'object' || Array.isArray(heroStats) ||
+        Object.keys(heroStats).sort().join(',') !== 'attack,defense,hp' ||
+        Object.values(heroStats).some(v => !Number.isSafeInteger(v))) {
+      throw new Error('hero_stats must explicitly provide safe-integer hp, attack, defense');
+    }
+    const grid = clone(payload.floors['00']);
+    if (!isDenseOriginalGrid(grid)) throw new Error('original floor must be an 11x11 safe-integer matrix');
+    const starts = [];
+    for (let row = 0; row < 11; row++) for (let col = 0; col < 11; col++) {
+      if (grid[row][col] === 99) starts.push({row, col});
+    }
+    if (starts.length !== 1) throw new Error('initial redraw requires exactly one original tile 99');
+    const {row, col} = starts[0];
+    this.#state = {
+      floor_id: '00', grid, row, col,
+      hp: heroStats.hp, attack: heroStats.attack, defense: heroStats.defense,
+      keys: {yellow: 0, blue: 0, red: 0},
+    };
+    return this.state;
+  }
+
+  step(arrowId) {
+    if (this.#state === null) throw new Error('reset must be called before step');
+    const before = this.state;
+    const result = stepMoveArrow(before, arrowId);
+    const after = result.state;
+    const changed_cells = [];
+    for (let row = 0; row < 11; row++) for (let col = 0; col < 11; col++) {
+      if (before.grid[row][col] !== after.grid[row][col]) {
+        changed_cells.push({row, col, before: before.grid[row][col], after: after.grid[row][col]});
+      }
+    }
+    this.#state = after;
+    return {state: this.state, event: result.event, changed_cells, terminal: false};
+  }
+}
