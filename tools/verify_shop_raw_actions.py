@@ -28,7 +28,7 @@ def verify(frame2: dict, frame4: dict, expected: dict) -> dict:
             raise ValueError(f"frame {frame}: expected exactly one DoAction payload")
         action = actions[0]
         pin = pins["frames"][str(frame)]
-        for field in ("tag_code", "payload_body_offset", "payload_length", "action_sha256"):
+        for field in ("tag_code", "tag_body_offset", "payload_body_offset", "payload_length", "action_sha256"):
             if action.get(field) != pin[field]:
                 raise ValueError(f"frame {frame}: {field} does not match original SWF pin")
         if action.get("action_sha256") != pin["action_sha256"]:
