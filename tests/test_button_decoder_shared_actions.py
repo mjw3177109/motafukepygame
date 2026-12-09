@@ -27,7 +27,7 @@ class SharedButtonActionDecoderTests(unittest.TestCase):
 
     def test_button_adapter_rejects_missing_action_end(self):
         raw = bytes.fromhex("1704")
-        with self.assertRaisesRegex(ValueError, "no AVM1 End"):
+        with self.assertRaisesRegex(ValueError, "no End"):
             decode_action_records(raw)
 
 
