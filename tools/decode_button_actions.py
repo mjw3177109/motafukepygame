@@ -64,7 +64,15 @@ def decode_action_records(data: bytes) -> list[dict]:
     """
     from tools.decode_avm1_actions import decode_actions
 
-    decoded = decode_actions(data, require_end=True)
+    try:
+        decoded = decode_actions(data, require_end=True, decode_operands=False)
+    except ValueError as exc:
+        message = str(exc)
+        if "no AVM1 End action" in message:
+            raise ValueError("ActionRecord sequence has no End opcode") from exc
+        if "action payload exceeds action-list boundary" in message:
+            raise ValueError("ActionRecord payload exceeds condition block") from exc
+        raise
     records = []
     for index, item in enumerate(decoded):
         start = item["offset"]
@@ -76,7 +84,8 @@ def decode_action_records(data: bytes) -> list[dict]:
             "offset": start,
             "opcode": item["opcode"],
             "length": record_length,
-            "name": "End" if item["opcode"] == 0 else item["name"],
+            "name": {0x00: "End", 0x99: "ActionJump", 0x9D: "ActionIf"}.get(
+                item["opcode"], item["name"]),
             "payload_hex": item.get("payload_hex", ""),
         }
         for key in ("branch_displacement", "branch_target_offset",
