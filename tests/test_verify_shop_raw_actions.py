@@ -10,9 +10,9 @@ PINS = {
     "raw_action_payloads": {
         "swf_sha256": SWF,
         "frames": {
-            "2": {"tag_code": 12, "payload_body_offset": 617762, "payload_length": 880,
+            "2": {"tag_code": 12, "tag_body_offset": 617756, "payload_body_offset": 617762, "payload_length": 880,
                   "action_sha256": "ab93fcdde508526175c675179b2ec3c161faeaacc93c0ab9071c4143e2d13819"},
-            "4": {"tag_code": 12, "payload_body_offset": 619624, "payload_length": 932,
+            "4": {"tag_code": 12, "tag_body_offset": 619618, "payload_body_offset": 619624, "payload_length": 932,
                   "action_sha256": "b49fe6715d255baab872ea789fa38c97968c56ad57835dfb284eb8d3139b3c56"},
         },
     },
@@ -21,7 +21,7 @@ PINS = {
 
 def report(frame, pin):
     return {"swf_sha256": SWF, "sprite_id": 671, "frame_number": frame,
-            "actions": [{"tag_code": pin["tag_code"],
+            "actions": [{"tag_code": pin["tag_code"],\n                         "tag_body_offset": pin["tag_body_offset"],
                          "payload_body_offset": pin["payload_body_offset"],
                          "payload_length": pin["payload_length"],
                          "action_sha256": pin["action_sha256"]}]}
