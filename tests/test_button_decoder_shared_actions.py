@@ -16,7 +16,7 @@ class SharedButtonActionDecoderTests(unittest.TestCase):
         self.assertEqual(button[0]["branch_target_offset"], generic[0]["branch_target_offset"])
         self.assertEqual(button[0]["branch_target_record_index"],
                          generic[0]["branch_target_record_index"])
-        self.assertEqual(button[-1]["name"], "ActionEnd")
+        self.assertEqual(button[-1]["name"], "End")
 
     def test_button_adapter_rejects_branch_into_payload_like_generic_decoder(self):
         raw = bytes.fromhex("990200ffff00")
