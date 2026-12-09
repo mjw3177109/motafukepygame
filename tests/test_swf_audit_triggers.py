@@ -11,6 +11,8 @@ REQUIRED_PATHS = (
     'FFDec/**',
     'data/original_floors.json',
     'data/original_combat_tables.json',
+    'data/asset_review_candidates_v1.json',
+    'docs/static-asset-review-index.md',
     'data/original_sprite_symbol_anchors.json',
     'data/original_sprite_frame_anchors.json',
     'data/original_sprite_placement_anchors.json',
