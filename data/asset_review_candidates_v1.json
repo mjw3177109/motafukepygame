@@ -1,0 +1,307 @@
+{
+  "schema_version": 1,
+  "source": {
+    "swf_sha256": "04b317b7fd9d32c5b083c993e99a3eea527f392e5fc938d23928e953bb638db9",
+    "ffdec_tag_dump_sha256": "2d3dd729964ab003a81309ae1613f629cb8d10949eb18c61d502c3d3d99d4d9d",
+    "workflow_run_id": 48249819631,
+    "artifact_id": 16257603919,
+    "artifact_zip_sha256": "3def86c604abfc46fd91f512bda3e86f5b5611912cbb7a516e61ad4dfbe3741b"
+  },
+  "scope": "Static screenshot review candidates only; not runtime bindings or visual approvals.",
+  "candidate_count": 29,
+  "approved_binding_count": 0,
+  "visual_parity_verified": false,
+  "gameplay_parity_verified": false,
+  "candidates": [
+    {
+      "alias": "mt_00",
+      "sprite_id": 223,
+      "shape_id": 222,
+      "shape_path": "shapes/222.svg",
+      "shape_sha256": "382a2feee6cce641efa199c627df84db2eb78633055454ce575118f280c1ba3f",
+      "timeline_sha256": "3d20c195673e5eefa7b6e5d0e6e1eb9a7a8dfa243254027f3543df42d61df715",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_01",
+      "sprite_id": 220,
+      "shape_id": 219,
+      "shape_path": "shapes/219.svg",
+      "shape_sha256": "03826c9ebc3af79733ab79fe803e01db7c4e25ac9e930cdc1a3c0e254c34e296",
+      "timeline_sha256": "e6c8f6a43fa8b3699fce23b7b5319a147d56fc2f950c0a2b18fbae278d5f9dae",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_06",
+      "sprite_id": 198,
+      "shape_id": 197,
+      "shape_path": "shapes/197.svg",
+      "shape_sha256": "15e5960bf4064c15af2b7086b91e437c55ccbead25425ae40149fbda20a93a70",
+      "timeline_sha256": "98ebcafab193157724e5b6d358fcc8859e62b6e2cb7f4e2350aa6e18e684e2dc",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_07",
+      "sprite_id": 195,
+      "shape_id": 194,
+      "shape_path": "shapes/194.svg",
+      "shape_sha256": "eec0dcd5036773a3e7db249c2611812a92edeb2c478748e6d514354c684bbecb",
+      "timeline_sha256": "dfe2a3b742b5e799e6438fe601871e28acfd9c3d39d2056d5bdeff666cce47da",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_08",
+      "sprite_id": 192,
+      "shape_id": 191,
+      "shape_path": "shapes/191.svg",
+      "shape_sha256": "5e3aca3d55041ee2111ed203d2d536b2b7706452527935bd44fd05f0aeeed3e3",
+      "timeline_sha256": "44ef332806c62811c38a2ffb622a6728aac8c192972365c11a2de5bd449311d9",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_09",
+      "sprite_id": 189,
+      "shape_id": 188,
+      "shape_path": "shapes/188.svg",
+      "shape_sha256": "772dfa9ec98c746ee574074807b6b63bf2230497e8eb754d0996e589fb0a4c73",
+      "timeline_sha256": "1257be8dea2d386c9905a407fe0cc4800b93a3f02501d104ab96b7a9489aa677",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_10",
+      "sprite_id": 186,
+      "shape_id": 185,
+      "shape_path": "shapes/185.svg",
+      "shape_sha256": "9c3eae9a75a776c270af42b1d94146e58bd89b1def863cc3f355881fe914b5b0",
+      "timeline_sha256": "decb066dd2dc0a669a880c08a5e19176c0e4ea5f83c0239db63d8fb53b47c18a",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_11",
+      "sprite_id": 183,
+      "shape_id": 182,
+      "shape_path": "shapes/182.svg",
+      "shape_sha256": "15d1770f7ce46f645b1279fc4b796f641792d8dd2f21da817fac1596cb9492cd",
+      "timeline_sha256": "dd98ef21bdd93eff3ab6dcfc7a25254147e734496c3c54b0683dc7a47313eecb",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_12",
+      "sprite_id": 180,
+      "shape_id": 179,
+      "shape_path": "shapes/179.svg",
+      "shape_sha256": "31fc89e165f2df3b1255152b0c1710f43c238ce205d5ee00bb652944badfdcab",
+      "timeline_sha256": "19e18ea1784d63a825d0e12151c5e0d5822a5963f44777fd11d3900cd8217156",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_13",
+      "sprite_id": 177,
+      "shape_id": 176,
+      "shape_path": "shapes/176.svg",
+      "shape_sha256": "00d2e751604feee3502784164a3bf85d68622050aec608915156289ddff3cadb",
+      "timeline_sha256": "3cbf5ba9c42045cbba8e831357a490107b7db9e09dd5e4cd5933433fd0f286ec",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_14",
+      "sprite_id": 174,
+      "shape_id": 173,
+      "shape_path": "shapes/173.svg",
+      "shape_sha256": "12ba1f7e9695848d896a324bf5890d51beeb63af865d6cc22ea979b668796ff1",
+      "timeline_sha256": "011d683df15792a2b5fa2315532235c43f23ea6daf2332f2b27cf6553466236e",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_202",
+      "sprite_id": 799,
+      "shape_id": 798,
+      "shape_path": "shapes/798.svg",
+      "shape_sha256": "52d027619c2de35b9888e8453e61f659586004919fbdaf4aabb0ce1e7695ca71",
+      "timeline_sha256": "54f0096b0f2e66efbadb745f72fd6dbee8555d4446265a7ff19a46aab9a9ca3d",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_203",
+      "sprite_id": 801,
+      "shape_id": 800,
+      "shape_path": "shapes/800.svg",
+      "shape_sha256": "33e6dedfdd7cf5371a2bca0b8f1d386feeaaa0ad4ca9440100652f9995503c86",
+      "timeline_sha256": "1dcd651820c176a538494f8f720de6150ec0aaf04b698190991c789d060d63f6",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_21",
+      "sprite_id": 147,
+      "shape_id": 146,
+      "shape_path": "shapes/146.svg",
+      "shape_sha256": "ce501886869042ef31033829579d8629b84c04295f21c0f7d2359c0aff2a1670",
+      "timeline_sha256": "6a5505d404057d5163ab17f80f2d14cb99b5fe0a03999a70fc8b6a31d1ac0213",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_23",
+      "sprite_id": 144,
+      "shape_id": 143,
+      "shape_path": "shapes/143.svg",
+      "shape_sha256": "87a3645825f4b3de8c9fc6315a433d592e8892ef1d65d1c4b5d23ccd1ae199ff",
+      "timeline_sha256": "e7fc0dc50d275163f3a1562b88cf488605c7b1bb05d1ed5263e24e2b0108b8a2",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_30",
+      "sprite_id": 400,
+      "shape_id": 399,
+      "shape_path": "shapes/399.svg",
+      "shape_sha256": "e09390bfff173fe5aa0e6b0c2387b1a5a3959e7964434e9816c9d786c270e1a8",
+      "timeline_sha256": "372a08cff8e3d51e80ae24b90cecec707970df29fd5c92f9b838e53efb29180b",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_32",
+      "sprite_id": 392,
+      "shape_id": 391,
+      "shape_path": "shapes/391.svg",
+      "shape_sha256": "a18c4c3c36745023aecb5bec36fa2ba6d00668515ffd3ebb683e6c1d29c307bc",
+      "timeline_sha256": "e8fd9e136f2333e97fe0bbedffc60e4169c42eea80e950d62317c029d5f281d5",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_33",
+      "sprite_id": 389,
+      "shape_id": 388,
+      "shape_path": "shapes/388.svg",
+      "shape_sha256": "33cf8edd1f6297f964899d0ec1c3b38d6f542e306fd0c8a3f70a82104b28f384",
+      "timeline_sha256": "7523a4bb64775c55220bbc69825910d5bc9ea89b484b51d09063ae750b6bc2f0",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_34",
+      "sprite_id": 386,
+      "shape_id": 385,
+      "shape_path": "shapes/385.svg",
+      "shape_sha256": "2d309c1f2eec736b0f81e6c8b359628c0c100c274e46eb70cb5fa3334c78bb41",
+      "timeline_sha256": "68a4a9ca62a6bebec793f71d654bfe9c3d60d777e0205898c57fc64738789b14",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_35",
+      "sprite_id": 383,
+      "shape_id": 382,
+      "shape_path": "shapes/382.svg",
+      "shape_sha256": "33cb02c86df68bbafa2151bc939c4b25d6c250fcaba500ae562c923bac44d746",
+      "timeline_sha256": "301dc28c85b2be847ebcc4972d72a0d2f7a2b13a604aeec7cd6502779b2f6aeb",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_36",
+      "sprite_id": 380,
+      "shape_id": 379,
+      "shape_path": "shapes/379.svg",
+      "shape_sha256": "20221a9495f60d402ba57a7f576371fb8e90ecd6cb2d2cb1a94b7a1531ed4ab7",
+      "timeline_sha256": "75938d95ea1f9c3a9f7e54b02ba709b793ed4312a2c4ac65c3b50a7527c574aa",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_38",
+      "sprite_id": 374,
+      "shape_id": 373,
+      "shape_path": "shapes/373.svg",
+      "shape_sha256": "a9631f641a50d8c44392c79ef289b4b968f9fdfca1dfff513e17f743d1b3aee6",
+      "timeline_sha256": "41c505b765527bc3517d777317990a8aaa102a9717b35bfc6cfe4fc3acbd2e3e",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_39",
+      "sprite_id": 371,
+      "shape_id": 370,
+      "shape_path": "shapes/370.svg",
+      "shape_sha256": "762abbaefa69bdaffad6207e8031c420a4fd19b5ca385a62db6bff290aec36c0",
+      "timeline_sha256": "eeadd4669710780a41f5aac51ed25301cbe3f926473bbbc7c3889adff8ea7a7f",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_71",
+      "sprite_id": 141,
+      "shape_id": 140,
+      "shape_path": "shapes/140.svg",
+      "shape_sha256": "3e1c4b0274ed92159f8c8fc77a37fba2e5222bbfc488663a7b8182f13affc419",
+      "timeline_sha256": "b3c74644d2df09532f8db40563841978150868abcafcdb6b68c18796347ab715",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_73",
+      "sprite_id": 135,
+      "shape_id": 134,
+      "shape_path": "shapes/134.svg",
+      "shape_sha256": "7f11a2a21870708560721adef67e8f549d7ff3b4cd52f79855ce0a22726f5ad7",
+      "timeline_sha256": "0e2ff7d8854f5ec194c487ef61f0b341029e333b64bcf934b4676a9c393e1b1a",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_75",
+      "sprite_id": 129,
+      "shape_id": 128,
+      "shape_path": "shapes/128.svg",
+      "shape_sha256": "c384a025368f6156f92a02c751b6a7dc5e058b10c3b3b93d7bb901df910836ea",
+      "timeline_sha256": "8f1e457b2761062a611d43845ad76e2b188cbe601fff43ffecf4e251ce735a5b",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_76",
+      "sprite_id": 126,
+      "shape_id": 125,
+      "shape_path": "shapes/125.svg",
+      "shape_sha256": "00d45cc97dec01b9261c6819bfecf536b06a9c939af72384063cfbd65ad67c79",
+      "timeline_sha256": "9aeec899cc678668c2ee5600b7044c27b15e8131a7deccccbc8c5e9aa4a9ea6b",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_78",
+      "sprite_id": 120,
+      "shape_id": 119,
+      "shape_path": "shapes/119.svg",
+      "shape_sha256": "4f9df6eedd155698274805049e842f73abb1459b9d77bdacb3462b6c1259c1fb",
+      "timeline_sha256": "5bedc639ed48ff561c030f15dc669e8deda0c0601fd43769b2bd15a1a7638e24",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    },
+    {
+      "alias": "mt_80",
+      "sprite_id": 114,
+      "shape_id": 113,
+      "shape_path": "shapes/113.svg",
+      "shape_sha256": "10a0c7b9a5344c9bd08d1172b5b63155c130aa84305e695a1596476f553b045a",
+      "timeline_sha256": "279b44fa09bfc57b0a48078ad40a854bed3b088b6b659269680b576c25bb2da1",
+      "review_status": "awaiting_flash_reference",
+      "runtime_binding_approved": false
+    }
+  ]
+}
