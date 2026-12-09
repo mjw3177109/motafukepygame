@@ -49,7 +49,7 @@ def main() -> None:
     result = verify(json.loads(args.frame2.read_text(encoding="utf-8")),
                     json.loads(args.frame4.read_text(encoding="utf-8")),
                     json.loads(args.expected.read_text(encoding="utf-8")))
-    rendered = json.dumps(result, ensure_ascii=False, indent=2) + "\\n"
+    rendered = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(rendered, encoding="utf-8")
