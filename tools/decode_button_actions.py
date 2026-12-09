@@ -57,58 +57,36 @@ def iter_tags(body: bytes):
 
 
 def decode_action_records(data: bytes) -> list[dict]:
-    """Decode ActionRecord boundaries and resolve ActionJump/ActionIf targets.
+    """Use the shared AVM1 decoder for button and timeline action streams.
 
-    Branch offsets are signed little-endian SI16 values relative to the byte
-    immediately following the branch ActionRecord (SWF AVM1 rule).
+    ButtonCondAction remains responsible for its container/condition fields;
+    instruction framing and branch validation are delegated to decode_actions.
     """
-    records, offset = [], 0
-    while offset < len(data):
-        start = offset
-        opcode = data[offset]
-        offset += 1
-        if opcode == 0:
-            records.append({"offset": start, "opcode": 0, "length": 1,
-                            "name": "End"})
-            if offset != len(data):
-                raise ValueError("bytes remain after ActionEnd")
-            break
-        payload = b""
-        if opcode >= 0x80:
-            if offset + 2 > len(data):
-                raise ValueError("truncated long ActionRecord length")
-            size = struct.unpack_from("<H", data, offset)[0]
-            offset += 2
-            if offset + size > len(data):
-                raise ValueError("ActionRecord payload exceeds condition block")
-            payload = data[offset:offset + size]
-            offset += size
-        record = {"offset": start, "opcode": opcode, "length": offset - start}
-        if opcode in (0x99, 0x9D):  # ActionJump / ActionIf
-            if len(payload) != 2:
-                raise ValueError("ActionJump/ActionIf must have a 2-byte SI16 offset")
-            displacement = struct.unpack("<h", payload)[0]
-            target = offset + displacement
-            record.update({
-                "name": "ActionJump" if opcode == 0x99 else "ActionIf",
-                "branch_displacement": displacement,
-                "branch_target_offset": target,
-            })
-        records.append(record)
-    else:
-        raise ValueError("ActionRecord sequence has no End opcode")
+    from tools.decode_avm1_actions import decode_actions
 
-    # Resolve targets only after all instruction boundaries are known.
-    boundary_to_index = {record["offset"]: i for i, record in enumerate(records)}
-    for record in records:
-        if "branch_target_offset" in record:
-            target = record["branch_target_offset"]
-            if target not in boundary_to_index:
-                raise ValueError(
-                    f"branch target {target} is not an ActionRecord boundary"
-                )
-            record["branch_target_record_index"] = boundary_to_index[target]
+    decoded = decode_actions(data, require_end=True)
+    records = []
+    for index, item in enumerate(decoded):
+        start = item["offset"]
+        if index + 1 < len(decoded):
+            record_length = decoded[index + 1]["offset"] - start
+        else:
+            record_length = len(data) - start
+        record = {
+            "offset": start,
+            "opcode": item["opcode"],
+            "length": record_length,
+            "name": "ActionEnd" if item["opcode"] == 0 else item["name"],
+            "payload_hex": item.get("payload_hex", ""),
+        }
+        for key in ("branch_displacement", "branch_target_offset",
+                    "branch_target_record_index"):
+            if key in item:
+                record[key] = item[key]
+        records.append(record)
     return records
+
+
 def decode_button_condition_flags(flags: int) -> dict:
     """Decode BUTTONCONDACTION condition bits as specified by SWF."""
     if not isinstance(flags, int) or isinstance(flags, bool) or not 0 <= flags <= 0xFFFF:
