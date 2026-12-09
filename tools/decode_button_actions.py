@@ -76,7 +76,7 @@ def decode_action_records(data: bytes) -> list[dict]:
             "offset": start,
             "opcode": item["opcode"],
             "length": record_length,
-            "name": "ActionEnd" if item["opcode"] == 0 else item["name"],
+            "name": "End" if item["opcode"] == 0 else item["name"],
             "payload_hex": item.get("payload_hex", ""),
         }
         for key in ("branch_displacement", "branch_target_offset",
