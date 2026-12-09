@@ -62,7 +62,14 @@ def decode_action_records(data: bytes) -> list[dict]:
     ButtonCondAction remains responsible for its container/condition fields;
     instruction framing and branch validation are delegated to decode_actions.
     """
-    from tools.decode_avm1_actions import decode_actions
+    try:
+        from tools.decode_avm1_actions import decode_actions
+    except ModuleNotFoundError as exc:
+        # Direct execution as ``python tools/decode_button_actions.py`` puts
+        # tools/ (not the repository root) on sys.path.
+        if exc.name != "tools":
+            raise
+        from decode_avm1_actions import decode_actions
 
     try:
         decoded = decode_actions(data, require_end=True, decode_operands=False)
