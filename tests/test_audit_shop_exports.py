@@ -17,7 +17,7 @@ class ShopExportAuditTests(unittest.TestCase):
         self.first, self.second = self.root / "first", self.root / "second"
         self.swf = self.root / "game.swf"
         self.swf.write_bytes(b"not the original SWF")
-        for frame in (2, 4):
+        for frame in (2, 3, 4, 5):
             for root in (self.first, self.second):
                 p = root / RELATIVE.format(frame=frame)
                 p.parent.mkdir(parents=True, exist_ok=True)
