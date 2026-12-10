@@ -34,7 +34,7 @@ def fixture_payload():
 class StatefulRuntimeCrossRuntimeTests(unittest.TestCase):
     def test_reset_and_step_trajectory_match_python_and_javascript(self):
         payload = fixture_payload()
-        stats = {"hp": 1000, "attack": 10, "defense": 10}
+        stats = {"hp": 1000.0, "attack": 10.0, "defense": 10.0}
         arrows = [2, 3, 4]
 
         python_game = GameRuntime()
