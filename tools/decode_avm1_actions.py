@@ -1,7 +1,6 @@
 """Structural AVM1 action-record decoder.
 
-This module deliberately does not execute AVM1 or infer game semantics. It
-preserves raw operands and decodes only well-defined ActionPush value forms.
+This module deliberately does not execute AVM1 or infer game semantics.
 """
 from __future__ import annotations
 
@@ -22,16 +21,15 @@ NAMES = {
     0x47: "Add2", 0x48: "Less2", 0x49: "Equals2",
     0x4A: "ToNumber", 0x4B: "ToString", 0x4C: "PushDuplicate",
     0x4D: "StackSwap", 0x4E: "GetMember", 0x4F: "SetMember",
-    0x52: "CallMethod", 0x53: "NewMethod",
-    0x66: "StrictEquals",
-    0x83: "GetURL", 0x88: "ConstantPool", 0x96: "Push",
-    0x99: "Jump", 0x9B: "DefineFunction", 0x9D: "If",
+    0x52: "CallMethod", 0x53: "NewMethod", 0x66: "StrictEquals",
+    0x83: "GetURL", 0x87: "StoreRegister", 0x88: "ConstantPool",
+    0x8E: "DefineFunction2", 0x96: "Push", 0x99: "Jump",
+    0x9B: "DefineFunction", 0x9D: "If",
 }
 
 
 def _push_values(data: bytes) -> list[dict[str, Any]]:
-    values = []
-    pos = 0
+    values, pos = [], 0
     while pos < len(data):
         kind = data[pos]
         pos += 1
@@ -40,7 +38,12 @@ def _push_values(data: bytes) -> list[dict[str, Any]]:
             end = data.find(b"\0", pos)
             if end < 0:
                 raise ValueError("unterminated ActionPush string")
-            item["value"] = data[pos:end].decode("utf-8", errors="replace")
+            raw_string = data[pos:end]
+            try:
+                item["value"] = raw_string.decode("utf-8", errors="strict")
+            except UnicodeDecodeError as exc:
+                raise ValueError(f"invalid UTF-8 in ActionPush string at byte {pos + exc.start}") from exc
+            item["raw_hex"] = raw_string.hex()
             pos = end + 1
         elif kind in (1, 6):
             size = 4 if kind == 1 else 8
@@ -48,104 +51,97 @@ def _push_values(data: bytes) -> list[dict[str, Any]]:
                 raise ValueError("truncated ActionPush floating-point value")
             raw = data[pos:pos + size]
             item["raw_hex"] = raw.hex()
-            if kind == 1:
-                item["value"] = struct.unpack("<f", raw)[0]
-            else:
-                item["value"] = struct.unpack("<d", raw[4:8] + raw[0:4])[0]
+            item["value"] = struct.unpack("<f", raw)[0] if kind == 1 else struct.unpack("<d", raw[4:8] + raw[0:4])[0]
             pos += size
         elif kind in (2, 3):
             item["value"] = None
         elif kind == 4:
             if pos >= len(data):
                 raise ValueError("truncated ActionPush register")
-            item["value"] = data[pos]
-            pos += 1
+            item["value"] = data[pos]; pos += 1
         elif kind == 5:
             if pos >= len(data):
                 raise ValueError("truncated ActionPush boolean")
-            item["value"] = bool(data[pos])
-            pos += 1
+            item["value"] = bool(data[pos]); pos += 1
         elif kind == 7:
             if pos + 4 > len(data):
                 raise ValueError("truncated ActionPush integer")
-            item["value"] = struct.unpack_from("<i", data, pos)[0]
-            pos += 4
+            item["value"] = struct.unpack_from("<i", data, pos)[0]; pos += 4
         elif kind == 8:
             if pos >= len(data):
                 raise ValueError("truncated ActionPush constant8")
-            item["constant_index"] = data[pos]
-            pos += 1
+            item["constant_index"] = data[pos]; pos += 1
         elif kind == 9:
             if pos + 2 > len(data):
                 raise ValueError("truncated ActionPush constant16")
-            item["constant_index"] = struct.unpack_from("<H", data, pos)[0]
-            pos += 2
+            item["constant_index"] = struct.unpack_from("<H", data, pos)[0]; pos += 2
         else:
             raise ValueError(f"unsupported ActionPush value type {kind}")
         values.append(item)
     return values
 
 
-
 def _constant_pool(data: bytes) -> list[str]:
-    """Decode an AVM1 ConstantPool payload (UI16 count + NUL strings)."""
     if len(data) < 2:
         raise ValueError("truncated ConstantPool count")
     count = struct.unpack_from("<H", data, 0)[0]
-    values: list[str] = []
-    pos = 2
+    values, pos = [], 2
     for _ in range(count):
         end = data.find(b"\0", pos)
         if end < 0:
             raise ValueError("unterminated ConstantPool string")
-        values.append(data[pos:end].decode("utf-8", errors="replace"))
+        raw_string = data[pos:end]
+        try:
+            values.append(raw_string.decode("utf-8", errors="strict"))
+        except UnicodeDecodeError as exc:
+            raise ValueError(f"invalid UTF-8 in ConstantPool string at byte {pos + exc.start}") from exc
         pos = end + 1
     if pos != len(data):
         raise ValueError("trailing bytes in ConstantPool payload")
     return values
 
 
-def decode_actions(raw: bytes) -> list[dict[str, Any]]:
-    """Decode AVM1 records; long records are length-bounded and never guessed."""
-    records = []
-    pos = 0
-    ended = False
+def decode_actions(raw: bytes, *, require_end: bool = True, _depth: int = 0, max_function_depth: int = 32) -> list[dict[str, Any]]:
+    """Decode one action list; function bodies are bounded by their codeSize."""
+    if _depth > max_function_depth:
+        raise ValueError("AVM1 function nesting limit exceeded")
+    records, pos, ended = [], 0, False
     constant_pool: list[str] = []
     while pos < len(raw):
         start = pos
-        opcode = raw[pos]
-        pos += 1
+        opcode = raw[pos]; pos += 1
         length = 0
         if opcode >= 0x80:
             if pos + 2 > len(raw):
                 raise ValueError("truncated long action length")
-            length = struct.unpack_from("<H", raw, pos)[0]
-            pos += 2
+            length = struct.unpack_from("<H", raw, pos)[0]; pos += 2
         end = pos + length
         if end > len(raw):
-            raise ValueError("action payload exceeds DoAction tag")
+            raise ValueError("action payload exceeds action-list boundary")
         payload = raw[pos:end]
         record: dict[str, Any] = {
-            "offset": start, "opcode": opcode,
-            "name": NAMES.get(opcode, f"Unknown_0x{opcode:02x}"),
+            "offset": start, "opcode": opcode, "name": NAMES.get(opcode, f"Unknown_0x{opcode:02x}"),
             "length": length, "payload_hex": payload.hex(),
         }
         if opcode == 0x96:
-            push_values = _push_values(payload)
-            for value in push_values:
+            values = _push_values(payload)
+            for value in values:
                 if value["type"] in (8, 9):
                     index = value["constant_index"]
                     if index >= len(constant_pool):
-                        raise ValueError(
-                            f"ActionPush constant index {index} out of range "
-                            f"for pool size {len(constant_pool)}"
-                        )
+                        raise ValueError(f"ActionPush constant index {index} out of range for pool size {len(constant_pool)}")
                     value["constant_value"] = constant_pool[index]
-            record["push_values"] = push_values
-        if opcode == 0x88:
+            record["push_values"] = values
+        elif opcode == 0x88:
             constant_pool = _constant_pool(payload)
             record["constant_pool"] = constant_pool
-        if opcode == 0x00:
+        elif opcode in (0x9B, 0x8E):
+            from tools.parse_avm1_function import parse_define_function, parse_define_function2
+            function = parse_define_function(payload) if opcode == 0x9B else parse_define_function2(payload)
+            body = bytes.fromhex(function["code_hex"])
+            function["actions"] = decode_actions(body, require_end=False, _depth=_depth + 1, max_function_depth=max_function_depth)
+            record["function"] = function
+        elif opcode == 0x00:
             if length:
                 raise ValueError("End action must not carry a payload")
             ended = True
@@ -155,7 +151,7 @@ def decode_actions(raw: bytes) -> list[dict[str, Any]]:
         pos = end
         if ended:
             break
-    if not ended:
+    if require_end and not ended:
         raise ValueError("DoAction stream has no AVM1 End action")
     return records
 
