@@ -87,6 +87,11 @@ def parse_define_function2(payload: bytes) -> dict[str, Any]:
             raise ValueError(f"truncated DefineFunction2 parameter {index} register")
         register = payload[pos]
         pos += 1
+        if register > register_count:
+            raise ValueError(
+                f"DefineFunction2 parameter {index} register {register} "
+                f"exceeds RegisterCount {register_count}"
+            )
         param, pos = _read_c_string(payload, pos, f"parameter {index}")
         params.append({"register": register, "name": param})
     result = _read_code_tail(payload, pos, "DefineFunction2")
