@@ -60,6 +60,19 @@ class GameRuntimeAdapterTests(unittest.TestCase):
                 "hp": True, "attack": 10, "defense": 10
             })
 
+    def test_reset_accepts_integral_float_stats_and_rejects_fractional_values(self):
+        state = self.game.reset(
+            floor_payload(), {"hp": 1000.0, "attack": 10.0, "defense": 10.0}
+        )
+        self.assertEqual((state["hp"], state["attack"], state["defense"]), (1000, 10, 10))
+        for bad in (
+            {"hp": 1000.5, "attack": 10, "defense": 10},
+            {"hp": True, "attack": 10, "defense": 10},
+            {"hp": float("inf"), "attack": 10, "defense": 10},
+        ):
+            with self.subTest(stats=bad), self.assertRaises(ValueError):
+                self.game.reset(floor_payload(), bad)
+
     def test_step_before_reset_is_rejected(self):
         fresh = GameRuntime()
         with self.assertRaises(RuntimeError):
