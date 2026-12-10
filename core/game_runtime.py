@@ -6,6 +6,7 @@ UnsupportedTileError and no combat, stairs, modal input, animation, or ending is
 from __future__ import annotations
 
 from copy import deepcopy
+import math
 
 from core.initial_floor_loader import plan_committed_floor_00_spawn
 from core.movement_probe import step_move_arrow
@@ -29,7 +30,10 @@ class GameRuntime:
         if type(hero_stats) is not dict or set(hero_stats) != {"hp", "attack", "defense"}:
             raise ValueError("hero_stats must explicitly provide hp, attack, defense")
         for name, value in hero_stats.items():
-            if type(value) is not int or abs(value) > (1 << 53) - 1:
+            if (type(value) not in (int, float) or not math.isfinite(value)
+                    or not value.is_integer() if type(value) is float else False):
+                raise ValueError("hero stats must be safe integers")
+            if abs(value) > (1 << 53) - 1:
                 raise ValueError("hero stats must be safe integers")
         from core.original_floor_json import load_original_floor_json
         payload = load_original_floor_json(original_floor_json)
