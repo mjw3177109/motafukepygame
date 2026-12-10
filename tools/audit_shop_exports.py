@@ -1,11 +1,11 @@
-"""Audit two independent FFDec shop script exports; not gameplay parity."""
+"""Audit all four independent FFDec shop script frame exports; not gameplay parity."""
 import argparse
 import hashlib
 import json
 from pathlib import Path
 
 SWF_SHA256 = "04b317b7fd9d32c5b083c993e99a3eea527f392e5fc938d23928e953bb638db9"
-FRAMES = (2, 4)
+FRAMES = (2, 3, 4, 5)
 RELATIVE = "scripts/DefineSprite_671_mt_buy/frame_{frame}/DoAction.as"
 
 
