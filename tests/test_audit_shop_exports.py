@@ -81,6 +81,17 @@ class ShopExportAuditTests(unittest.TestCase):
         self.assertFalse(report["shop_behavior_verified"])
         self.assertFalse(report["pygame_html5_parity_verified"])
 
+    def test_report_keeps_behavior_and_training_gates_closed(self):
+        with patch.object(audit_shop_exports, "SWF_SHA256",
+                          hashlib.sha256(self.swf.read_bytes()).hexdigest()):
+            report = audit(self.first, self.second, self.swf)
+        self.assertTrue(report["independent_exports_identical"])
+        for gate in ("actionrecord_verified", "shop_behavior_verified",
+                     "pygame_html5_parity_verified", "gymnasium_ready",
+                     "kaggle_started"):
+            with self.subTest(gate=gate):
+                self.assertIs(report[gate], False)
+
 
 if __name__ == "__main__":
     unittest.main()
