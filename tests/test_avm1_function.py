@@ -73,6 +73,24 @@ class DefineFunctionPayloadTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "parameter 0"):
             parse_define_function2(payload)
 
+    def test_define_function2_rejects_parameter_register_above_register_count(self):
+        payload = (
+            b"f\0" + struct.pack("<H", 1) + bytes([1])
+            + struct.pack("<H", 0) + bytes([2]) + b"item\0"
+            + struct.pack("<H", 1) + b"\x17"
+        )
+        with self.assertRaisesRegex(ValueError, "register 2 exceeds RegisterCount 1"):
+            parse_define_function2(payload)
+
+    def test_define_function2_allows_parameter_register_zero(self):
+        payload = (
+            b"f\0" + struct.pack("<H", 1) + bytes([0])
+            + struct.pack("<H", 0) + bytes([0]) + b"item\0"
+            + struct.pack("<H", 1) + b"\x17"
+        )
+        result = parse_define_function2(payload)
+        self.assertEqual(result["parameters"], [{"register": 0, "name": "item"}])
+
 
 if __name__ == "__main__":
     unittest.main()
