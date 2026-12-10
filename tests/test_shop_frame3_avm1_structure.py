@@ -1,9 +1,12 @@
-"""Structural AVM1 regression for the pinned Sprite 671 frame-3 payload.
+"""Fail-closed regression for the anomalous DefineFunction record in Frame 3.
 
-This checks instruction framing and branch boundaries only. It does not
-interpret stack effects, execute AVM1, or infer shop transaction semantics.
+The source bytes contain an ActionDefineFunction header whose ActionLength
+ends immediately after CodeSize, while CodeSize claims 691 bytes. Until the
+SWF/FFDec boundary discrepancy is independently resolved, do not decode the
+following bytes as either a function body or root-level actions.
 """
 import json
+import struct
 import unittest
 from pathlib import Path
 
@@ -19,56 +22,41 @@ class ShopFrame3Avm1StructureTests(unittest.TestCase):
         fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
         cls.source = fixture["source"]
         cls.payload = bytes.fromhex(fixture["action_hex"])
-        cls.records = decode_actions(cls.payload)
 
-    def test_decoder_consumes_exactly_880_bytes_into_205_records(self):
+    def test_source_fixture_identity_and_action_record_header(self):
         self.assertEqual(len(self.payload), 880)
-        self.assertEqual(len(self.records), 205)
-        self.assertEqual(self.records[0]["offset"], 0)
-        self.assertEqual(self.records[-1]["name"], "End")
-        self.assertEqual(self.records[-1]["offset"], 879)
-        self.assertEqual(self.records[-1]["length"], 0)
+        self.assertEqual(self.source["sprite_id"], 671)
+        self.assertEqual(self.source["frame_number"], 3)
+        self.assertEqual(self.source["payload_length"], len(self.payload))
+        self.assertEqual(
+            __import__("hashlib").sha256(self.payload).hexdigest(),
+            self.source["action_sha256"],
+        )
+        # The anomalous ActionDefineFunction begins at action-stream offset 96.
+        self.assertEqual(self.payload[96], 0x9B)
+        action_length = struct.unpack_from("<H", self.payload, 97)[0]
+        self.assertEqual(action_length, 16)
 
-    def test_conditional_and_unconditional_branches_land_on_record_boundaries(self):
-        branches = [
-            (row["offset"], row["name"], row["branch_target_offset"])
-            for row in self.records
-            if "branch_target_offset" in row
-        ]
-        self.assertEqual(branches, [
-            (199, "If", 775),
-            (225, "If", 313),
-            (251, "If", 452),
-            (277, "If", 591),
-            (303, "If", 730),
-            (308, "Jump", 770),
-            (447, "Jump", 770),
-            (586, "Jump", 770),
-            (725, "Jump", 770),
-            (770, "Jump", 867),
-            (797, "If", 847),
-            (842, "Jump", 867),
-        ])
-        boundaries = {row["offset"] for row in self.records}
-        self.assertTrue(all(target in boundaries for _, _, target in branches))
+    def test_define_function_codesize_exceeds_its_actionrecord_payload(self):
+        record_payload = self.payload[99:99 + 16]
+        nul = record_payload.index(0)
+        self.assertEqual(record_payload[:nul], b"Case_buy_02")
+        pos = nul + 1
+        parameter_count = struct.unpack_from("<H", record_payload, pos)[0]
+        pos += 2
+        self.assertEqual(parameter_count, 0)
+        code_size = struct.unpack_from("<H", record_payload, pos)[0]
+        pos += 2
+        self.assertEqual(code_size, 691)
+        self.assertEqual(pos, len(record_payload))
+        self.assertGreater(code_size, len(record_payload) - pos)
 
-    def test_decoded_pool_and_push_symbols_remain_source_addressable(self):
-        pools = [row["constant_pool"] for row in self.records if "constant_pool" in row]
-        self.assertEqual(len(pools), 1)
-        self.assertEqual(pools[0], [
-            "_root", "Now_money", "this", "Now_case_id", "Now_hp",
-            "mt_Mylife", "My_hp", "My_money", "music_11", "PlaySound",
-            "Now_gong", "My_gong", "Now_fang", "My_fang", "music_07",
-            "end", "gotoAndPlay", "music_09",
-        ])
-        pushed_constants = [
-            value["constant_value"]
-            for row in self.records
-            for value in row.get("push_values", [])
-            if "constant_value" in value
-        ]
-        self.assertIn("Case_buy_02", pushed_constants)
-        self.assertFalse(self.source["semantic_interpretation"])
+    def test_generic_decoder_rejects_the_record_without_reinterpreting_following_bytes(self):
+        with self.assertRaisesRegex(ValueError, "DefineFunction code exceeds declared payload"):
+            decode_actions(self.payload)
+
+    def test_semantic_interpretation_remains_disabled(self):
+        self.assertIs(self.source["semantic_interpretation"], False)
 
 
 if __name__ == "__main__":
