@@ -3,6 +3,7 @@
 This validates counts and provenance only; it deliberately assigns no gameplay
 meaning to any Tile ID.
 """
+import hashlib
 import json
 import unittest
 from collections import Counter
@@ -11,11 +12,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MAP_PATH = ROOT / "data" / "original_floors.json"
 CENSUS_PATH = ROOT / "data" / "original_tile_census_v1.json"
+EXPECTED_MAP_BLOB_SHA = "3ee4dccadc5060e0f5317774bb66b9ce982399e2"
 EXPECTED_SOURCE = {
     "swf_sha256": "04b317b7fd9d32c5b083c993e99a3eea527f392e5fc938d23928e953bb638db9",
     "actionscript_sha256": "2372dc16f71b6ede1110b61101b47ff11dd529803fc4077accd075381bffe97c",
     "renderer_actionscript_sha256": "0de19a0338cd966446acb4fd2acb82f82cf77992c8839356e17afc8f3085d034",
 }
+
+
+def git_blob_sha(data):
+    """Return Git's SHA-1 for a file blob, including its canonical header."""
+    header = b"blob " + str(len(data)).encode("ascii") + b"\0"
+    return hashlib.sha1(header + data).hexdigest()
 
 
 def derive_census(floors):
@@ -41,7 +49,8 @@ def derive_census(floors):
 class OriginalTileCensusTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.maps = json.loads(MAP_PATH.read_text(encoding="utf-8"))
+        cls.map_bytes = MAP_PATH.read_bytes()
+        cls.maps = json.loads(cls.map_bytes.decode("utf-8"))
         cls.census = json.loads(CENSUS_PATH.read_text(encoding="utf-8"))
 
     def test_census_matches_every_cell_of_all_27_source_maps(self):
@@ -66,6 +75,11 @@ class OriginalTileCensusTests(unittest.TestCase):
         self.assertEqual(census_source["index_order"], "[row][column] (untransposed)")
         self.assertEqual(self.census["kind"],
                          "source-derived tile census; semantic classification intentionally omitted")
+
+    def test_map_blob_sha_is_computed_from_exact_committed_bytes(self):
+        actual_blob_sha = git_blob_sha(self.map_bytes)
+        self.assertEqual(actual_blob_sha, EXPECTED_MAP_BLOB_SHA)
+        self.assertEqual(self.census["source"]["map_blob_sha"], actual_blob_sha)
 
     def test_count_derivation_rejects_boolean_tiles(self):
         bad = {"00": [[0] * 11 for _ in range(11)]}
