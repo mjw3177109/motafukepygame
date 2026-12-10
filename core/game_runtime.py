@@ -30,8 +30,9 @@ class GameRuntime:
         if type(hero_stats) is not dict or set(hero_stats) != {"hp", "attack", "defense"}:
             raise ValueError("hero_stats must explicitly provide hp, attack, defense")
         for name, value in hero_stats.items():
-            if (type(value) not in (int, float) or not math.isfinite(value)
-                    or not value.is_integer() if type(value) is float else False):
+            if type(value) not in (int, float) or not math.isfinite(value):
+                raise ValueError("hero stats must be safe integers")
+            if type(value) is float and not value.is_integer():
                 raise ValueError("hero stats must be safe integers")
             if abs(value) > (1 << 53) - 1:
                 raise ValueError("hero stats must be safe integers")
