@@ -71,6 +71,16 @@ class ShopExportAuditTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "whitespace-only export"):
                 audit(self.first, self.second, self.swf)
 
+    def test_audit_covers_all_four_shop_frames(self):
+        with patch.object(audit_shop_exports, "SWF_SHA256",
+                          hashlib.sha256(self.swf.read_bytes()).hexdigest()):
+            report = audit(self.first, self.second, self.swf)
+        self.assertEqual([row["frame"] for row in report["shop_sources"]], [2, 3, 4, 5])
+        self.assertTrue(report["independent_exports_identical"])
+        self.assertFalse(report["actionrecord_verified"])
+        self.assertFalse(report["shop_behavior_verified"])
+        self.assertFalse(report["pygame_html5_parity_verified"])
+
 
 if __name__ == "__main__":
     unittest.main()
