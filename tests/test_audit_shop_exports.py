@@ -17,7 +17,7 @@ class ShopExportAuditTests(unittest.TestCase):
         self.first, self.second = self.root / "first", self.root / "second"
         self.swf = self.root / "game.swf"
         self.swf.write_bytes(b"not the original SWF")
-        for frame in (2, 4):
+        for frame in (2, 3, 4, 5):
             for root in (self.first, self.second):
                 p = root / RELATIVE.format(frame=frame)
                 p.parent.mkdir(parents=True, exist_ok=True)
@@ -70,6 +70,27 @@ class ShopExportAuditTests(unittest.TestCase):
             p.write_bytes(b" \t\n")
             with self.assertRaisesRegex(ValueError, "whitespace-only export"):
                 audit(self.first, self.second, self.swf)
+
+    def test_audit_covers_all_four_shop_frames(self):
+        with patch.object(audit_shop_exports, "SWF_SHA256",
+                          hashlib.sha256(self.swf.read_bytes()).hexdigest()):
+            report = audit(self.first, self.second, self.swf)
+        self.assertEqual([row["frame"] for row in report["shop_sources"]], [2, 3, 4, 5])
+        self.assertTrue(report["independent_exports_identical"])
+        self.assertFalse(report["actionrecord_verified"])
+        self.assertFalse(report["shop_behavior_verified"])
+        self.assertFalse(report["pygame_html5_parity_verified"])
+
+    def test_report_keeps_behavior_and_training_gates_closed(self):
+        with patch.object(audit_shop_exports, "SWF_SHA256",
+                          hashlib.sha256(self.swf.read_bytes()).hexdigest()):
+            report = audit(self.first, self.second, self.swf)
+        self.assertTrue(report["independent_exports_identical"])
+        for gate in ("actionrecord_verified", "shop_behavior_verified",
+                     "pygame_html5_parity_verified", "gymnasium_ready",
+                     "kaggle_started"):
+            with self.subTest(gate=gate):
+                self.assertIs(report[gate], False)
 
 
 if __name__ == "__main__":
