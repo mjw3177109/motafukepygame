@@ -34,6 +34,7 @@ class GameRuntimeAdapterTests(unittest.TestCase):
     def test_reset_uses_spawn_and_explicit_stats(self):
         self.assertEqual((self.initial["row"], self.initial["col"]), (9, 5))
         self.assertEqual(self.initial["hp"], 1000)
+        self.assertEqual(self.initial["money"], 0)
         self.assertEqual(self.initial["keys"], {"yellow": 0, "blue": 0, "red": 0})
 
     def test_step_returns_state_event_and_exact_cell_delta(self):
@@ -79,20 +80,18 @@ class GameRuntimeAdapterTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             fresh.step(2)
 
-    def test_shop_is_now_invoked_through_runtime_and_requires_explicit_money(self):
-        result = self.game.apply_shop(3, 1, money=200)
-        self.assertEqual(result["state"]["money"], 100)
-        self.assertEqual(result["state"]["hp"], 5000)
-        self.assertEqual(result["event"]["kind"], "purchased")
+    def test_shop_uses_source_initialized_money_and_rejects_caller_seed(self):
+        result = self.game.apply_shop(3, 1)
+        self.assertEqual(result["state"]["money"], 0)
+        self.assertEqual(result["event"]["kind"], "insufficient_funds")
         self.assertEqual(self.game.state, result["state"])
         before = self.game.state
         with self.assertRaisesRegex(ValueError, "current runtime balance"):
             self.game.apply_shop(3, 1, money=200)
         self.assertEqual(self.game.state, before)
-        next_result = self.game.apply_shop(3, 1, money=100)
-        self.assertEqual(next_result["state"]["money"], 0)
-        with self.assertRaises(TypeError):
-            self.game.apply_shop(3, 1)
+        closed = self.game.apply_shop(3, 4)
+        self.assertEqual(closed["transition"], "gotoAndPlay:end")
+        self.assertEqual(closed["state"]["money"], 0)
 
 
 if __name__ == "__main__":
