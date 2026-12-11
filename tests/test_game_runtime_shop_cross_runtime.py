@@ -1,8 +1,4 @@
-"""End-to-end parity for the narrow GameRuntime shop-call path.
-
-The test compares Python and JavaScript adapters only. Shop source observations
-are pinned separately; this does not execute AVM1 or claim Flash parity.
-"""
+"""Cross-runtime regression for source-initialized Now_money and shop calls."""
 import json
 import subprocess
 import unittest
@@ -30,25 +26,24 @@ def fixture_payload():
 
 
 class GameRuntimeShopCrossRuntimeTests(unittest.TestCase):
-    def test_purchase_and_close_sequence_matches_python_and_javascript(self):
+    def test_reset_uses_source_initial_money_and_shop_cannot_seed_balance(self):
         payload = fixture_payload()
         stats = {"hp": 1000, "attack": 10, "defense": 10}
-
         python_game = GameRuntime()
-        python_reset = python_game.reset(json.dumps(payload), stats)
-        first = python_game.apply_shop(3, 1, money=200)
-        before_stale = python_game.state
+        reset = python_game.reset(json.dumps(payload), stats)
+        self.assertEqual(reset["money"], 0)
+
+        before = python_game.state
+        insufficient = python_game.apply_shop(3, 1)
+        self.assertEqual(insufficient["event"]["kind"], "insufficient_funds")
+        self.assertEqual(insufficient["state"]["money"], 0)
         with self.assertRaisesRegex(ValueError, "current runtime balance"):
             python_game.apply_shop(3, 1, money=200)
-        self.assertEqual(python_game.state, before_stale)
-        second = python_game.apply_shop(3, 4, money=100)
+        self.assertEqual(python_game.state, insufficient["state"])
 
-        expected = {
-            "reset": python_reset,
-            "first": first,
-            "second": second,
-            "final": python_game.state,
-        }
+        closed = python_game.apply_shop(3, 4)
+        self.assertEqual(closed["transition"], "gotoAndPlay:end")
+        self.assertEqual(closed["state"]["money"], 0)
 
         script = """
 import { GameRuntime } from './web/game_runtime.mjs';
@@ -57,54 +52,42 @@ for await (const chunk of process.stdin) input += chunk;
 const {payload, stats} = JSON.parse(input);
 const game = new GameRuntime();
 const reset = game.reset(payload, stats);
-const first = game.applyShop(3, 1, {money: 200});
-const beforeStale = game.state;
+const insufficient = game.applyShop(3, 1);
 let staleRejected = false;
 try { game.applyShop(3, 1, {money: 200}); } catch { staleRejected = true; }
-if (!staleRejected) throw new Error('stale balance was not rejected');
-if (JSON.stringify(game.state) !== JSON.stringify(beforeStale)) {
-  throw new Error('rejected stale balance mutated runtime state');
-}
-const second = game.applyShop(3, 4, {money: 100});
-process.stdout.write(JSON.stringify({
-  reset, first, second, final: game.state
-}));
+if (!staleRejected) throw new Error('caller must not seed Now_money');
+const closed = game.applyShop(3, 4);
+process.stdout.write(JSON.stringify({reset, insufficient, closed, final: game.state}));
 """
         completed = subprocess.run(
             ["node", "--input-type=module", "-e", script],
             input=json.dumps({"payload": payload, "stats": stats}),
-            text=True,
-            capture_output=True,
-            check=True,
+            text=True, capture_output=True, check=True,
         )
-        self.assertEqual(json.loads(completed.stdout), expected)
-        self.assertEqual(first["state"]["money"], 100)
-        self.assertEqual(first["state"]["hp"], 5000)
-        self.assertEqual(second["transition"], "gotoAndPlay:end")
-        self.assertEqual(expected["final"]["money"], 100)
+        actual = json.loads(completed.stdout)
+        expected = {
+            "reset": reset,
+            "insufficient": insufficient,
+            "closed": closed,
+            "final": python_game.state,
+        }
+        self.assertEqual(actual, expected)
+        self.assertEqual(before["money"], 0)
 
-    def test_runtime_options_match_until_key_acquisition_is_implemented(self):
-        """Reset currently initializes zero keys; do not pretend exchanges succeeded."""
+    def test_zero_key_exchanges_remain_rejected_in_both_runtimes(self):
         payload = fixture_payload()
         stats = {"hp": 1000, "attack": 10, "defense": 10}
         vectors = [
-            {"frame": 3, "case_id": 1, "money": 200, "kind": "purchased"},
-            {"frame": 3, "case_id": 2, "money": 200, "kind": "purchased"},
-            {"frame": 3, "case_id": 3, "money": 200, "kind": "purchased"},
-            {"frame": 3, "case_id": 4, "money": 200, "kind": "shop_closed"},
-            {"frame": 5, "case_id": 1, "money": 0, "kind": "insufficient_key"},
-            {"frame": 5, "case_id": 2, "money": 0, "kind": "insufficient_key"},
-            {"frame": 5, "case_id": 3, "money": 0, "kind": "insufficient_key"},
-            {"frame": 5, "case_id": 4, "money": 0, "kind": "shop_closed"},
+            {"frame": 5, "case_id": 1, "kind": "insufficient_key"},
+            {"frame": 5, "case_id": 2, "kind": "insufficient_key"},
+            {"frame": 5, "case_id": 3, "kind": "insufficient_key"},
+            {"frame": 5, "case_id": 4, "kind": "shop_closed"},
         ]
-
         python_results = []
         for vector in vectors:
             game = GameRuntime()
             game.reset(json.dumps(payload), stats)
-            result = game.apply_shop(
-                vector["frame"], vector["case_id"], money=vector["money"]
-            )
+            result = game.apply_shop(vector["frame"], vector["case_id"])
             self.assertEqual(result["event"]["kind"], vector["kind"])
             python_results.append({"result": result, "final": game.state})
 
@@ -113,34 +96,21 @@ import { GameRuntime } from './web/game_runtime.mjs';
 let input = '';
 for await (const chunk of process.stdin) input += chunk;
 const {payload, stats, vectors} = JSON.parse(input);
-const results = vectors.map(vector => {
+const results = vectors.map(v => {
   const game = new GameRuntime();
   game.reset(payload, stats);
-  const result = game.applyShop(vector.frame, vector.case_id, {
-    money: vector.money
-  });
-  if (result.event.kind !== vector.kind) {
-    throw new Error('unexpected runtime event: ' + result.event.kind);
-  }
+  const result = game.applyShop(v.frame, v.case_id);
+  if (result.event.kind !== v.kind) throw new Error('unexpected event');
   return {result, final: game.state};
 });
 process.stdout.write(JSON.stringify(results));
 """
         completed = subprocess.run(
             ["node", "--input-type=module", "-e", script],
-            input=json.dumps({
-                "payload": payload, "stats": stats, "vectors": vectors
-            }),
-            text=True,
-            capture_output=True,
-            check=True,
+            input=json.dumps({"payload": payload, "stats": stats, "vectors": vectors}),
+            text=True, capture_output=True, check=True,
         )
         self.assertEqual(json.loads(completed.stdout), python_results)
-        self.assertEqual(len(python_results), 8)
-        self.assertEqual(
-            [item["result"]["event"]["kind"] for item in python_results],
-            [vector["kind"] for vector in vectors],
-        )
 
 
 if __name__ == "__main__":
