@@ -58,6 +58,7 @@ def apply_shop_transaction(state: dict, frame: int, case_id: int) -> dict:
             current["attack"] += 20
         else:
             current["defense"] += 20
+        _validate_state(current)
         return result("purchased", "music_11")
 
     key_name, reward = (("yellow", 7), ("blue", 35), ("red", 70))[case_id - 1]
@@ -65,4 +66,5 @@ def apply_shop_transaction(state: dict, frame: int, case_id: int) -> dict:
         return result("insufficient_key", "music_09")
     current["keys"][key_name] -= 1
     current["money"] += reward
+    _validate_state(current)
     return result("exchanged", "music_11")
