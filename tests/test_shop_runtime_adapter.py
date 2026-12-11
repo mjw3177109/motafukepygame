@@ -24,7 +24,7 @@ class ShopRuntimeAdapterTests(unittest.TestCase):
 
     def test_python_bridge_rejects_missing_runtime_fields(self):
         with self.assertRaises(ValueError):
-            apply_shop_to_runtime_state({"hp": 1000}, 3, 1)
+            apply_shop_to_runtime_state({"floor_id": "00", "grid": [], "row": 0, "col": 0, "hp": 1000, "attack": 10, "defense": 10, "keys": {"yellow": 0, "blue": 0, "red": 0}}, 3, 1)
 
     def test_javascript_bridge_matches_python_result(self):
         payload = {"state": self.state, "frame": 5, "case_id": 1}
