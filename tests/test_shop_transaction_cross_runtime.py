@@ -48,10 +48,10 @@ class ShopTransactionCrossRuntimeTests(unittest.TestCase):
              "kind": "insufficient_key", "sound": "music_09", "transition": "none"},
             {"frame": 3, "case_id": 4, "state": {**BASE, "money": 0},
              "expected": {**BASE, "money": 0},
-             "kind": "shop_closed", "sound": "music_07", "transition": "end"},
+             "kind": "shop_closed", "sound": "music_07", "transition": "gotoAndPlay:end"},
             {"frame": 5, "case_id": 4, "state": BASE,
              "expected": BASE,
-             "kind": "shop_closed", "sound": "music_07", "transition": "end"},
+             "kind": "shop_closed", "sound": "music_07", "transition": "gotoAndStop:end"},
         ]
         payload = []
         python_results = []
