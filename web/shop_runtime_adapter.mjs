@@ -2,7 +2,7 @@
 import { applyShopTransaction } from './shop_transactions.mjs';
 
 export function applyShopToRuntimeState(runtimeState, frame, caseId) {
-  const required = ['floor_id', 'grid', 'row', 'col', 'hp', 'attack', 'defense', 'keys'];
+  const required = ['floor_id', 'grid', 'row', 'col', 'money', 'hp', 'attack', 'defense', 'keys'];
   if (!runtimeState || typeof runtimeState !== 'object' || Array.isArray(runtimeState) ||
       required.some(key => !Object.hasOwn(runtimeState, key))) {
     throw new TypeError('runtimeState is missing GameRuntime fields');
