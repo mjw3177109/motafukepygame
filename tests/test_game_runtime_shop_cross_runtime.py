@@ -84,5 +84,66 @@ process.stdout.write(JSON.stringify({
         self.assertEqual(expected["final"]["money"], 100)
 
 
+    def test_all_audited_shop_options_through_both_stateful_runtimes(self):
+        payload = fixture_payload()
+        stats = {"hp": 1000, "attack": 10, "defense": 10}
+        vectors = []
+        for frame in (3, 5):
+            for case_id in (1, 2, 3, 4):
+                vectors.append({
+                    "frame": frame,
+                    "case_id": case_id,
+                    "money": 200 if frame == 3 else 0,
+                    "keys": {"yellow": 1, "blue": 1, "red": 1},
+                })
+
+        python_results = []
+        for vector in vectors:
+            game = GameRuntime()
+            game.reset(json.dumps(payload), stats)
+            # Seed the same explicit balance that the JS runtime receives.
+            result = game.apply_shop(
+                vector["frame"], vector["case_id"], money=vector["money"]
+            )
+            python_results.append({
+                "result": result,
+                "final": game.state,
+            })
+
+        script = """
+import { GameRuntime } from './web/game_runtime.mjs';
+let input = '';
+for await (const chunk of process.stdin) input += chunk;
+const {payload, stats, vectors} = JSON.parse(input);
+const results = vectors.map(vector => {
+  const game = new GameRuntime();
+  game.reset(payload, stats);
+  const result = game.applyShop(vector.frame, vector.case_id, {
+    money: vector.money
+  });
+  return {result, final: game.state};
+});
+process.stdout.write(JSON.stringify(results));
+"""
+        completed = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            input=json.dumps({
+                "payload": payload, "stats": stats, "vectors": vectors
+            }),
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        self.assertEqual(json.loads(completed.stdout), python_results)
+        self.assertEqual(len(python_results), 8)
+        self.assertEqual(
+            [item["result"]["event"]["kind"] for item in python_results],
+            [
+                "purchased", "purchased", "purchased", "shop_closed",
+                "exchanged", "exchanged", "exchanged", "shop_closed",
+            ],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
