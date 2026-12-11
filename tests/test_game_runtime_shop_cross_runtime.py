@@ -83,32 +83,30 @@ process.stdout.write(JSON.stringify({
         self.assertEqual(second["transition"], "gotoAndPlay:end")
         self.assertEqual(expected["final"]["money"], 100)
 
-
-    def test_all_audited_shop_options_through_both_stateful_runtimes(self):
+    def test_runtime_options_match_until_key_acquisition_is_implemented(self):
+        """Reset currently initializes zero keys; do not pretend exchanges succeeded."""
         payload = fixture_payload()
         stats = {"hp": 1000, "attack": 10, "defense": 10}
-        vectors = []
-        for frame in (3, 5):
-            for case_id in (1, 2, 3, 4):
-                vectors.append({
-                    "frame": frame,
-                    "case_id": case_id,
-                    "money": 200 if frame == 3 else 0,
-                    "keys": {"yellow": 1, "blue": 1, "red": 1},
-                })
+        vectors = [
+            {"frame": 3, "case_id": 1, "money": 200, "kind": "purchased"},
+            {"frame": 3, "case_id": 2, "money": 200, "kind": "purchased"},
+            {"frame": 3, "case_id": 3, "money": 200, "kind": "purchased"},
+            {"frame": 3, "case_id": 4, "money": 200, "kind": "shop_closed"},
+            {"frame": 5, "case_id": 1, "money": 0, "kind": "insufficient_key"},
+            {"frame": 5, "case_id": 2, "money": 0, "kind": "insufficient_key"},
+            {"frame": 5, "case_id": 3, "money": 0, "kind": "insufficient_key"},
+            {"frame": 5, "case_id": 4, "money": 0, "kind": "shop_closed"},
+        ]
 
         python_results = []
         for vector in vectors:
             game = GameRuntime()
             game.reset(json.dumps(payload), stats)
-            # Seed the same explicit balance that the JS runtime receives.
             result = game.apply_shop(
                 vector["frame"], vector["case_id"], money=vector["money"]
             )
-            python_results.append({
-                "result": result,
-                "final": game.state,
-            })
+            self.assertEqual(result["event"]["kind"], vector["kind"])
+            python_results.append({"result": result, "final": game.state})
 
         script = """
 import { GameRuntime } from './web/game_runtime.mjs';
@@ -121,6 +119,9 @@ const results = vectors.map(vector => {
   const result = game.applyShop(vector.frame, vector.case_id, {
     money: vector.money
   });
+  if (result.event.kind !== vector.kind) {
+    throw new Error('unexpected runtime event: ' + result.event.kind);
+  }
   return {result, final: game.state};
 });
 process.stdout.write(JSON.stringify(results));
@@ -138,10 +139,7 @@ process.stdout.write(JSON.stringify(results));
         self.assertEqual(len(python_results), 8)
         self.assertEqual(
             [item["result"]["event"]["kind"] for item in python_results],
-            [
-                "purchased", "purchased", "purchased", "shop_closed",
-                "exchanged", "exchanged", "exchanged", "shop_closed",
-            ],
+            [vector["kind"] for vector in vectors],
         )
 
 
