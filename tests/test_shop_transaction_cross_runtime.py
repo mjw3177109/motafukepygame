@@ -80,6 +80,42 @@ process.stdout.write(JSON.stringify(vectors.map(v =>
         )
         self.assertEqual(json.loads(completed.stdout), python_results)
 
+    def test_arithmetic_overflow_is_rejected_in_both_runtimes(self):
+        limit = (1 << 53) - 1
+        states = [
+            {**BASE, "hp": limit},
+            {**BASE, "money": limit, "keys": {"yellow": 1, "blue": 0, "red": 0}},
+        ]
+        operations = [(3, 1), (5, 1)]
+        script = """
+import { applyShopTransaction } from './web/shop_transactions.mjs';
+let input = '';
+for await (const chunk of process.stdin) input += chunk;
+const {states, operations} = JSON.parse(input);
+const results = states.map((state, i) => {
+  const before = structuredClone(state);
+  let rejected = false;
+  try { applyShopTransaction(state, operations[i][0], operations[i][1]); }
+  catch { rejected = true; }
+  return {rejected, unchanged: JSON.stringify(state) === JSON.stringify(before)};
+});
+process.stdout.write(JSON.stringify(results));
+"""
+        completed = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            input=json.dumps({"states": states, "operations": operations}),
+            text=True, capture_output=True, check=True,
+        )
+        self.assertEqual(json.loads(completed.stdout), [
+            {"rejected": True, "unchanged": True},
+            {"rejected": True, "unchanged": True},
+        ])
+        for state, (frame, case_id) in zip(states, operations):
+            before = deepcopy(state)
+            with self.assertRaises(ValueError):
+                apply_shop_transaction(state, frame, case_id)
+            self.assertEqual(state, before)
+
     def test_invalid_frame_case_and_state_are_rejected(self):
         with self.assertRaises(ValueError):
             apply_shop_transaction(BASE, 2, 1)
