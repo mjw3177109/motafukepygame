@@ -1,7 +1,6 @@
 /** Source-derived transaction slice for audited Sprite 671 shop frames 3 and 5.
  * This is not an AVM1 interpreter or a claim of Flash runtime parity.
  */
-const MAX_SAFE = Number.MAX_SAFE_INTEGER;
 const clone = value => structuredClone(value);
 
 function integer(value, name) {
@@ -34,7 +33,10 @@ export function applyShopTransaction(state, frame, caseId) {
     transition,
   });
 
-  if (caseId === 4) return result('shop_closed', 'music_07', 'end');
+  if (caseId === 4) {
+    return result('shop_closed', 'music_07',
+      frame === 3 ? 'gotoAndPlay:end' : 'gotoAndStop:end');
+  }
 
   if (frame === 3) {
     if (current.money < 100) return result('insufficient_funds', 'music_09');
@@ -45,10 +47,9 @@ export function applyShopTransaction(state, frame, caseId) {
     return result('purchased', 'music_11');
   }
 
-  const exchange = [
+  const [keyName, reward] = [
     ['yellow', 7], ['blue', 35], ['red', 70],
   ][caseId - 1];
-  const [keyName, reward] = exchange;
   if (current.keys[keyName] < 1) return result('insufficient_key', 'music_09');
   current.keys[keyName] -= 1;
   current.money += reward;
