@@ -32,13 +32,13 @@ class ShopFrame3Avm1StructureTests(unittest.TestCase):
             __import__("hashlib").sha256(self.payload).hexdigest(),
             self.source["action_sha256"],
         )
-        # The anomalous ActionDefineFunction begins at action-stream offset 96.
-        self.assertEqual(self.payload[96], 0x9B)
-        action_length = struct.unpack_from("<H", self.payload, 97)[0]
+        # The anomalous ActionDefineFunction begins at action-stream offset 157.
+        self.assertEqual(self.payload[157], 0x9B)
+        action_length = struct.unpack_from("<H", self.payload, 158)[0]
         self.assertEqual(action_length, 16)
 
     def test_define_function_codesize_exceeds_its_actionrecord_payload(self):
-        record_payload = self.payload[99:99 + 16]
+        record_payload = self.payload[160:160 + 16]
         nul = record_payload.index(0)
         self.assertEqual(record_payload[:nul], b"Case_buy_02")
         pos = nul + 1
