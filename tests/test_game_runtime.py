@@ -65,6 +65,7 @@ class GameRuntimeAdapterTests(unittest.TestCase):
             floor_payload(), {"hp": 1000.0, "attack": 10.0, "defense": 10.0}
         )
         self.assertEqual((state["hp"], state["attack"], state["defense"]), (1000, 10, 10))
+        self.assertTrue(all(type(state[key]) is int for key in ("hp", "attack", "defense")))
         for bad in (
             {"hp": 1000.5, "attack": 10, "defense": 10},
             {"hp": True, "attack": 10, "defense": 10},
