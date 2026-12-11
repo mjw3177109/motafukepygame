@@ -49,24 +49,28 @@ class GameRuntime:
             "hp": int(hero_stats["hp"]),
             "attack": int(hero_stats["attack"]),
             "defense": int(hero_stats["defense"]),
+            "money": 0,
             "keys": {"yellow": 0, "blue": 0, "red": 0},
         }
         return self.state
 
-    def apply_shop(self, frame: int, case_id: int, *, money: int) -> dict:
-        """Apply a verified shop slice to live runtime state.
+    def apply_shop(self, frame: int, case_id: int, *, money: int | None = None) -> dict:
+        """Apply the audited shop slice using the source-initialized live balance.
 
-        The first call explicitly seeds the balance because the original start
-        value is not sourced yet. Later calls must supply the current committed
-        balance; stale caller snapshots are rejected to prevent balance rollback.
+        An optional caller snapshot is accepted only when it equals the committed
+        balance; callers cannot seed or roll back Now_money through this method.
         """
         if self._state is None:
             raise RuntimeError("reset must be called before apply_shop")
-        if type(money) is not int or money < 0 or money > (1 << 53) - 1:
-            raise ValueError("money must be an explicit non-negative safe integer")
-        if "money" in self._state and money != self._state["money"]:
-            raise ValueError("money must match the current runtime balance")
-        result = apply_shop_to_runtime_state({**self._state, "money": money}, frame, case_id)
+        balance = self._state.get("money")
+        if type(balance) is not int or balance < 0 or balance > (1 << 53) - 1:
+            raise RuntimeError("runtime money state is missing or invalid")
+        if money is not None:
+            if type(money) is not int or money < 0 or money > (1 << 53) - 1:
+                raise ValueError("money snapshot must be a non-negative safe integer")
+            if money != balance:
+                raise ValueError("money must match the current runtime balance")
+        result = apply_shop_to_runtime_state({**self._state, "money": balance}, frame, case_id)
         self._state = result["state"]
         return {"state": self.state, "event": result["event"], "transition": result["transition"]}
 
