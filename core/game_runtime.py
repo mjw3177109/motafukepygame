@@ -56,13 +56,16 @@ class GameRuntime:
     def apply_shop(self, frame: int, case_id: int, *, money: int) -> dict:
         """Apply a verified shop slice to live runtime state.
 
-        Money is an explicit caller input because the original initialization
-        value has not yet been sourced. The runtime never invents a starting balance.
+        The first call explicitly seeds the balance because the original start
+        value is not sourced yet. Later calls must supply the current committed
+        balance; stale caller snapshots are rejected to prevent balance rollback.
         """
         if self._state is None:
             raise RuntimeError("reset must be called before apply_shop")
         if type(money) is not int or money < 0 or money > (1 << 53) - 1:
             raise ValueError("money must be an explicit non-negative safe integer")
+        if "money" in self._state and money != self._state["money"]:
+            raise ValueError("money must match the current runtime balance")
         result = apply_shop_to_runtime_state({**self._state, "money": money}, frame, case_id)
         self._state = result["state"]
         return {"state": self.state, "event": result["event"], "transition": result["transition"]}
