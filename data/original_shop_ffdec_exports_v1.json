@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "source": {
+    "swf_sha256": "04b317b7fd9d32c5b083c993e99a3eea527f392e5fc938d23928e953bb638db9",
+    "ffdec_jar_blob_sha": "1cdf7c93c0c008e55cd94cc3bce39d7be0a82424",
+    "workflow_run_id": 48704135321,
+    "workflow_run_number": 782,
+    "artifact_id": 16481704037,
+    "artifact_zip_sha256": "0d70a862da17dddcac561ce2dcfb8360ba138bcf6634742519f46c2648dc5353",
+    "independent_repeat_exports_byte_identical": true,
+    "semantic_status": "source_text_only_not_runtime_verified"
+  },
+  "exports": {
+    "frame_3": {
+      "path": "DefineSprite_671_mt_buy/frame_3/DoAction.as",
+      "sha256": "cf75517d82326a23cff32c265f49b8c617066a08424858e7a3145173442441be",
+      "text": "function Case_buy_02()\r\n{\r\n   if(_root.Now_money >= 100)\r\n   {\r\n      switch(this.now_case_id)\r\n      {\r\n         case 1:\r\n            _root.Now_money -= 100;\r\n            _root.Now_hp += 4000;\r\n            _root.mt_Mylife.My_hp = _root.Now_hp;\r\n            _root.mt_Mylife.My_money = _root.Now_money;\r\n            _root.PlaySound(\"music_11\");\r\n            break;\r\n         case 2:\r\n            _root.Now_money -= 100;\r\n            _root.Now_gong += 20;\r\n            _root.mt_Mylife.My_gong = _root.Now_gong;\r\n            _root.mt_Mylife.My_money = _root.Now_money;\r\n            _root.PlaySound(\"music_11\");\r\n            break;\r\n         case 3:\r\n            _root.Now_money -= 100;\r\n            _root.Now_fang += 20;\r\n            _root.mt_Mylife.My_fang = _root.Now_fang;\r\n            _root.mt_Mylife.My_money = _root.Now_money;\r\n            _root.PlaySound(\"music_11\");\r\n            break;\r\n         case 4:\r\n            _root.PlaySound(\"music_07\");\r\n            this.gotoAndPlay(\"end\");\r\n      }\r\n   }\r\n   else if(this.now_case_id == 4)\r\n   {\r\n      _root.PlaySound(\"music_07\");\r\n      this.gotoAndPlay(\"end\");\r\n   }\r\n   else\r\n   {\r\n      _root.PlaySound(\"music_09\");\r\n   }\r\n}\r\nvar now_case_id = 1;\r\nstop();\r\n"
+    },
+    "frame_5": {
+      "path": "DefineSprite_671_mt_buy/frame_5/DoAction.as",
+      "sha256": "9ef3d573196e52ff43912eae985c712de89f2880f8965d9aceab041c4847e8f1",
+      "text": "function Case_buy_04()\r\n{\r\n   switch(this.now_case_id)\r\n   {\r\n      case 1:\r\n         if(_root.Now_yellow >= 1)\r\n         {\r\n            _root.Now_yellow -= 1;\r\n            _root.Now_money += 7;\r\n            _root.mt_Mylife.My_money = _root.Now_money;\r\n            _root.mt_Mykey.Key_yellow = _root.Now_yellow;\r\n            _root.PlaySound(\"music_11\");\r\n         }\r\n         else\r\n         {\r\n            _root.PlaySound(\"music_09\");\r\n         }\r\n         break;\r\n      case 2:\r\n         if(_root.Now_blue >= 1)\r\n         {\r\n            _root.Now_blue -= 1;\r\n            _root.Now_money += 35;\r\n            _root.mt_Mylife.My_money = _root.Now_money;\r\n            _root.mt_Mykey.Key_blue = _root.Now_blue;\r\n            _root.PlaySound(\"music_11\");\r\n         }\r\n         else\r\n         {\r\n            _root.PlaySound(\"music_09\");\r\n         }\r\n         break;\r\n      case 3:\r\n         if(_root.Now_red >= 1)\r\n         {\r\n            _root.Now_red -= 1;\r\n            _root.Now_money += 70;\r\n            _root.mt_Mylife.My_money = _root.Now_money;\r\n            _root.mt_Mykey.Key_red = _root.Now_red;\r\n            _root.PlaySound(\"music_11\");\r\n         }\r\n         else\r\n         {\r\n            _root.PlaySound(\"music_09\");\r\n         }\r\n         break;\r\n      case 4:\r\n         _root.PlaySound(\"music_07\");\r\n         this.gotoAndStop(\"end\");\r\n   }\r\n}\r\nvar now_case_id = 1;\r\nstop();\r\n"
+    }
+  }
+}
