@@ -52,3 +52,14 @@ test('JS runtime requires reset and detaches returned state', () => {
   state.grid[9][5] = 777;
   assert.equal(game.state.grid[9][5], 99);
 });
+
+test('JS shop action runs through GameRuntime and requires explicit money', () => {
+  const game = new GameRuntime();
+  game.reset(payload(), stats);
+  const result = game.applyShop(3, 1, {money: 100});
+  assert.equal(result.state.money, 0);
+  assert.equal(result.state.hp, 5000);
+  assert.equal(result.event.kind, 'purchased');
+  assert.deepEqual(game.state, result.state);
+  assert.throws(() => game.applyShop(3, 1), /explicit non-negative safe integer/);
+});
