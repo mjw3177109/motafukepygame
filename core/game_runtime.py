@@ -46,9 +46,9 @@ class GameRuntime:
             "grid": grid,
             "row": hero["row"],
             "col": hero["col"],
-            "hp": hero_stats["hp"],
-            "attack": hero_stats["attack"],
-            "defense": hero_stats["defense"],
+            "hp": int(hero_stats["hp"]),
+            "attack": int(hero_stats["attack"]),
+            "defense": int(hero_stats["defense"]),
             "keys": {"yellow": 0, "blue": 0, "red": 0},
         }
         return self.state
