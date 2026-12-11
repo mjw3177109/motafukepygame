@@ -30,7 +30,7 @@ def _validate_state(state: dict) -> dict:
 
 
 def apply_shop_transaction(state: dict, frame: int, case_id: int) -> dict:
-    """Apply one confirmed source-text option and return a new state plus event."""
+    """Apply one source-text option and return a new state plus event."""
     current = _validate_state(state)
     if type(frame) is not int or frame not in (3, 5):
         raise ValueError("only audited shop frames 3 and 5 are supported")
@@ -45,7 +45,8 @@ def apply_shop_transaction(state: dict, frame: int, case_id: int) -> dict:
         }
 
     if case_id == 4:
-        return result("shop_closed", "music_07", "end")
+        mode = "gotoAndPlay:end" if frame == 3 else "gotoAndStop:end"
+        return result("shop_closed", "music_07", mode)
 
     if frame == 3:
         if current["money"] < 100:
