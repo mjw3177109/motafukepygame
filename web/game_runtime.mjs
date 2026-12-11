@@ -1,5 +1,6 @@
 /** Stateful JavaScript adapter for the same source-pinned Floor 00 movement subset. */
 import { stepMoveArrow, isDenseOriginalGrid } from './movement_probe.mjs';
+import { applyShopToRuntimeState } from './shop_runtime_adapter.mjs';
 
 export const SOURCE_PINS = Object.freeze({
   swf_sha256: '04b317b7fd9d32c5b083c993e99a3eea527f392e5fc938d23928e953bb638db9',
@@ -49,6 +50,19 @@ export class GameRuntime {
       keys: {yellow: 0, blue: 0, red: 0},
     };
     return this.state;
+  }
+
+  applyShop(frame, caseId, {money} = {}) {
+    if (this.#state === null) throw new Error('reset must be called before applyShop');
+    if (!Number.isSafeInteger(money) || money < 0 || money > MAX_SAFE) {
+      throw new TypeError('money must be an explicit non-negative safe integer');
+    }
+    if (Object.hasOwn(this.#state, 'money') && money !== this.#state.money) {
+      throw new TypeError('money must match the current runtime balance');
+    }
+    const result = applyShopToRuntimeState({...this.#state, money}, frame, caseId);
+    this.#state = result.state;
+    return {state: this.state, event: result.event, transition: result.transition};
   }
 
   step(arrowId) {

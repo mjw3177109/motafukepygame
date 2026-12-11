@@ -65,6 +65,7 @@ class GameRuntimeAdapterTests(unittest.TestCase):
             floor_payload(), {"hp": 1000.0, "attack": 10.0, "defense": 10.0}
         )
         self.assertEqual((state["hp"], state["attack"], state["defense"]), (1000, 10, 10))
+        self.assertTrue(all(type(state[key]) is int for key in ("hp", "attack", "defense")))
         for bad in (
             {"hp": 1000.5, "attack": 10, "defense": 10},
             {"hp": True, "attack": 10, "defense": 10},
@@ -77,6 +78,21 @@ class GameRuntimeAdapterTests(unittest.TestCase):
         fresh = GameRuntime()
         with self.assertRaises(RuntimeError):
             fresh.step(2)
+
+    def test_shop_is_now_invoked_through_runtime_and_requires_explicit_money(self):
+        result = self.game.apply_shop(3, 1, money=200)
+        self.assertEqual(result["state"]["money"], 100)
+        self.assertEqual(result["state"]["hp"], 5000)
+        self.assertEqual(result["event"]["kind"], "purchased")
+        self.assertEqual(self.game.state, result["state"])
+        before = self.game.state
+        with self.assertRaisesRegex(ValueError, "current runtime balance"):
+            self.game.apply_shop(3, 1, money=200)
+        self.assertEqual(self.game.state, before)
+        next_result = self.game.apply_shop(3, 1, money=100)
+        self.assertEqual(next_result["state"]["money"], 0)
+        with self.assertRaises(TypeError):
+            self.game.apply_shop(3, 1)
 
 
 if __name__ == "__main__":

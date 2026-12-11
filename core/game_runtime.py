@@ -10,6 +10,7 @@ import math
 
 from core.initial_floor_loader import plan_committed_floor_00_spawn
 from core.movement_probe import step_move_arrow
+from core.shop_runtime_adapter import apply_shop_to_runtime_state
 
 
 class GameRuntime:
@@ -45,12 +46,29 @@ class GameRuntime:
             "grid": grid,
             "row": hero["row"],
             "col": hero["col"],
-            "hp": hero_stats["hp"],
-            "attack": hero_stats["attack"],
-            "defense": hero_stats["defense"],
+            "hp": int(hero_stats["hp"]),
+            "attack": int(hero_stats["attack"]),
+            "defense": int(hero_stats["defense"]),
             "keys": {"yellow": 0, "blue": 0, "red": 0},
         }
         return self.state
+
+    def apply_shop(self, frame: int, case_id: int, *, money: int) -> dict:
+        """Apply a verified shop slice to live runtime state.
+
+        The first call explicitly seeds the balance because the original start
+        value is not sourced yet. Later calls must supply the current committed
+        balance; stale caller snapshots are rejected to prevent balance rollback.
+        """
+        if self._state is None:
+            raise RuntimeError("reset must be called before apply_shop")
+        if type(money) is not int or money < 0 or money > (1 << 53) - 1:
+            raise ValueError("money must be an explicit non-negative safe integer")
+        if "money" in self._state and money != self._state["money"]:
+            raise ValueError("money must match the current runtime balance")
+        result = apply_shop_to_runtime_state({**self._state, "money": money}, frame, case_id)
+        self._state = result["state"]
+        return {"state": self.state, "event": result["event"], "transition": result["transition"]}
 
     def step(self, arrow_id: int) -> dict:
         """Apply one already-accepted Flash arrow ID; unsupported effects fail closed."""
