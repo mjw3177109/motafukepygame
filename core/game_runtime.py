@@ -10,6 +10,7 @@ import math
 
 from core.initial_floor_loader import plan_committed_floor_00_spawn
 from core.movement_probe import step_move_arrow
+from core.shop_runtime_adapter import apply_shop_to_runtime_state
 
 
 class GameRuntime:
@@ -51,6 +52,20 @@ class GameRuntime:
             "keys": {"yellow": 0, "blue": 0, "red": 0},
         }
         return self.state
+
+    def apply_shop(self, frame: int, case_id: int, *, money: int) -> dict:
+        """Apply a verified shop slice to live runtime state.
+
+        Money is an explicit caller input because the original initialization
+        value has not yet been sourced. The runtime never invents a starting balance.
+        """
+        if self._state is None:
+            raise RuntimeError("reset must be called before apply_shop")
+        if type(money) is not int or money < 0 or money > (1 << 53) - 1:
+            raise ValueError("money must be an explicit non-negative safe integer")
+        result = apply_shop_to_runtime_state({**self._state, "money": money}, frame, case_id)
+        self._state = result["state"]
+        return {"state": self.state, "event": result["event"], "transition": result["transition"]}
 
     def step(self, arrow_id: int) -> dict:
         """Apply one already-accepted Flash arrow ID; unsupported effects fail closed."""
