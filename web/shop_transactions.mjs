@@ -44,6 +44,7 @@ export function applyShopTransaction(state, frame, caseId) {
     if (caseId === 1) current.hp += 4000;
     else if (caseId === 2) current.attack += 20;
     else current.defense += 20;
+    validateState(current);
     return result('purchased', 'music_11');
   }
 
@@ -53,5 +54,6 @@ export function applyShopTransaction(state, frame, caseId) {
   if (current.keys[keyName] < 1) return result('insufficient_key', 'music_09');
   current.keys[keyName] -= 1;
   current.money += reward;
+  validateState(current);
   return result('exchanged', 'music_11');
 }
