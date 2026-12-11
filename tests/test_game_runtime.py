@@ -78,6 +78,15 @@ class GameRuntimeAdapterTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             fresh.step(2)
 
+    def test_shop_is_now_invoked_through_runtime_and_requires_explicit_money(self):
+        result = self.game.apply_shop(3, 1, money=100)
+        self.assertEqual(result["state"]["money"], 0)
+        self.assertEqual(result["state"]["hp"], 5000)
+        self.assertEqual(result["event"]["kind"], "purchased")
+        self.assertEqual(self.game.state, result["state"])
+        with self.assertRaises(TypeError):
+            self.game.apply_shop(3, 1)
+
 
 if __name__ == "__main__":
     unittest.main()
