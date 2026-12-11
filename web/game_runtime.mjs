@@ -57,6 +57,9 @@ export class GameRuntime {
     if (!Number.isSafeInteger(money) || money < 0 || money > MAX_SAFE) {
       throw new TypeError('money must be an explicit non-negative safe integer');
     }
+    if (Object.hasOwn(this.#state, 'money') && money !== this.#state.money) {
+      throw new TypeError('money must match the current runtime balance');
+    }
     const result = applyShopToRuntimeState({...this.#state, money}, frame, caseId);
     this.#state = result.state;
     return {state: this.state, event: result.event, transition: result.transition};
