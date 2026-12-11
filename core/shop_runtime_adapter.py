@@ -9,7 +9,7 @@ from core.shop_transactions import apply_shop_transaction
 
 
 def apply_shop_to_runtime_state(runtime_state: dict, frame: int, case_id: int) -> dict:
-    required = {"floor_id", "grid", "row", "col", "hp", "attack", "defense", "keys"}
+    required = {"floor_id", "grid", "row", "col", "money", "hp", "attack", "defense", "keys"}
     if type(runtime_state) is not dict or not required.issubset(runtime_state):
         raise ValueError("runtime_state is missing GameRuntime fields")
     shop_state = {
