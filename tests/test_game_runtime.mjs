@@ -45,6 +45,20 @@ test('JS runtime rejects source drift, malformed stats and ambiguous spawn', () 
   assert.throws(() => game.reset(duplicate, stats), /exactly one/);
 });
 
+test('JS runtime rejects hero stats that differ from original initialization', () => {
+  const game = new GameRuntime();
+  for (const altered of [
+    {hp: 1200, attack: 10, defense: 10},
+    {hp: 1000, attack: 11, defense: 10},
+    {hp: 1000, attack: 10, defense: 11},
+  ]) {
+    assert.throws(
+      () => game.reset(payload(), altered),
+      /original Now_hp\/Now_gong\/Now_fang/
+    );
+  }
+});
+
 test('JS runtime requires reset and detaches returned state', () => {
   const game = new GameRuntime();
   assert.throws(() => game.step(2), /reset must be called/);
@@ -53,18 +67,18 @@ test('JS runtime requires reset and detaches returned state', () => {
   assert.equal(game.state.grid[9][5], 99);
 });
 
-test('JS shop action runs through GameRuntime and requires explicit money', () => {
+test('JS shop action uses source-initialized money and rejects caller seeding', () => {
   const game = new GameRuntime();
-  game.reset(payload(), stats);
-  const result = game.applyShop(3, 1, {money: 200});
-  assert.equal(result.state.money, 100);
-  assert.equal(result.state.hp, 5000);
-  assert.equal(result.event.kind, 'purchased');
-  assert.deepEqual(game.state, result.state);
+  const reset = game.reset(payload(), stats);
+  assert.equal(reset.money, 0);
+  const insufficient = game.applyShop(3, 1);
+  assert.equal(insufficient.state.money, 0);
+  assert.equal(insufficient.event.kind, 'insufficient_funds');
+  assert.deepEqual(game.state, insufficient.state);
   const before = game.state;
   assert.throws(() => game.applyShop(3, 1, {money: 200}), /current runtime balance/);
   assert.deepEqual(game.state, before);
-  const next = game.applyShop(3, 1, {money: 100});
-  assert.equal(next.state.money, 0);
-  assert.throws(() => game.applyShop(3, 1), /explicit non-negative safe integer/);
+  const closed = game.applyShop(3, 4);
+  assert.equal(closed.transition, 'gotoAndPlay:end');
+  assert.equal(closed.state.money, 0);
 });

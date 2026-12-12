@@ -36,6 +36,9 @@ export class GameRuntime {
         Object.values(heroStats).some(v => !Number.isSafeInteger(v))) {
       throw new Error('hero_stats must explicitly provide safe-integer hp, attack, defense');
     }
+    if (heroStats.hp !== 1000 || heroStats.attack !== 10 || heroStats.defense !== 10) {
+      throw new Error('hero_stats must match original Now_hp/Now_gong/Now_fang initialization');
+    }
     const grid = clone(payload.floors['00']);
     if (!isDenseOriginalGrid(grid)) throw new Error('original floor must be an 11x11 safe-integer matrix');
     const starts = [];
@@ -47,6 +50,7 @@ export class GameRuntime {
     this.#state = {
       floor_id: '00', grid, row, col,
       hp: heroStats.hp, attack: heroStats.attack, defense: heroStats.defense,
+      money: 0,
       keys: {yellow: 0, blue: 0, red: 0},
     };
     return this.state;
@@ -54,13 +58,17 @@ export class GameRuntime {
 
   applyShop(frame, caseId, {money} = {}) {
     if (this.#state === null) throw new Error('reset must be called before applyShop');
-    if (!Number.isSafeInteger(money) || money < 0 || money > MAX_SAFE) {
-      throw new TypeError('money must be an explicit non-negative safe integer');
+    const balance = this.#state.money;
+    if (!Number.isSafeInteger(balance) || balance < 0 || balance > MAX_SAFE) {
+      throw new Error('runtime money state is missing or invalid');
     }
-    if (Object.hasOwn(this.#state, 'money') && money !== this.#state.money) {
-      throw new TypeError('money must match the current runtime balance');
+    if (money !== undefined) {
+      if (!Number.isSafeInteger(money) || money < 0 || money > MAX_SAFE) {
+        throw new TypeError('money snapshot must be a non-negative safe integer');
+      }
+      if (money !== balance) throw new TypeError('money must match the current runtime balance');
     }
-    const result = applyShopToRuntimeState({...this.#state, money}, frame, caseId);
+    const result = applyShopToRuntimeState({...this.#state, money: balance}, frame, caseId);
     this.#state = result.state;
     return {state: this.state, event: result.event, transition: result.transition};
   }
