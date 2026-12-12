@@ -66,7 +66,8 @@ def build_cfg(code: bytes) -> dict[str, Any]:
     leaders = {records[0]["offset"]}
     for row in records:
         if row["opcode"] in (JUMP, IF):
-            leaders.add(row["target"])
+            if row["target"] < size:
+                leaders.add(row["target"])
             if row["end"] < size:
                 leaders.add(row["end"])
     ordered = sorted(leaders)
