@@ -27,14 +27,14 @@ class Avm1CfgTests(unittest.TestCase):
     def test_jump_has_no_fallthrough_edge(self):
         # Jump from offset 0 to offset 4; skipped NextFrame at offset 4 is
         # still a block leader and can be a branch destination.
-        code = bytes([0x99, 0x02, 0x00, 0x00, 0x04, 0x00])
+        code = bytes([0x99, 0x02, 0x00, 0x01, 0x00, 0x04, 0x00])
         cfg = build_cfg(code)
         self.assertEqual(cfg["blocks"][0]["successors"],
                          [{"kind": "jump", "to": "b002"}])
 
     def test_rejects_branch_into_operand(self):
         with self.assertRaisesRegex(ValueError, "non-boundary"):
-            build_cfg(bytes([0x99, 0x02, 0x00, 0x04, 0x00]))
+            build_cfg(bytes([0x99, 0x02, 0x00, 0xFF, 0xFF, 0x04, 0x00]))
 
     def test_real_set_line_display_has_complete_structural_cfg(self):
         fixture = json.loads((ROOT / "data/original_frame4346_set_line_display_raw_evidence_v1.json").read_text())
