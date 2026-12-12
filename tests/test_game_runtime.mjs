@@ -45,6 +45,20 @@ test('JS runtime rejects source drift, malformed stats and ambiguous spawn', () 
   assert.throws(() => game.reset(duplicate, stats), /exactly one/);
 });
 
+test('JS runtime rejects hero stats that differ from original initialization', () => {
+  const game = new GameRuntime();
+  for (const altered of [
+    {hp: 1200, attack: 10, defense: 10},
+    {hp: 1000, attack: 11, defense: 10},
+    {hp: 1000, attack: 10, defense: 11},
+  ]) {
+    assert.throws(
+      () => game.reset(payload(), altered),
+      /original Now_hp\/Now_gong\/Now_fang/
+    );
+  }
+});
+
 test('JS runtime requires reset and detaches returned state', () => {
   const game = new GameRuntime();
   assert.throws(() => game.step(2), /reset must be called/);
