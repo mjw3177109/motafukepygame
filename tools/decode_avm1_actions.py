@@ -101,12 +101,12 @@ def _constant_pool(data: bytes) -> list[str]:
     return values
 
 
-def decode_actions(raw: bytes, *, require_end: bool = True, decode_operands: bool = True, _depth: int = 0, max_function_depth: int = 32) -> list[dict[str, Any]]:
+def decode_actions(raw: bytes, *, require_end: bool = True, decode_operands: bool = True, initial_constant_pool: list[str] | None = None, _depth: int = 0, max_function_depth: int = 32) -> list[dict[str, Any]]:
     """Decode one action list; optionally decode operands beyond record framing."""
     if _depth > max_function_depth:
         raise ValueError("AVM1 function nesting limit exceeded")
     records, pos, ended = [], 0, False
-    constant_pool: list[str] = []
+    constant_pool: list[str] = list(initial_constant_pool or [])
     while pos < len(raw):
         start = pos
         opcode = raw[pos]; pos += 1
