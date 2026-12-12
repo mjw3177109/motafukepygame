@@ -36,6 +36,9 @@ export class GameRuntime {
         Object.values(heroStats).some(v => !Number.isSafeInteger(v))) {
       throw new Error('hero_stats must explicitly provide safe-integer hp, attack, defense');
     }
+    if (heroStats.hp !== 1000 || heroStats.attack !== 10 || heroStats.defense !== 10) {
+      throw new Error('hero_stats must match original Now_hp/Now_gong/Now_fang initialization');
+    }
     const grid = clone(payload.floors['00']);
     if (!isDenseOriginalGrid(grid)) throw new Error('original floor must be an 11x11 safe-integer matrix');
     const starts = [];
