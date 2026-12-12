@@ -26,6 +26,21 @@ def _truthy(value):
     return True
 
 
+def _strict_equal(left, right):
+    """AVM1 StrictEquals for the verified primitive subset.
+
+    AVM1 has one Number type: integral and floating Python representations
+    therefore compare as numbers. Booleans remain a distinct type.
+    """
+    left_number = type(left) in (int, float)
+    right_number = type(right) in (int, float)
+    if left_number or right_number:
+        return left_number and right_number and left == right
+    if type(left) is not type(right):
+        return False
+    return left == right
+
+
 def trace_actions(actions, *, variables=None, max_steps=10000):
     """Execute a bounded subset of decoded ActionRecords and return trace rows.
 
@@ -97,7 +112,7 @@ def trace_actions(actions, *, variables=None, max_steps=10000):
                     raise AVM1StackError(f"non-numeric Subtract operands at offset {action['offset']}")
                 stack.append(left - right)
             else:
-                stack.append(type(left) is type(right) and left == right)
+                stack.append(_strict_equal(left, right))
         elif name in ("Jump", "If"):
             target = action.get("branch_target_record_index")
             if type(target) is not int or not 0 <= target <= len(actions):
