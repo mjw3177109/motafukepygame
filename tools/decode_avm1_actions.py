@@ -165,6 +165,12 @@ def decode_actions(raw: bytes, *, require_end: bool = True, decode_operands: boo
     for record in records:
         if "branch_target_offset" in record:
             target = record["branch_target_offset"]
+            if target == len(raw) and not require_end:
+                # A bounded function body may branch to its exclusive end
+                # sentinel; there is intentionally no ActionRecord there.
+                record["branch_target_record_index"] = len(records)
+                record["branch_target_is_function_end"] = True
+                continue
             if target not in boundaries:
                 raise ValueError(
                     f"AVM1 branch target {target} is not an ActionRecord boundary"
