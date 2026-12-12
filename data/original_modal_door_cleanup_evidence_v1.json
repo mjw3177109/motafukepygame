@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "source": {
+    "swf_sha256": "04b317b7fd9d32c5b083c993e99a3eea527f392e5fc938d23928e953bb638db9",
+    "audit_run_id": 48704135321,
+    "artifact_id": 16481704037,
+    "artifact_zip_sha256": "0d70a862da17dddcac561ce2dcfb8360ba138bcf6634742519f46c2648dc5353",
+    "export_path": "export/scripts/DefineSprite_855/frame_1/DoAction.as",
+    "export_sha256": "3c6de7a67bd0e02e57438ec13cbcd081f1a5487a981e1bb960f2e0872bdddb38",
+    "repeated_export_sha256": "3c6de7a67bd0e02e57438ec13cbcd081f1a5487a981e1bb960f2e0872bdddb38",
+    "input_gate_up_path": "export/scripts/DefineButton2_856/BUTTONCONDACTION on(keyPress Up).as",
+    "input_gate_up_sha256": "9c583c7f5a72caf1a2be23a4c3a41bc095c4e51905c1873ff529f0676ed23dd5",
+    "input_gate_down_path": "export/scripts/DefineButton2_856/BUTTONCONDACTION on(keyPress Down).as",
+    "input_gate_down_sha256": "806d8eb01893d30709533d291254619ba66d272bca55ee2777c1db3bfbe4a3fb",
+    "status": "ffdec_source_excerpt_only_not_avm1_execution"
+  },
+  "lifecycle": [
+    {
+      "line": 1,
+      "text": "if(_root.Display_text == 2)"
+    },
+    {
+      "line": 3,
+      "text": "_root.DelMovie(\"_root.mt_display_text\");"
+    },
+    {
+      "line": 4,
+      "text": "_root.Display_text = 0;"
+    },
+    {
+      "line": 22,
+      "text": "if(_root.Open_room == 2)"
+    },
+    {
+      "line": 24,
+      "text": "temp_name = \"_root.mt_m_\" add _root.Last_x add \"_\" add _root.Last_y;"
+    },
+    {
+      "line": 25,
+      "text": "_root.DelMovie(temp_name);"
+    },
+    {
+      "line": 26,
+      "text": "_root.Open_room = 0;"
+    },
+    {
+      "line": 27,
+      "text": "_root.Now_key_flag = 1;"
+    }
+  ],
+  "input_gate": [
+    {
+      "line": 1,
+      "text": "on(keyPress \"<Up>\"){"
+    },
+    {
+      "line": 2,
+      "text": "if(_root.Now_key_flag == 1 && _root.Display_list == 0 && _root.Display_jump == 0 && _root.Display_text == 0)"
+    },
+    {
+      "line": 4,
+      "text": "_root.Move_arrow(3);"
+    }
+  ],
+  "boundaries": [
+    "Display_text==2 is the observed cleanup condition; this excerpt does not establish which UI action or timing changes it from 1 to 2.",
+    "Open_room==2 triggers dynamic-name DelMovie using Last_x/Last_y, then clears Open_room and restores Now_key_flag.",
+    "The source excerpt does not establish the complete door animation frame sequence or runtime timing.",
+    "FFDec output is static source evidence only; no AVM1 execution or Pygame/HTML5 parity is claimed."
+  ]
+}
