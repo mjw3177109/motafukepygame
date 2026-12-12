@@ -139,7 +139,7 @@ def decode_actions(raw: bytes, *, require_end: bool = True, decode_operands: boo
             from tools.parse_avm1_function import parse_define_function, parse_define_function2
             function = parse_define_function(payload) if opcode == 0x9B else parse_define_function2(payload)
             body = bytes.fromhex(function["code_hex"])
-            function["actions"] = decode_actions(body, require_end=False, _depth=_depth + 1, max_function_depth=max_function_depth)
+            function["actions"] = decode_actions(body, require_end=False, initial_constant_pool=constant_pool, _depth=_depth + 1, max_function_depth=max_function_depth)
             record["function"] = function
         elif opcode in (0x99, 0x9D):
             if len(payload) != 2:
