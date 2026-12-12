@@ -18,7 +18,7 @@ class Avm1CfgTests(unittest.TestCase):
         self.assertEqual(cfg["instruction_count"], 4)
         self.assertEqual(cfg["branch_count"], 1)
         self.assertEqual(cfg["block_count"], 3)
-        self.assertEqual(cfg["blocks"][1]["successors"], [
+        self.assertEqual(cfg["blocks"][0]["successors"], [
             {"kind": "if_true", "to": "b002"},
             {"kind": "if_false", "to": "b001"},
         ])
