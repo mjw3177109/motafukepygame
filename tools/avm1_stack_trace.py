@@ -1,0 +1,123 @@
+"""Fail-closed AVM1 trace core for a deliberately small verified opcode subset.
+
+This is an analysis aid, not a complete Flash Player/AVM1 implementation.
+Unsupported opcodes stop execution with their ActionRecord offset.
+"""
+from __future__ import annotations
+
+from copy import deepcopy
+
+
+class UnsupportedAVM1Opcode(RuntimeError):
+    pass
+
+
+class AVM1StackError(RuntimeError):
+    pass
+
+
+def _truthy(value):
+    # AVM1 coercion is broader than Python truthiness. Keep this subset explicit.
+    if value is None or value is False or value == 0 or value == "":
+        return False
+    return True
+
+
+def trace_actions(actions, *, variables=None, max_steps=10000):
+    """Execute a bounded subset of decoded ActionRecords and return trace rows.
+
+    Supported: Push, Pop, GetVariable, SetVariable, Add2, Subtract,
+    StrictEquals, Jump and If. All other records fail closed.
+    """
+    env = deepcopy(variables or {})
+    stack = []
+    trace = []
+    pc = 0
+    steps = 0
+
+    def pop(action):
+        if not stack:
+            raise AVM1StackError(
+                f"stack underflow at action offset {action['offset']}"
+            )
+        return stack.pop()
+
+    while 0 <= pc < len(actions):
+        if steps >= max_steps:
+            raise AVM1StackError("AVM1 trace step limit exceeded")
+        action = actions[pc]
+        name = action["name"]
+        before = deepcopy(stack)
+        next_pc = pc + 1
+
+        if name == "Push":
+            for item in action.get("push_values", []):
+                kind = item["type"]
+                if kind in (8, 9):
+                    stack.append(item["constant_value"])
+                elif kind in (0, 1, 2, 3, 5, 6, 7):
+                    stack.append(item.get("value"))
+                else:
+                    raise UnsupportedAVM1Opcode(
+                        f"Push type {kind} at action offset {action['offset']}"
+                    )
+        elif name == "Pop":
+            pop(action)
+        elif name == "GetVariable":
+            key = pop(action)
+            if not isinstance(key, str):
+                raise AVM1StackError(
+                    f"GetVariable name is not a string at offset {action['offset']}"
+                )
+            if key not in env:
+                raise AVM1StackError(
+                    f"unbound AVM1 variable {key!r} at offset {action['offset']}"
+                )
+            stack.append(env[key])
+        elif name == "SetVariable":
+            value = pop(action)
+            key = pop(action)
+            if not isinstance(key, str):
+                raise AVM1StackError(
+                    f"SetVariable name is not a string at offset {action['offset']}"
+                )
+            env[key] = value
+        elif name in ("Add2", "Subtract", "StrictEquals"):
+            right = pop(action)
+            left = pop(action)
+            if name == "Add2":
+                if type(left) not in (int, float, str) or type(right) not in (int, float, str):
+                    raise AVM1StackError(f"unsupported Add2 operands at offset {action['offset']}")
+                stack.append(left + right)
+            elif name == "Subtract":
+                if type(left) not in (int, float) or type(right) not in (int, float):
+                    raise AVM1StackError(f"non-numeric Subtract operands at offset {action['offset']}")
+                stack.append(left - right)
+            else:
+                stack.append(type(left) is type(right) and left == right)
+        elif name in ("Jump", "If"):
+            target = action.get("branch_target_record_index")
+            if type(target) is not int or not 0 <= target <= len(actions):
+                raise AVM1StackError(f"invalid branch target at offset {action['offset']}")
+            take = name == "Jump" or _truthy(pop(action))
+            if take:
+                next_pc = target
+        else:
+            raise UnsupportedAVM1Opcode(
+                f"unsupported AVM1 action {name} (0x{action['opcode']:02x}) "
+                f"at offset {action['offset']}"
+            )
+
+        trace.append({
+            "record_index": pc,
+            "offset": action["offset"],
+            "action": name,
+            "stack_before": before,
+            "stack_after": deepcopy(stack),
+            "variables_after": deepcopy(env),
+            "next_record_index": next_pc,
+        })
+        pc = next_pc
+        steps += 1
+
+    return {"trace": trace, "stack": stack, "variables": env, "steps": steps}
