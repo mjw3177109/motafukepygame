@@ -6,6 +6,7 @@ Unsupported opcodes stop execution with their ActionRecord offset.
 from __future__ import annotations
 
 from copy import deepcopy
+from math import isnan
 
 
 class UnsupportedAVM1Opcode(RuntimeError):
@@ -17,8 +18,10 @@ class AVM1StackError(RuntimeError):
 
 
 def _truthy(value):
-    # AVM1 coercion is broader than Python truthiness. Keep this subset explicit.
+    # AVM1 uses ActionScript/ECMAScript boolean coercion for primitive values.
     if value is None or value is False or value == 0 or value == "":
+        return False
+    if type(value) is float and isnan(value):
         return False
     return True
 
