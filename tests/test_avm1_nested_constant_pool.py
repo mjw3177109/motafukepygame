@@ -36,22 +36,22 @@ class NestedConstantPoolTest(unittest.TestCase):
 
     def test_nested_constant_pool_is_scoped_and_outer_pool_is_restored(self):
         outer_pool = _long_action(
-            0x88, struct.pack("<H", 1) + b"outer_money\\0"
+            0x88, struct.pack("<H", 1) + b"outer_money\0"
         )
         inner_pool = _long_action(
-            0x88, struct.pack("<H", 1) + b"inner_money\\0"
+            0x88, struct.pack("<H", 1) + b"inner_money\0"
         )
         inner_push = _long_action(0x96, bytes([8, 0]))
         nested_body = inner_pool + inner_push
         function_payload = (
-            b"nested\\0"
+            b"nested\0"
             + struct.pack("<H", 0)
             + struct.pack("<H", len(nested_body))
             + nested_body
         )
         define_function = _long_action(0x9B, function_payload)
         outer_push = _long_action(0x96, bytes([8, 0]))
-        outer_stream = outer_pool + define_function + outer_push + b"\\x00"
+        outer_stream = outer_pool + define_function + outer_push + b"\x00"
 
         records = decode_actions(outer_stream)
         nested_actions = records[1]["function"]["actions"]
