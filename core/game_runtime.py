@@ -30,6 +30,7 @@ class GameRuntime:
         spawn = plan_committed_floor_00_spawn(original_floor_json)
         if type(hero_stats) is not dict or set(hero_stats) != {"hp", "attack", "defense"}:
             raise ValueError("hero_stats must explicitly provide hp, attack, defense")
+        expected_stats = {"hp": 1000, "attack": 10, "defense": 10}
         for name, value in hero_stats.items():
             if type(value) not in (int, float) or not math.isfinite(value):
                 raise ValueError("hero stats must be safe integers")
@@ -37,6 +38,8 @@ class GameRuntime:
                 raise ValueError("hero stats must be safe integers")
             if abs(value) > (1 << 53) - 1:
                 raise ValueError("hero stats must be safe integers")
+            if int(value) != expected_stats[name]:
+                raise ValueError("hero stats must match original Now_hp/Now_gong/Now_fang initialization")
         from core.original_floor_json import load_original_floor_json
         payload = load_original_floor_json(original_floor_json)
         grid = deepcopy(payload["floors"]["00"])
