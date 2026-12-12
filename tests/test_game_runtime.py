@@ -61,6 +61,17 @@ class GameRuntimeAdapterTests(unittest.TestCase):
                 "hp": True, "attack": 10, "defense": 10
             })
 
+    def test_reset_rejects_stats_that_differ_from_original_initialization(self):
+        for stats in (
+            {"hp": 1200, "attack": 10, "defense": 10},
+            {"hp": 1000, "attack": 11, "defense": 10},
+            {"hp": 1000, "attack": 10, "defense": 11},
+        ):
+            with self.subTest(stats=stats), self.assertRaisesRegex(
+                ValueError, "original Now_hp/Now_gong/Now_fang"
+            ):
+                self.game.reset(floor_payload(), stats)
+
     def test_reset_accepts_integral_float_stats_and_rejects_fractional_values(self):
         state = self.game.reset(
             floor_payload(), {"hp": 1000.0, "attack": 10.0, "defense": 10.0}
