@@ -55,7 +55,8 @@ def trace_actions(actions, *, variables=None, max_steps=10000):
     """Execute a bounded subset of decoded ActionRecords and return trace rows.
 
     Supported: Push, Pop, GetVariable, SetVariable, Add2, Subtract,
-    StrictEquals, GetMember (plain dictionaries only), Jump and If. All other records fail closed.
+    Less2 (numeric subset), Not (primitive ToBoolean subset), StrictEquals,
+    GetMember (plain dictionaries only), Jump and If. All other records fail closed.
     """
     env = deepcopy(variables or {})
     stack = []
@@ -130,6 +131,10 @@ def trace_actions(actions, *, variables=None, max_steps=10000):
                     f"unbound AVM1 member {member!r} at offset {action['offset']}"
                 )
             stack.append(target[member])
+        elif name == "Not":
+            # ActionNot is logical negation over the verified primitive
+            # ToBoolean subset; object coercion remains outside this core.
+            stack.append(not _truthy(pop(action)))
         elif name in ("Add2", "Subtract", "Less2", "StrictEquals"):
             right = pop(action)
             left = pop(action)
