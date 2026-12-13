@@ -49,9 +49,9 @@ class AVM1GetMemberTests(unittest.TestCase):
             trace_actions(
                 [
                     {"offset": 0, "name": "Push", "opcode": 0x96,
-                     "push_values": [{"type": 0, "value": "field"}]},
-                    {"offset": 1, "name": "Push", "opcode": 0x96,
                      "push_values": [{"type": 0, "value": "not-an-object"}]},
+                    {"offset": 1, "name": "Push", "opcode": 0x96,
+                     "push_values": [{"type": 0, "value": "field"}]},
                     {"offset": 2, "name": "GetMember", "opcode": 0x4E},
                 ]
             )
@@ -61,10 +61,11 @@ class AVM1GetMemberTests(unittest.TestCase):
             trace_actions(
                 [
                     {"offset": 0, "name": "Push", "opcode": 0x96,
-                     "push_values": [{"type": 0, "value": "missing"}]},
-                    {"offset": 1, "name": "Push", "opcode": 0x96,
                      "push_values": [{"type": 0, "value": "object"}]},
-                    {"offset": 2, "name": "GetMember", "opcode": 0x4E},
+                    {"offset": 1, "name": "GetVariable", "opcode": 0x1C},
+                    {"offset": 2, "name": "Push", "opcode": 0x96,
+                     "push_values": [{"type": 0, "value": "missing"}]},
+                    {"offset": 3, "name": "GetMember", "opcode": 0x4E},
                 ],
                 variables={"object": {}},
             )
