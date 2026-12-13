@@ -55,7 +55,7 @@ def trace_actions(actions, *, variables=None, max_steps=10000):
     """Execute a bounded subset of decoded ActionRecords and return trace rows.
 
     Supported: Push, Pop, GetVariable, SetVariable, Add2, Subtract,
-    StrictEquals, Jump and If. All other records fail closed.
+    StrictEquals, GetMember (plain dictionaries only), Jump and If. All other records fail closed.
     """
     env = deepcopy(variables or {})
     stack = []
@@ -114,6 +114,22 @@ def trace_actions(actions, *, variables=None, max_steps=10000):
                     f"SetVariable name is not a string at offset {action['offset']}"
                 )
             env[key] = value
+        elif name == "GetMember":
+            member = pop(action)
+            target = pop(action)
+            if not isinstance(member, str):
+                raise AVM1StackError(
+                    f"GetMember name is not a string at offset {action['offset']}"
+                )
+            if type(target) is not dict:
+                raise AVM1StackError(
+                    f"GetMember target is not a verified plain object at offset {action['offset']}"
+                )
+            if member not in target:
+                raise AVM1StackError(
+                    f"unbound AVM1 member {member!r} at offset {action['offset']}"
+                )
+            stack.append(target[member])
         elif name in ("Add2", "Subtract", "StrictEquals"):
             right = pop(action)
             left = pop(action)
