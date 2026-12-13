@@ -6,6 +6,7 @@ Unsupported opcodes stop execution with their ActionRecord offset.
 from __future__ import annotations
 
 from copy import deepcopy
+from enum import Enum
 from math import isnan
 
 
@@ -17,9 +18,16 @@ class AVM1StackError(RuntimeError):
     pass
 
 
+class _AVM1Undefined(Enum):
+    VALUE = "undefined"
+
+
+AVM1_UNDEFINED = _AVM1Undefined.VALUE
+
+
 def _truthy(value):
     # AVM1 uses ActionScript/ECMAScript boolean coercion for primitive values.
-    if value is None or value is False or value == 0 or value == "":
+    if value is AVM1_UNDEFINED or value is None or value is False or value == 0 or value == "":
         return False
     if type(value) is float and isnan(value):
         return False
@@ -32,6 +40,8 @@ def _strict_equal(left, right):
     AVM1 has one Number type: integral and floating Python representations
     therefore compare as numbers. Booleans remain a distinct type.
     """
+    if left is AVM1_UNDEFINED or right is AVM1_UNDEFINED:
+        return left is AVM1_UNDEFINED and right is AVM1_UNDEFINED
     left_number = type(left) in (int, float)
     right_number = type(right) in (int, float)
     if left_number or right_number:
@@ -73,7 +83,11 @@ def trace_actions(actions, *, variables=None, max_steps=10000):
                 kind = item["type"]
                 if kind in (8, 9):
                     stack.append(item["constant_value"])
-                elif kind in (0, 1, 2, 3, 5, 6, 7):
+                elif kind == 2:
+                    stack.append(None)
+                elif kind == 3:
+                    stack.append(AVM1_UNDEFINED)
+                elif kind in (0, 1, 5, 6, 7):
                     stack.append(item.get("value"))
                 else:
                     raise UnsupportedAVM1Opcode(
