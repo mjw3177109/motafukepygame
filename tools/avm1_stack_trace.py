@@ -130,10 +130,18 @@ def trace_actions(actions, *, variables=None, max_steps=10000):
                     f"unbound AVM1 member {member!r} at offset {action['offset']}"
                 )
             stack.append(target[member])
-        elif name in ("Add2", "Subtract", "StrictEquals"):
+        elif name in ("Add2", "Subtract", "Less2", "StrictEquals"):
             right = pop(action)
             left = pop(action)
-            if name == "Add2":
+            if name == "Less2":
+                # Deliberately verified numeric subset only. AVM1 coercion of
+                # strings, objects, null and undefined is not inferred here.
+                if type(left) not in (int, float) or type(right) not in (int, float):
+                    raise AVM1StackError(
+                        f"non-numeric Less2 operands at offset {action['offset']}"
+                    )
+                stack.append(left < right)
+            elif name == "Add2":
                 if type(left) not in (int, float, str) or type(right) not in (int, float, str):
                     raise AVM1StackError(f"unsupported Add2 operands at offset {action['offset']}")
                 stack.append(left + right)
