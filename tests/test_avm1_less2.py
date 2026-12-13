@@ -1,11 +1,11 @@
-"""Verify the numeric Less2 subset against the original shop function prefix."""
+"""Verify the numeric Less2 and primitive Not subsets on original shop bytes."""
 import json
 import unittest
 from pathlib import Path
 
 from tools.decode_avm1_actions import decode_actions
 from tools.recover_avm1_function_envelope import recover_define_function_envelope
-from tools.avm1_stack_trace import AVM1StackError, trace_actions
+from tools.avm1_stack_trace import AVM1StackError, AVM1_UNDEFINED, trace_actions
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "data/original_shop_frame2_action_payload.json"
@@ -63,6 +63,44 @@ class AVM1Less2Tests(unittest.TestCase):
         ]
         with self.assertRaisesRegex(AVM1StackError, "non-numeric Less2"):
             trace_actions(actions)
+
+
+class AVM1NotTests(unittest.TestCase):
+    def test_first_real_case_buy_prefix_reaches_not(self):
+        actions = _case_buy_actions()
+        self.assertEqual(
+            [(a["offset"], a["name"]) for a in actions[:7]][-2:],
+            [(20, "Less2"), (21, "Not")],
+        )
+        result = trace_actions(
+            actions[:7],
+            variables={"_root": {"Now_money": 275}},
+        )
+        self.assertEqual(result["stack"], [True])
+        self.assertEqual(result["steps"], 7)
+        self.assertEqual(result["trace"][-1]["offset"], 21)
+        self.assertEqual(result["trace"][-1]["action"], "Not")
+
+    def test_not_uses_primitive_truthiness_edges(self):
+        def run(value):
+            return trace_actions([
+                {"offset": 0, "name": "Push", "opcode": 0x96,
+                 "push_values": [{"type": 3, "value": value}]},
+                {"offset": 1, "name": "Not", "opcode": 0x12},
+            ])["stack"]
+        self.assertEqual(run(False), [True])
+        self.assertEqual(run(True), [False])
+        self.assertEqual(run(0), [True])
+        self.assertEqual(run(7), [False])
+        self.assertEqual(run(""), [True])
+        self.assertEqual(run("x"), [False])
+        self.assertEqual(run(float("nan")), [True])
+        self.assertEqual(run(None), [True])
+        self.assertEqual(run(AVM1_UNDEFINED), [True])
+
+    def test_not_stack_underflow_fails_closed(self):
+        with self.assertRaisesRegex(AVM1StackError, "stack underflow"):
+            trace_actions([{"offset": 9, "name": "Not", "opcode": 0x12}])
 
 
 if __name__ == "__main__":
