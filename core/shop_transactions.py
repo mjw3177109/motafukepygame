@@ -1,7 +1,7 @@
-"""Deterministic transaction slice transcribed from the pinned FFDec shop exports.
+"""Deterministic transaction slices transcribed from pinned FFDec shop exports.
 
-This module models only Sprite 671 Frame 3 and Frame 5 transaction effects.
-It is not an AVM1 interpreter and does not claim Flash runtime parity.
+Frames 2, 3 and 5 are modeled independently. This is not an AVM1 interpreter
+and does not claim Flash runtime parity.
 """
 from __future__ import annotations
 
@@ -32,8 +32,8 @@ def _validate_state(state: dict) -> dict:
 def apply_shop_transaction(state: dict, frame: int, case_id: int) -> dict:
     """Apply one source-text option and return a new state plus event."""
     current = _validate_state(state)
-    if type(frame) is not int or frame not in (3, 5):
-        raise ValueError("only audited shop frames 3 and 5 are supported")
+    if type(frame) is not int or frame not in (2, 3, 5):
+        raise ValueError("only audited shop frames 2, 3 and 5 are supported")
     if type(case_id) is not int or case_id not in (1, 2, 3, 4):
         raise ValueError("case_id must be 1, 2, 3, or 4")
 
@@ -45,8 +45,21 @@ def apply_shop_transaction(state: dict, frame: int, case_id: int) -> dict:
         }
 
     if case_id == 4:
-        mode = "gotoAndPlay:end" if frame == 3 else "gotoAndStop:end"
+        mode = "gotoAndPlay:end" if frame in (2, 3) else "gotoAndStop:end"
         return result("shop_closed", "music_07", mode)
+
+    if frame == 2:
+        if current["money"] < 25:
+            return result("insufficient_funds", "music_09")
+        current["money"] -= 25
+        if case_id == 1:
+            current["hp"] += 800
+        elif case_id == 2:
+            current["attack"] += 4
+        else:
+            current["defense"] += 4
+        _validate_state(current)
+        return result("purchased", "music_11")
 
     if frame == 3:
         if current["money"] < 100:

@@ -118,7 +118,7 @@ process.stdout.write(JSON.stringify(results));
 
     def test_invalid_frame_case_and_state_are_rejected(self):
         with self.assertRaises(ValueError):
-            apply_shop_transaction(BASE, 2, 1)
+            apply_shop_transaction(BASE, 4, 1)
         with self.assertRaises(ValueError):
             apply_shop_transaction(BASE, 3, 5)
         with self.assertRaises(ValueError):
