@@ -113,5 +113,47 @@ process.stdout.write(JSON.stringify(results));
         self.assertEqual(json.loads(completed.stdout), python_results)
 
 
+    def test_frame2_purchase_uses_source_initialized_zero_balance_in_both_runtimes(self):
+        payload = fixture_payload()
+        stats = {"hp": 1000, "attack": 10, "defense": 10}
+        python_game = GameRuntime()
+        reset = python_game.reset(json.dumps(payload), stats)
+        self.assertEqual(reset["money"], 0)
+        before = python_game.state
+        python_result = python_game.apply_shop(2, 1)
+        self.assertEqual(python_result["event"], {
+            "kind": "insufficient_funds", "sound_id": "music_09", "case_id": 1
+        })
+        self.assertEqual(python_result["state"], before)
+        self.assertEqual(python_game.state, before)
+
+        script = """
+import { GameRuntime } from './web/game_runtime.mjs';
+let input = '';
+for await (const chunk of process.stdin) input += chunk;
+const {payload, stats} = JSON.parse(input);
+const game = new GameRuntime();
+const reset = game.reset(payload, stats);
+const before = game.state;
+const result = game.applyShop(2, 1);
+process.stdout.write(JSON.stringify({reset, before, result, final: game.state}));
+"""
+        completed = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            input=json.dumps({"payload": payload, "stats": stats}),
+            text=True, capture_output=True, check=True,
+        )
+        actual = json.loads(completed.stdout)
+        expected = {
+            "reset": reset,
+            "before": before,
+            "result": python_result,
+            "final": python_game.state,
+        }
+        self.assertEqual(actual, expected)
+        self.assertEqual(actual["result"]["event"]["sound_id"], "music_09")
+        self.assertEqual(actual["final"]["money"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()
