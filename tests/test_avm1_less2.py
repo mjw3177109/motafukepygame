@@ -83,9 +83,21 @@ class AVM1NotTests(unittest.TestCase):
 
     def test_not_uses_primitive_truthiness_edges(self):
         def run(value):
+            if value is AVM1_UNDEFINED:
+                kind, encoded = 3, None
+            elif value is None:
+                kind, encoded = 2, None
+            elif type(value) is bool:
+                kind, encoded = 5, value
+            elif type(value) is str:
+                kind, encoded = 0, value
+            elif type(value) is float:
+                kind, encoded = 6, value
+            else:
+                kind, encoded = 7, value
             return trace_actions([
                 {"offset": 0, "name": "Push", "opcode": 0x96,
-                 "push_values": [{"type": 3, "value": value}]},
+                 "push_values": [{"type": kind, "value": encoded}]},
                 {"offset": 1, "name": "Not", "opcode": 0x12},
             ])["stack"]
         self.assertEqual(run(False), [True])
