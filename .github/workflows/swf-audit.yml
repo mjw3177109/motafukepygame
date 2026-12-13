@@ -35,6 +35,7 @@ on:
       - 'tests/test_verified_static_preview.mjs'
       - 'tools/**'
       - 'tests/test_swf_audit_triggers.py'
+      - 'tests/test_button856_q_q_raw_evidence.py'
       - 'tests/test_trace_swf_symbols.py'
       - 'tests/test_audit_swf_sprite_frames.py'
       - 'tests/test_audit_sprite_placements.py'
