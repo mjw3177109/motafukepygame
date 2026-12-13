@@ -1,4 +1,4 @@
-/** Source-derived transaction slice for audited Sprite 671 shop frames 3 and 5.
+/** Source-derived transaction slices for audited Sprite 671 frames 2, 3 and 5.
  * This is not an AVM1 interpreter or a claim of Flash runtime parity.
  */
 const clone = value => structuredClone(value);
@@ -24,7 +24,7 @@ function validateState(state) {
 
 export function applyShopTransaction(state, frame, caseId) {
   const current = validateState(state);
-  if (![3, 5].includes(frame)) throw new Error('only audited shop frames 3 and 5 are supported');
+  if (![2, 3, 5].includes(frame)) throw new Error('only audited shop frames 2, 3 and 5 are supported');
   if (![1, 2, 3, 4].includes(caseId)) throw new Error('case_id must be 1, 2, 3, or 4');
 
   const result = (kind, sound, transition = 'none') => ({
@@ -35,15 +35,17 @@ export function applyShopTransaction(state, frame, caseId) {
 
   if (caseId === 4) {
     return result('shop_closed', 'music_07',
-      frame === 3 ? 'gotoAndPlay:end' : 'gotoAndStop:end');
+      frame === 5 ? 'gotoAndStop:end' : 'gotoAndPlay:end');
   }
 
-  if (frame === 3) {
-    if (current.money < 100) return result('insufficient_funds', 'music_09');
-    current.money -= 100;
-    if (caseId === 1) current.hp += 4000;
-    else if (caseId === 2) current.attack += 20;
-    else current.defense += 20;
+  if (frame === 2 || frame === 3) {
+    const price = frame === 2 ? 25 : 100;
+    if (current.money < price) return result('insufficient_funds', 'music_09');
+    current.money -= price;
+    const bonus = frame === 2 ? 4 : 20;
+    if (caseId === 1) current.hp += frame === 2 ? 800 : 4000;
+    else if (caseId === 2) current.attack += bonus;
+    else current.defense += bonus;
     validateState(current);
     return result('purchased', 'music_11');
   }
