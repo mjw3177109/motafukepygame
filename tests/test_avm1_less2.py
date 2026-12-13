@@ -110,6 +110,30 @@ class AVM1NotTests(unittest.TestCase):
         self.assertEqual(run(None), [True])
         self.assertEqual(run(AVM1_UNDEFINED), [True])
 
+    def test_not_treats_objects_as_truthy_without_python_equality(self):
+        class EqualityBomb:
+            def __eq__(self, other):
+                raise AssertionError("object equality must not run during ToBoolean")
+
+        self.assertEqual(
+            trace_actions([
+                {"offset": 0, "name": "Push", "opcode": 0x96,
+                 "push_values": [{"type": 7, "value": EqualityBomb()}]},
+                {"offset": 1, "name": "Not", "opcode": 0x12},
+            ])["stack"],
+            [False],
+        )
+        self.assertEqual(self._run_object({"x": 1}), [False])
+        self.assertEqual(self._run_object([0]), [False])
+
+    @staticmethod
+    def _run_object(value):
+        return trace_actions([
+            {"offset": 0, "name": "Push", "opcode": 0x96,
+             "push_values": [{"type": 7, "value": value}]},
+            {"offset": 1, "name": "Not", "opcode": 0x12},
+        ])["stack"]
+
     def test_not_stack_underflow_fails_closed(self):
         with self.assertRaisesRegex(AVM1StackError, "stack underflow"):
             trace_actions([{"offset": 9, "name": "Not", "opcode": 0x12}])

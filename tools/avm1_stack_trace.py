@@ -26,11 +26,19 @@ AVM1_UNDEFINED = _AVM1Undefined.VALUE
 
 
 def _truthy(value):
-    # AVM1 uses ActionScript/ECMAScript boolean coercion for primitive values.
-    if value is AVM1_UNDEFINED or value is None or value is False or value == 0 or value == "":
+    # Avoid Python equality on arbitrary objects: AVM1 object ToBoolean is
+    # truthy and must not invoke user-defined valueOf/equals-like behavior.
+    if value is AVM1_UNDEFINED or value is None:
         return False
-    if type(value) is float and isnan(value):
-        return False
+    if type(value) is bool:
+        return value
+    if type(value) is int:
+        return value != 0
+    if type(value) is float:
+        return not isnan(value) and value != 0
+    if type(value) is str:
+        return len(value) != 0
+    # Arrays and objects are truthy regardless of Python __eq__ overloads.
     return True
 
 
