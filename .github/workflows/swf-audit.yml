@@ -338,6 +338,8 @@ jobs:
             .swf_audit/mt06_candidate/visual_review.json
             .swf_audit/mt06_candidate/flash_baseline_audit.json
             .swf_audit/ffdec_*.log
+            # Preserve the second FFDec process logs too; required to diagnose nondeterministic decompilation.
+            .swf_audit_repeat/ffdec_*.log
             .swf_audit/ffdec_export.tar.gz
           retention-days: 14
           if-no-files-found: error
