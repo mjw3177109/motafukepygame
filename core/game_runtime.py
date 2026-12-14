@@ -31,7 +31,7 @@ def _load_trusted_monsters() -> dict:
     """Load the repository roster only when its SWF/ActionScript provenance matches."""
     path = Path(__file__).resolve().parents[1] / "data" / "original_combat_tables.json"
     raw = path.read_bytes()
-    git_blob_sha = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\\0" + raw).hexdigest()
+    git_blob_sha = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
     if git_blob_sha != "f9d717a0cb45da9215e0ba352c89a7528e6a2a26":
         raise RuntimeError("original combat table Git blob pin mismatch")
     payload = json.loads(raw.decode("utf-8"))
