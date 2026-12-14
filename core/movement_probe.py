@@ -79,7 +79,7 @@ def step_move_arrow(snapshot: dict, arrow_id: int) -> dict:
         return {"state": state, "event": "open_" + key + "_door"}
     if tile in MONEY_PICKUPS:
         amount = MONEY_PICKUPS[tile]
-        if type(state.get("money")) is not int or abs(state["money"]) > MAX_SAFE_INTEGER:
+        if type(state.get("money")) is not int or state["money"] < 0 or state["money"] > MAX_SAFE_INTEGER:
             raise ValueError("expected safe-integer money balance")
         if state["money"] > MAX_SAFE_INTEGER - amount:
             raise ValueError("money balance overflow")
