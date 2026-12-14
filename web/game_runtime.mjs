@@ -56,6 +56,22 @@ export class GameRuntime {
     return this.state;
   }
 
+  loadFloorForReplay(payload, floorId, row, col, heroStats) {
+    // reset() performs the existing source-pin and canonical hero-stat checks.
+    this.reset(payload, heroStats);
+    if (typeof floorId !== 'string' || !Object.hasOwn(payload.floors, floorId)) {
+      throw new Error('unknown original floor_id');
+    }
+    const grid = clone(payload.floors[floorId]);
+    if (!isDenseOriginalGrid(grid)) throw new Error('expected source-pinned 11x11 floor');
+    if (!Number.isInteger(row) || !Number.isInteger(col) ||
+        row < 0 || row > 10 || col < 0 || col > 10) {
+      throw new Error('replay position must be an in-bounds integer coordinate');
+    }
+    this.#state = {...this.#state, floor_id: floorId, grid, row, col};
+    return this.state;
+  }
+
   applyShop(frame, caseId, {money} = {}) {
     if (this.#state === null) throw new Error('reset must be called before applyShop');
     const balance = this.#state.money;
