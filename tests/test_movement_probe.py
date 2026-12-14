@@ -20,7 +20,7 @@ def make_state(case):
         grid[row][col]=case['origin_tile']
     keys={'yellow':0,'blue':0,'red':0}
     keys.update(case.get('keys',{}))
-    return {'grid':grid,'row':row,'col':col,'hp':1000,'attack':10,'defense':10,'keys':keys}
+    return {'grid':grid,'row':row,'col':col,'hp':1000,'attack':10,'defense':10,'money':0,'keys':keys}
 
 
 class MovementProbeTests(unittest.TestCase):
