@@ -41,6 +41,8 @@ class MovementProbeTests(unittest.TestCase):
                     self.assertEqual(out['keys'][key],state['keys'][key]+amount)
                 for stat,amount in case.get('stat_delta',{}).items():
                     self.assertEqual(out[stat],state[stat]+amount)
+                if 'money_delta' in case:
+                    self.assertEqual(out['money'],state['money']+case['money_delta'])
                 if case.get('cleared'):
                     dr,dc=DELTAS[case['arrow']]
                     self.assertEqual(out['grid'][state['row']+dr][state['col']+dc],0)
