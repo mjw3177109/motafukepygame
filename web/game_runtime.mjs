@@ -2,10 +2,7 @@
 import { stepMoveArrow, isDenseOriginalGrid } from './movement_probe.mjs';
 import { applyShopToRuntimeState } from './shop_runtime_adapter.mjs';
 import { resolveEncounter as resolveEncounterPipeline } from './encounter_pipeline_probe.mjs';
-import { readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
-import { dirname, resolve } from 'node:path';
+import combatTablePayload from '../data/original_combat_tables.json' with { type: 'json' };
 
 export const SOURCE_PINS = Object.freeze({
   swf_sha256: '04b317b7fd9d32c5b083c993e99a3eea527f392e5fc938d23928e953bb638db9',
@@ -13,11 +10,6 @@ export const SOURCE_PINS = Object.freeze({
   renderer_actionscript_sha256: '0de19a0338cd966446acb4fd2acb82f82cf77992c8839356e17afc8f3085d034',
 });
 const MAX_SAFE = Number.MAX_SAFE_INTEGER;
-const COMBAT_TABLE_SOURCE = Object.freeze({
-  swf_sha256: SOURCE_PINS.swf_sha256,
-  actionscript_sha256: SOURCE_PINS.actionscript_sha256,
-});
-
 function clone(value) { return structuredClone(value); }
 function canonical(value) {
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
@@ -27,18 +19,13 @@ function canonical(value) {
   return JSON.stringify(value);
 }
 function loadTrustedMonsters() {
-  const path = resolve(dirname(fileURLToPath(import.meta.url)), '../data/original_combat_tables.json');
-  const raw = readFileSync(path);
-  const blobSha = createHash('sha1').update('blob ' + raw.length + '\0').update(raw).digest('hex');
-  if (blobSha !== 'f9d717a0cb45da9215e0ba352c89a7528e6a2a26') {
-    throw new Error('original combat table Git blob pin mismatch');
+  const payload = combatTablePayload;
+  if (!payload?.source || payload.source.swf_sha256 !== SOURCE_PINS.swf_sha256 ||
+      payload.source.actionscript_sha256 !== SOURCE_PINS.actionscript_sha256 ||
+      !payload.monsters || typeof payload.monsters !== 'object' || Array.isArray(payload.monsters) ||
+      Object.keys(payload.monsters).length !== 33) {
+    throw new Error('imported original combat table source pin mismatch');
   }
-  const payload = JSON.parse(raw.toString('utf8'));
-  if (!payload.source || Object.entries(COMBAT_TABLE_SOURCE).some(([key, value]) => payload.source[key] !== value)) {
-    throw new Error('original combat table source pin mismatch');
-  }
-  if (!payload.monsters || typeof payload.monsters !== 'object' || Array.isArray(payload.monsters) ||
-      Object.keys(payload.monsters).length === 0) throw new Error('original combat table has no trusted monster roster');
   return payload.monsters;
 }
 
