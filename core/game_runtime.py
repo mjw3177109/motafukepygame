@@ -57,6 +57,28 @@ class GameRuntime:
         }
         return self.state
 
+    def load_floor_for_replay(self, original_floor_json: str, floor_id: str, row: int, col: int, hero_stats: dict) -> dict:
+        """Load a source-pinned non-start floor at an explicit replay position.
+
+        This is a deterministic audit/replay hook, not an inferred stair transition.
+        The normal reset path still validates source pins and original hero stats.
+        """
+        self.reset(original_floor_json, hero_stats)
+        from core.original_floor_json import load_original_floor_json
+        payload = load_original_floor_json(original_floor_json)
+        if type(floor_id) is not str or floor_id not in payload["floors"]:
+            raise ValueError("unknown original floor_id")
+        grid = deepcopy(payload["floors"][floor_id])
+        if (type(grid) is not list or len(grid) != 11 or any(
+                type(line) is not list or len(line) != 11 or any(
+                    type(tile) is not int or abs(tile) > (1 << 53) - 1
+                    for tile in line) for line in grid)):
+            raise ValueError("expected source-pinned 11x11 floor")
+        if type(row) is not int or type(col) is not int or not (0 <= row < 11 and 0 <= col < 11):
+            raise ValueError("replay position must be an in-bounds integer coordinate")
+        self._state.update({"floor_id": floor_id, "grid": grid, "row": row, "col": col})
+        return self.state
+
     def apply_shop(self, frame: int, case_id: int, *, money: int | None = None) -> dict:
         """Apply the audited shop slice using the source-initialized live balance.
 
