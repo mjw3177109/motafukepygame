@@ -6,12 +6,37 @@ UnsupportedTileError and no combat, stairs, modal input, animation, or ending is
 from __future__ import annotations
 
 from copy import deepcopy
+import json
 import math
+from pathlib import Path
 
 from core.initial_floor_loader import plan_committed_floor_00_spawn
 from core.movement_probe import step_move_arrow
 from core.shop_runtime_adapter import apply_shop_to_runtime_state
 from core.encounter_pipeline_probe import resolve_encounter as resolve_encounter_pipeline
+
+
+_COMBAT_TABLE_SOURCE = {
+    "swf_sha256": "04b317b7fd9d32c5b083c993e99a3eea527f392e5fc938d23928e953bb638db9",
+    "actionscript_sha256": "2372dc16f71b6ede1110b61101b47ff11dd529803fc4077accd075381bffe97c",
+}
+
+
+def _canonical_json(value: object) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _load_trusted_monsters() -> dict:
+    """Load the repository roster only when its SWF/ActionScript provenance matches."""
+    path = Path(__file__).resolve().parents[1] / "data" / "original_combat_tables.json"
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    source = payload.get("source", {})
+    if any(source.get(key) != value for key, value in _COMBAT_TABLE_SOURCE.items()):
+        raise RuntimeError("original combat table source pin mismatch")
+    monsters = payload.get("monsters")
+    if type(monsters) is not dict or not monsters:
+        raise RuntimeError("original combat table has no trusted monster roster")
+    return monsters
 
 
 class GameRuntime:
@@ -91,6 +116,9 @@ class GameRuntime:
             raise RuntimeError("reset must be called before resolve_encounter")
         if any(type(v) is not int for v in (life, line, mp)) or life < 0 or line < 0 or mp < 0:
             raise ValueError("life, line and mp must be explicit nonnegative integers")
+        trusted_monsters = _load_trusted_monsters()
+        if type(monsters) is not dict or _canonical_json(monsters) != _canonical_json(trusted_monsters):
+            raise ValueError("monsters must exactly match the source-pinned original combat roster")
         world = {**self._state, "life": life, "line": line, "mp": mp,
                  "display_kill": 0, "key_flag": 1}
         result = resolve_encounter_pipeline(world, arrow_id, monsters, critical_rolls)
