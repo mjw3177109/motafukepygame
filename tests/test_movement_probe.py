@@ -143,7 +143,7 @@ class MovementProbeTests(unittest.TestCase):
 
     def test_gold_block_requires_safe_money_and_rejects_overflow(self):
         case = {"arrow": 2, "tile": 39}
-        for invalid in (True, "0", 1.5, None, 2**53, -(2**53)):
+        for invalid in (True, "0", 1.5, None, -1, 2**53, -(2**53)):
             state = make_state(case)
             state["money"] = invalid
             before = deepcopy(state)
