@@ -59,5 +59,36 @@ process.stdout.write(JSON.stringify(result));
             game.resolve_encounter(2, TABLES["monsters"], [0], life=1, line=-1, mp=0)
 
 
+    def test_modified_monster_roster_is_rejected_without_mutating_python_state(self):
+        game = GameRuntime()
+        game.load_floor_for_replay(FLOORS, "22", 5, 5, STATS)
+        before = game.state
+        tampered = json.loads(json.dumps(TABLES["monsters"]))
+        tampered["0"][0] = 1
+        with self.assertRaisesRegex(ValueError, "source-pinned original combat roster"):
+            game.resolve_encounter(2, tampered, [0, 0, 0], life=1, line=1, mp=0)
+        self.assertEqual(game.state, before)
+
+    def test_modified_monster_roster_is_rejected_without_mutating_javascript_state(self):
+        script = """
+import {GameRuntime} from './web/game_runtime.mjs';
+let raw=''; for await (const chunk of process.stdin) raw+=chunk;
+const x=JSON.parse(raw), game=new GameRuntime();
+game.loadFloorForReplay(x.floors,'22',5,5,x.stats);
+const before=game.state, tampered=structuredClone(x.tables.monsters);
+tampered['0'][0]=1;
+let rejected=false;
+try { game.resolveEncounter(2,tampered,[0,0,0],{life:1,line:1,mp:0}); }
+catch (error) { rejected=error.message.includes('source-pinned original combat roster'); }
+process.stdout.write(JSON.stringify({rejected,unchanged:JSON.stringify(game.state)===JSON.stringify(before)}));
+"""
+        completed = subprocess.run(
+            ["node", "--input-type=module", "-e", script], cwd=ROOT,
+            input=json.dumps({"floors": json.loads(FLOORS), "tables": TABLES, "stats": STATS}),
+            text=True, capture_output=True, check=True, timeout=30,
+        )
+        self.assertEqual(json.loads(completed.stdout), {"rejected": True, "unchanged": True})
+
+
 if __name__ == "__main__":
     unittest.main()
