@@ -12,6 +12,8 @@ DELTAS = {1: (0, -1), 2: (0, 1), 3: (-1, 0), 4: (1, 0)}
 KEY_PICKUPS = {6: "yellow", 7: "blue", 8: "red"}
 KEY_DOORS = {2: "yellow", 3: "blue", 4: "red"}
 STAT_PICKUPS = {9: ("defense", 3), 10: ("attack", 3), 11: ("hp", 200), 12: ("hp", 500)}
+# Source-pinned from frame_4346/DoAction_2.as: Tile 39 is a gold block worth 300.
+MONEY_PICKUPS = {39: 300}
 
 # JSON/HTML5 Number.isSafeInteger domain; applies to every grid cell.
 MAX_SAFE_INTEGER = (1 << 53) - 1
@@ -75,6 +77,15 @@ def step_move_arrow(snapshot: dict, arrow_id: int) -> dict:
         state["keys"][key] -= 1
         grid[nr][nc] = 0
         return {"state": state, "event": "open_" + key + "_door"}
+    if tile in MONEY_PICKUPS:
+        amount = MONEY_PICKUPS[tile]
+        if type(state.get("money")) is not int or state["money"] < 0 or state["money"] > MAX_SAFE_INTEGER:
+            raise ValueError("expected safe-integer money balance")
+        if state["money"] > MAX_SAFE_INTEGER - amount:
+            raise ValueError("money balance overflow")
+        state["money"] += amount
+        grid[nr][nc] = 0
+        return {"state": state, "event": "pickup_money_" + str(amount)}
     if tile in STAT_PICKUPS:
         stat, amount = STAT_PICKUPS[tile]
         # Reject coerced/missing stats and precision loss before modifying a tile.

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "source": {
+    "swf_sha256": "04b317b7fd9d32c5b083c993e99a3eea527f392e5fc938d23928e953bb638db9",
+    "audit_run_id": 48704135321,
+    "artifact_id": 16481704037,
+    "artifact_zip_sha256": "0d70a862da17dddcac561ce2dcfb8360ba138bcf6634742519f46c2648dc5353",
+    "export_path": "export/scripts/frame_4346/DoAction_2.as",
+    "export_sha256": "0de19a0338cd966446acb4fd2acb82f82cf77992c8839356e17afc8f3085d034",
+    "line_start": 859,
+    "line_end": 870,
+    "status": "ffdec_source_excerpt_only_not_avm1_execution"
+  },
+  "tile_event": {
+    "tile_id": 39,
+    "kind": "gold_block",
+    "message": "得到 金块 金币数加 300 ！",
+    "remove_display_instance": true,
+    "grid_after": 0,
+    "money_delta": 300,
+    "updates": "_root.mt_Mylife.My_money"
+  },
+  "boundaries": [
+    "Source excerpt establishes Tile 39 interaction effect only.",
+    "It does not establish input/modal timing or full Flash visual/audio parity.",
+    "This fixture is not AVM1 execution."
+  ]
+}

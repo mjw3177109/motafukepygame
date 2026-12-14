@@ -91,6 +91,17 @@ class GameRuntimeAdapterTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             fresh.step(2)
 
+    def test_gold_block_adds_300_and_clears_tile_without_moving_hero(self):
+        self.game.reset(floor_payload(39), {"hp": 1000, "attack": 10, "defense": 10})
+        result = self.game.step(2)
+        self.assertEqual(result["event"], "pickup_money_300")
+        self.assertEqual(result["state"]["money"], 300)
+        self.assertEqual((result["state"]["row"], result["state"]["col"]), (9, 5))
+        self.assertEqual(result["changed_cells"], [
+            {"row": 9, "col": 6, "before": 39, "after": 0}
+        ])
+        self.assertEqual(self.game.state["money"], 300)
+
     def test_shop_uses_source_initialized_money_and_rejects_caller_seed(self):
         result = self.game.apply_shop(3, 1)
         self.assertEqual(result["state"]["money"], 0)

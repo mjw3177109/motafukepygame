@@ -3,6 +3,8 @@ export const DELTAS = Object.freeze({1: [0,-1], 2: [0,1], 3: [-1,0], 4: [1,0]});
 const keyPickups = {6:'yellow',7:'blue',8:'red'};
 const keyDoors = {2:'yellow',3:'blue',4:'red'};
 const statPickups = {9:['defense',3],10:['attack',3],11:['hp',200],12:['hp',500]};
+// Source-pinned from frame_4346/DoAction_2.as: Tile 39 adds 300 Now_money.
+const moneyPickups = {39:300};
 
 // Dense, own-indexed grid is required: Array#some/every skip holes.
 export function isDenseOriginalGrid(grid) {
@@ -59,6 +61,14 @@ export function stepMoveArrow(snapshot, arrowId) {
     if (state.keys[key] <= 0) return {state,event:'locked_'+key+'_door'};
     state.keys[key]--; grid[nr][nc]=0;
     return {state,event:'open_'+key+'_door'};
+  }
+  if (Object.hasOwn(moneyPickups,tile)) {
+    const amount=moneyPickups[tile];
+    if (!Object.hasOwn(state,'money') || !Number.isSafeInteger(state.money) || state.money < 0)
+      throw new Error('expected safe-integer money balance');
+    if (state.money > Number.MAX_SAFE_INTEGER-amount) throw new Error('money balance overflow');
+    state.money+=amount; grid[nr][nc]=0;
+    return {state,event:'pickup_money_'+amount};
   }
   if (Object.hasOwn(statPickups,tile)) {
     const [stat,amount]=statPickups[tile];

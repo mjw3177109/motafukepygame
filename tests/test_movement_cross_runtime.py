@@ -53,6 +53,7 @@ def make_state(case):
         "hp": 1000,
         "attack": 10,
         "defense": 10,
+        "money": 0,
         "keys": keys,
     }
 

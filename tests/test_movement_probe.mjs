@@ -10,7 +10,7 @@ function makeState(c) {
   const nr=row+dr,nc=col+dc;
   if (nr>=0 && nr<11 && nc>=0 && nc<11) grid[nr][nc]=c.tile;
   if (Object.hasOwn(c,'origin_tile')) grid[row][col]=c.origin_tile;
-  return {grid,row,col,hp:1000,attack:10,defense:10,keys:{yellow:0,blue:0,red:0,...c.keys}};
+  return {grid,row,col,hp:1000,attack:10,defense:10,money:0,keys:{yellow:0,blue:0,red:0,...c.keys}};
 }
 for (const c of cases) test(c.name,()=>{
   const state=makeState(c), original=JSON.stringify(state);
@@ -23,6 +23,7 @@ for (const c of cases) test(c.name,()=>{
   assert.deepEqual([out.row,out.col],c.position);
   for (const [key,amount] of Object.entries(c.key_delta??{})) assert.equal(out.keys[key],state.keys[key]+amount);
   for (const [stat,amount] of Object.entries(c.stat_delta??{})) assert.equal(out[stat],state[stat]+amount);
+  if (Object.hasOwn(c,'money_delta')) assert.equal(out.money,state.money+c.money_delta);
   if (c.cleared) {
     const [dr,dc]=DELTAS[c.arrow];
     assert.equal(out.grid[state.row+dr][state.col+dc],0);
@@ -113,4 +114,17 @@ test('stat pickups respect JavaScript safe integer boundary',()=>{
     assert.equal(result.state[stat],Number.MAX_SAFE_INTEGER);
     assert.equal(result.state.grid[5][6],0);
   }
+});
+
+test('gold block rejects unsafe balance and overflow without mutation',()=>{
+  for (const invalid of [true,'0',1.5,null,-1,Number.MAX_SAFE_INTEGER+1,-Number.MAX_SAFE_INTEGER-1]) {
+    const state=makeState({arrow:2,tile:39});state.money=invalid;
+    const before=structuredClone(state);
+    assert.throws(()=>stepMoveArrow(state,2),/money balance/);
+    assert.deepEqual(state,before);
+  }
+  const state=makeState({arrow:2,tile:39});state.money=Number.MAX_SAFE_INTEGER;
+  const before=structuredClone(state);
+  assert.throws(()=>stepMoveArrow(state,2),/money balance overflow/);
+  assert.deepEqual(state,before);
 });

@@ -20,7 +20,7 @@ def make_state(case):
         grid[row][col]=case['origin_tile']
     keys={'yellow':0,'blue':0,'red':0}
     keys.update(case.get('keys',{}))
-    return {'grid':grid,'row':row,'col':col,'hp':1000,'attack':10,'defense':10,'keys':keys}
+    return {'grid':grid,'row':row,'col':col,'hp':1000,'attack':10,'defense':10,'money':0,'keys':keys}
 
 
 class MovementProbeTests(unittest.TestCase):
@@ -41,6 +41,8 @@ class MovementProbeTests(unittest.TestCase):
                     self.assertEqual(out['keys'][key],state['keys'][key]+amount)
                 for stat,amount in case.get('stat_delta',{}).items():
                     self.assertEqual(out[stat],state[stat]+amount)
+                if 'money_delta' in case:
+                    self.assertEqual(out['money'],state['money']+case['money_delta'])
                 if case.get('cleared'):
                     dr,dc=DELTAS[case['arrow']]
                     self.assertEqual(out['grid'][state['row']+dr][state['col']+dc],0)
@@ -138,6 +140,22 @@ class MovementProbeTests(unittest.TestCase):
                 result = step_move_arrow(state, 2)
                 self.assertEqual(result["state"][stat], max_safe)
                 self.assertEqual(result["state"]["grid"][5][6], 0)
+
+    def test_gold_block_requires_safe_money_and_rejects_overflow(self):
+        case = {"arrow": 2, "tile": 39}
+        for invalid in (True, "0", 1.5, None, -1, 2**53, -(2**53)):
+            state = make_state(case)
+            state["money"] = invalid
+            before = deepcopy(state)
+            with self.subTest(invalid=repr(invalid)), self.assertRaisesRegex(ValueError, "money balance"):
+                step_move_arrow(state, 2)
+            self.assertEqual(state, before)
+        state = make_state(case)
+        state["money"] = (1 << 53) - 1
+        before = deepcopy(state)
+        with self.assertRaisesRegex(ValueError, "money balance overflow"):
+            step_move_arrow(state, 2)
+        self.assertEqual(state, before)
 
     def test_reject_bad_direction(self):
         with self.assertRaisesRegex(ValueError,'arrow_id'):

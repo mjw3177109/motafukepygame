@@ -380,5 +380,17 @@
       5
     ],
     "target_after": 97
+  },
+  {
+    "name": "gold_block",
+    "arrow": 2,
+    "tile": 39,
+    "event": "pickup_money_300",
+    "position": [
+      5,
+      5
+    ],
+    "money_delta": 300,
+    "cleared": true
   }
 ]
