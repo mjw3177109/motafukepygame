@@ -29,7 +29,7 @@ function canonical(value) {
 function loadTrustedMonsters() {
   const path = resolve(dirname(fileURLToPath(import.meta.url)), '../data/original_combat_tables.json');
   const raw = readFileSync(path);
-  const blobSha = createHash('sha1').update('blob ' + raw.length + '\\0').update(raw).digest('hex');
+  const blobSha = createHash('sha1').update('blob ' + raw.length + '\0').update(raw).digest('hex');
   if (blobSha !== 'f9d717a0cb45da9215e0ba352c89a7528e6a2a26') {
     throw new Error('original combat table Git blob pin mismatch');
   }
