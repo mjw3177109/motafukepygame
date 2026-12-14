@@ -3,6 +3,7 @@ import { stepMoveArrow, isDenseOriginalGrid } from './movement_probe.mjs';
 import { applyShopToRuntimeState } from './shop_runtime_adapter.mjs';
 import { resolveEncounter as resolveEncounterPipeline } from './encounter_pipeline_probe.mjs';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
@@ -27,7 +28,12 @@ function canonical(value) {
 }
 function loadTrustedMonsters() {
   const path = resolve(dirname(fileURLToPath(import.meta.url)), '../data/original_combat_tables.json');
-  const payload = JSON.parse(readFileSync(path, 'utf8'));
+  const raw = readFileSync(path);
+  const blobSha = createHash('sha1').update('blob ' + raw.length + '\\0').update(raw).digest('hex');
+  if (blobSha !== 'f9d717a0cb45da9215e0ba352c89a7528e6a2a26') {
+    throw new Error('original combat table Git blob pin mismatch');
+  }
+  const payload = JSON.parse(raw.toString('utf8'));
   if (!payload.source || Object.entries(COMBAT_TABLE_SOURCE).some(([key, value]) => payload.source[key] !== value)) {
     throw new Error('original combat table source pin mismatch');
   }
