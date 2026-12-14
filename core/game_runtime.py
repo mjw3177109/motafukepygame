@@ -6,11 +6,42 @@ UnsupportedTileError and no combat, stairs, modal input, animation, or ending is
 from __future__ import annotations
 
 from copy import deepcopy
+import hashlib
+import json
 import math
+from pathlib import Path
 
 from core.initial_floor_loader import plan_committed_floor_00_spawn
 from core.movement_probe import step_move_arrow
 from core.shop_runtime_adapter import apply_shop_to_runtime_state
+from core.encounter_pipeline_probe import resolve_encounter as resolve_encounter_pipeline
+
+
+_COMBAT_TABLE_SOURCE = {
+    "swf_sha256": "04b317b7fd9d32c5b083c993e99a3eea527f392e5fc938d23928e953bb638db9",
+    "actionscript_sha256": "2372dc16f71b6ede1110b61101b47ff11dd529803fc4077accd075381bffe97c",
+}
+
+
+def _canonical_json(value: object) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _load_trusted_monsters() -> dict:
+    """Load the repository roster only when its SWF/ActionScript provenance matches."""
+    path = Path(__file__).resolve().parents[1] / "data" / "original_combat_tables.json"
+    raw = path.read_bytes()
+    git_blob_sha = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+    if git_blob_sha != "f9d717a0cb45da9215e0ba352c89a7528e6a2a26":
+        raise RuntimeError("original combat table Git blob pin mismatch")
+    payload = json.loads(raw.decode("utf-8"))
+    source = payload.get("source", {})
+    if any(source.get(key) != value for key, value in _COMBAT_TABLE_SOURCE.items()):
+        raise RuntimeError("original combat table source pin mismatch")
+    monsters = payload.get("monsters")
+    if type(monsters) is not dict or not monsters:
+        raise RuntimeError("original combat table has no trusted monster roster")
+    return monsters
 
 
 class GameRuntime:
@@ -78,6 +109,26 @@ class GameRuntime:
             raise ValueError("replay position must be an in-bounds integer coordinate")
         self._state.update({"floor_id": floor_id, "grid": grid, "row": row, "col": col})
         return self.state
+
+    def resolve_encounter(self, arrow_id: int, monsters: dict, critical_rolls: list, *, life: int, line: int, mp: int) -> dict:
+        """Run the audited deterministic encounter pipeline against this runtime state.
+
+        life/line/mp are explicit original-game context inputs: this adapter does
+        not infer their progression. critical_rolls are supplied Flash random(200)
+        observations. This remains a deterministic harness, not a frame-clock UI.
+        """
+        if self._state is None:
+            raise RuntimeError("reset must be called before resolve_encounter")
+        if any(type(v) is not int for v in (life, line, mp)) or life < 0 or line < 0 or mp < 0:
+            raise ValueError("life, line and mp must be explicit nonnegative integers")
+        trusted_monsters = _load_trusted_monsters()
+        if type(monsters) is not dict or _canonical_json(monsters) != _canonical_json(trusted_monsters):
+            raise ValueError("monsters must exactly match the source-pinned original combat roster")
+        world = {**self._state, "life": life, "line": line, "mp": mp,
+                 "display_kill": 0, "key_flag": 1}
+        result = resolve_encounter_pipeline(world, arrow_id, monsters, critical_rolls)
+        self._state = result["state"]
+        return result
 
     def apply_shop(self, frame: int, case_id: int, *, money: int | None = None) -> dict:
         """Apply the audited shop slice using the source-initialized live balance.
