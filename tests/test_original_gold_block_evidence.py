@@ -14,7 +14,7 @@ class OriginalGoldBlockEvidenceTests(unittest.TestCase):
         self.assertEqual(source["audit_run_id"], 48704135321)
         self.assertEqual(source["artifact_id"], 16481704037)
         self.assertEqual(source["export_sha256"], "0de19a0338cd966446acb4fd2acb82f82cf77992c8839356e17afc8f3085d034")
-        self.assertEqual((source["line_start"], source["line_end"]), (860, 870))
+        self.assertEqual((source["line_start"], source["line_end"]), (859, 870))
         self.assertEqual(data["tile_event"]["tile_id"], 39)
         self.assertEqual(data["tile_event"]["money_delta"], 300)
         self.assertEqual(data["tile_event"]["grid_after"], 0)
