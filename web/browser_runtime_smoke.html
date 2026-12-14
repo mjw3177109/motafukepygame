@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Mota 1.12 browser runtime smoke</title></head>
+<body>
+  <output id="result" data-status="pending">pending</output>
+  <script type="module">
+    import { GameRuntime } from './game_runtime.mjs';
+    import floors from '../data/original_floors.json' with { type: 'json' };
+    import combat from '../data/original_combat_tables.json' with { type: 'json' };
+
+    const runtime = new GameRuntime();
+    const state = runtime.reset(floors, { hp: 1000, attack: 10, defense: 10 });
+    const result = {
+      floor_id: state.floor_id,
+      hp: state.hp,
+      attack: state.attack,
+      defense: state.defense,
+      monster_count: Object.keys(combat.monsters).length,
+      swf_sha256: combat.source.swf_sha256
+    };
+    const output = document.querySelector('#result');
+    output.textContent = JSON.stringify(result);
+    output.dataset.status = 'ready';
+  </script>
+</body>
+</html>
