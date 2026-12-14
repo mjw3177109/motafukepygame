@@ -8,15 +8,30 @@
     import floors from '../data/original_floors.json' with { type: 'json' };
     import combat from '../data/original_combat_tables.json' with { type: 'json' };
 
+    const stats = { hp: 1000, attack: 10, defense: 10 };
     const runtime = new GameRuntime();
-    const state = runtime.reset(floors, { hp: 1000, attack: 10, defense: 10 });
+    const state = runtime.reset(floors, stats);
+    const replay = new GameRuntime();
+    replay.loadFloorForReplay(floors, '22', 5, 5, stats);
+    const trace = [3, 1, 2, 4].map(arrow => {
+      const step = replay.step(arrow);
+      return {
+        arrow,
+        event: step.event,
+        money: step.state.money,
+        row: step.state.row,
+        col: step.state.col,
+        changed_cells: step.changed_cells
+      };
+    });
     const result = {
       floor_id: state.floor_id,
       hp: state.hp,
       attack: state.attack,
       defense: state.defense,
       monster_count: Object.keys(combat.monsters).length,
-      swf_sha256: combat.source.swf_sha256
+      swf_sha256: combat.source.swf_sha256,
+      floor22_trace: trace
     };
     const output = document.querySelector('#result');
     output.textContent = JSON.stringify(result);
