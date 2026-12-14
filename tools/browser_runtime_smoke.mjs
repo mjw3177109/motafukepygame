@@ -28,8 +28,19 @@ try {
   if (result.monster_count !== 33) throw new Error('browser did not load all 33 original monster records');
   if (result.swf_sha256 !== '04b317b7fd9d32c5b083c993e99a3eea527f392e5fc938d23928e953bb638db9')
     throw new Error('browser combat resource SWF pin mismatch');
+  const expectedMoney = [300, 600, 900, 1200];
+  const expectedArrows = [3, 1, 2, 4];
+  if (!Array.isArray(result.floor22_trace) || result.floor22_trace.length !== 4)
+    throw new Error('browser did not execute the four-step original Floor 22 trace');
+  result.floor22_trace.forEach((step, index) => {
+    if (step.arrow !== expectedArrows[index] || step.event !== 'pickup_money_300' ||
+        step.money !== expectedMoney[index] || step.row !== 5 || step.col !== 5 ||
+        !Array.isArray(step.changed_cells) || step.changed_cells.length !== 1 ||
+        step.changed_cells[0].before !== 39 || step.changed_cells[0].after !== 0)
+      throw new Error('Floor 22 browser step mismatch at index ' + index + ': ' + JSON.stringify(step));
+  });
   if (errors.length) throw new Error('browser console/page errors: ' + errors.join(' | '));
-  console.log('CHROMIUM_BROWSER_RUNTIME_SMOKE_OK');
+  console.log('CHROMIUM_BROWSER_RUNTIME_FLOOR22_STEP_TRACE_OK');
   console.log(JSON.stringify(result));
 } finally {
   if (browser) await browser.close();
