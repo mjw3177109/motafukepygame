@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   unit:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -31,6 +31,12 @@ jobs:
           for test_file in "${tests[@]}"; do
             node --test "$test_file" || exit 1
           done
+      - name: Install Chromium browser test runtime
+        run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - name: Load the real runtime and source JSON modules in Chromium
+        run: node tools/browser_runtime_smoke.mjs
       - run: python tools/swf_probe.py game.swf --output /tmp/swf_original.json
       - name: Build source-addressable SWF action inventory (structural only)
         run: python tools/build_original_action_inventory.py game.swf --output /tmp/original_action_inventory.json
