@@ -64,7 +64,7 @@ export function stepMoveArrow(snapshot, arrowId) {
   }
   if (Object.hasOwn(moneyPickups,tile)) {
     const amount=moneyPickups[tile];
-    if (!Object.hasOwn(state,'money') || !Number.isSafeInteger(state.money))
+    if (!Object.hasOwn(state,'money') || !Number.isSafeInteger(state.money) || state.money < 0)
       throw new Error('expected safe-integer money balance');
     if (state.money > Number.MAX_SAFE_INTEGER-amount) throw new Error('money balance overflow');
     state.money+=amount; grid[nr][nc]=0;
