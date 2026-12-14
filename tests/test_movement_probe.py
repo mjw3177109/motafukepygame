@@ -139,6 +139,22 @@ class MovementProbeTests(unittest.TestCase):
                 self.assertEqual(result["state"][stat], max_safe)
                 self.assertEqual(result["state"]["grid"][5][6], 0)
 
+    def test_gold_block_requires_safe_money_and_rejects_overflow(self):
+        case = {"arrow": 2, "tile": 39}
+        for invalid in (True, "0", 1.5, None, 2**53, -(2**53)):
+            state = make_state(case)
+            state["money"] = invalid
+            before = deepcopy(state)
+            with self.subTest(invalid=repr(invalid)), self.assertRaisesRegex(ValueError, "money balance"):
+                step_move_arrow(state, 2)
+            self.assertEqual(state, before)
+        state = make_state(case)
+        state["money"] = (1 << 53) - 1
+        before = deepcopy(state)
+        with self.assertRaisesRegex(ValueError, "money balance overflow"):
+            step_move_arrow(state, 2)
+        self.assertEqual(state, before)
+
     def test_reject_bad_direction(self):
         with self.assertRaisesRegex(ValueError,'arrow_id'):
             step_move_arrow(make_state(CASES[0]),5)
