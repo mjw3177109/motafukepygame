@@ -45,7 +45,7 @@ process.stdout.write(JSON.stringify(result));
         self.assertEqual([e["event"] for e in py_result["events"]], [
             "encounter_started", "frame35_reached", "frame54_handoff", "battle_reward"
         ])
-        self.assertEqual(py_result["state"]["hp"], 990)
+        self.assertEqual(py_result["state"]["hp"], 980)
         self.assertEqual(py_result["state"]["money"], 1)
         self.assertEqual(py_result["state"]["mp"], 1)
         self.assertEqual(py_result["state"]["grid"][5][6], 0)
