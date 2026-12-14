@@ -117,7 +117,7 @@ test('stat pickups respect JavaScript safe integer boundary',()=>{
 });
 
 test('gold block rejects unsafe balance and overflow without mutation',()=>{
-  for (const invalid of [true,'0',1.5,null,Number.MAX_SAFE_INTEGER+1,-Number.MAX_SAFE_INTEGER-1]) {
+  for (const invalid of [true,'0',1.5,null,-1,Number.MAX_SAFE_INTEGER+1,-Number.MAX_SAFE_INTEGER-1]) {
     const state=makeState({arrow:2,tile:39});state.money=invalid;
     const before=structuredClone(state);
     assert.throws(()=>stepMoveArrow(state,2),/money balance/);
