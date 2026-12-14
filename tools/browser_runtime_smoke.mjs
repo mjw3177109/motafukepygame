@@ -30,12 +30,15 @@ try {
     throw new Error('browser combat resource SWF pin mismatch');
   const expectedMoney = [300, 600, 900, 1200];
   const expectedArrows = [3, 1, 2, 4];
+  const expectedCells = [[4, 5], [5, 4], [5, 6], [6, 5]];
   if (!Array.isArray(result.floor22_trace) || result.floor22_trace.length !== 4)
     throw new Error('browser did not execute the four-step original Floor 22 trace');
   result.floor22_trace.forEach((step, index) => {
     if (step.arrow !== expectedArrows[index] || step.event !== 'pickup_money_300' ||
         step.money !== expectedMoney[index] || step.row !== 5 || step.col !== 5 ||
         !Array.isArray(step.changed_cells) || step.changed_cells.length !== 1 ||
+        step.changed_cells[0].row !== expectedCells[index][0] ||
+        step.changed_cells[0].col !== expectedCells[index][1] ||
         step.changed_cells[0].before !== 39 || step.changed_cells[0].after !== 0)
       throw new Error('Floor 22 browser step mismatch at index ' + index + ': ' + JSON.stringify(step));
   });
