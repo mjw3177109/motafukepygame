@@ -1,6 +1,7 @@
 /** Stateful JavaScript adapter for the same source-pinned Floor 00 movement subset. */
 import { stepMoveArrow, isDenseOriginalGrid } from './movement_probe.mjs';
 import { applyShopToRuntimeState } from './shop_runtime_adapter.mjs';
+import { resolveEncounter as resolveEncounterPipeline } from './encounter_pipeline_probe.mjs';
 
 export const SOURCE_PINS = Object.freeze({
   swf_sha256: '04b317b7fd9d32c5b083c993e99a3eea527f392e5fc938d23928e953bb638db9',
@@ -70,6 +71,17 @@ export class GameRuntime {
     }
     this.#state = {...this.#state, floor_id: floorId, grid, row, col};
     return this.state;
+  }
+
+  resolveEncounter(arrowId, monsters, criticalRolls, {life, line, mp} = {}) {
+    if (this.#state === null) throw new Error('reset must be called before resolveEncounter');
+    if (![life, line, mp].every(Number.isSafeInteger) || life < 0 || line < 0 || mp < 0) {
+      throw new TypeError('life, line and mp must be explicit nonnegative safe integers');
+    }
+    const world = {...this.#state, life, line, mp, display_kill: 0, key_flag: 1};
+    const result = resolveEncounterPipeline(world, arrowId, monsters, criticalRolls);
+    this.#state = result.state;
+    return result;
   }
 
   applyShop(frame, caseId, {money} = {}) {
