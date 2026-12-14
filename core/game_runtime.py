@@ -11,6 +11,7 @@ import math
 from core.initial_floor_loader import plan_committed_floor_00_spawn
 from core.movement_probe import step_move_arrow
 from core.shop_runtime_adapter import apply_shop_to_runtime_state
+from core.encounter_pipeline_probe import resolve_encounter as resolve_encounter_pipeline
 
 
 class GameRuntime:
@@ -78,6 +79,23 @@ class GameRuntime:
             raise ValueError("replay position must be an in-bounds integer coordinate")
         self._state.update({"floor_id": floor_id, "grid": grid, "row": row, "col": col})
         return self.state
+
+    def resolve_encounter(self, arrow_id: int, monsters: dict, critical_rolls: list, *, life: int, line: int, mp: int) -> dict:
+        """Run the audited deterministic encounter pipeline against this runtime state.
+
+        life/line/mp are explicit original-game context inputs: this adapter does
+        not infer their progression. critical_rolls are supplied Flash random(200)
+        observations. This remains a deterministic harness, not a frame-clock UI.
+        """
+        if self._state is None:
+            raise RuntimeError("reset must be called before resolve_encounter")
+        if any(type(v) is not int for v in (life, line, mp)) or life < 0 or line < 0 or mp < 0:
+            raise ValueError("life, line and mp must be explicit nonnegative integers")
+        world = {**self._state, "life": life, "line": line, "mp": mp,
+                 "display_kill": 0, "key_flag": 1}
+        result = resolve_encounter_pipeline(world, arrow_id, monsters, critical_rolls)
+        self._state = result["state"]
+        return result
 
     def apply_shop(self, frame: int, case_id: int, *, money: int | None = None) -> dict:
         """Apply the audited shop slice using the source-initialized live balance.
