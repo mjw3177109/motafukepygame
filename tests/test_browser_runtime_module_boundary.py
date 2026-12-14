@@ -11,8 +11,8 @@ RUNTIME = ROOT / "web" / "game_runtime.mjs"
 class BrowserRuntimeBoundaryTests(unittest.TestCase):
     def test_runtime_has_no_node_builtin_imports(self):
         source = RUNTIME.read_text(encoding="utf-8")
-        self.assertNotRegex(source, r"""from\\s+['"]node:""")
-        self.assertNotRegex(source, r"""import\\(['"]node:""")
+        self.assertNotRegex(source, r"from\s+['\"]node:")
+        self.assertNotRegex(source, r"import\(['\"]node:")
 
     def test_combat_roster_is_loaded_as_browser_native_json_module(self):
         source = RUNTIME.read_text(encoding="utf-8")
