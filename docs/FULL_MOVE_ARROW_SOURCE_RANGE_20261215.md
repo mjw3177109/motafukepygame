@@ -53,3 +53,29 @@ Before enabling monster tiles in normal `GameRuntime.step()`:
 - keep unknown branches fail-closed until source-derived behavior and a Flash reference are available.
 
 No runtime behavior is changed by this evidence-only PR.
+
+## Caller and completion-path follow-up from the same artifact
+
+The same artifact was searched across all exported ActionScript files (both repeat and first export trees).
+
+### Keyboard callers
+
+- `DefineButton2_856/BUTTONCONDACTION on(keyPress Up).as`, 40 lines, SHA256 `9c583c7f5a72caf1a2be23a4c3a41bc095c4e51905c1873ff529f0676ed23dd5`.
+- `DefineButton2_856/BUTTONCONDACTION on(keyPress Down).as`, 40 lines, SHA256 `806d8eb01893d30709533d291254619ba66d272bca55ee2777c1db3bfbe4a3fb`.
+- Both begin normal movement with the compound gate: `Now_key_flag == 1 && Display_list == 0 && Display_jump == 0 && Display_text == 0`, then call `Move_arrow(3)` for Up or `Move_arrow(4)` for Down.
+- If normal movement is unavailable, the same handlers route input to buy-list navigation (`Display_buy == 1`) or jump-list navigation (`Display_jump == 1`). Thus these controls are modal dispatchers, not just direction mappings. The left/right handlers still need equivalent independent extraction before claiming all four directions covered.
+
+### Sprite 855 completion dispatcher
+
+- `DefineSprite_855/frame_1/DoAction.as`, 506 lines, SHA256 `3c6de7a67bd0e02e57438ec13cbcd081f1a5487a981e1bb960f2e0872bdddb38`.
+- At lines 29–36, when `Display_kill == 2`, it deletes `mt_kills`, `mt_kills_left`, and `mt_kills_right`, sets `Display_kill = 0`, then calls `Move_arrow(100)`.
+- This confirms the actual hand-off from a completed battle display state to the function's post-battle reward/map-cleanup branch.
+- The same sprite dispatcher restores `Now_key_flag = 1` after `Open_room == 2` door animation cleanup (lines 22–28); that is a separate path and must not be reused as the battle completion mechanism.
+
+### Remaining battle-lifecycle gap
+
+A repository-wide scan of both exported trees found the shown `Display_kill = 1` write in `Move_arrow`, the `Display_kill == 2` consumer in Sprite 855, and the `Move_arrow(100)` call at Sprite 855 line 35. It did not find a literal `Display_kill = 2` assignment in the extracted `.as` files. Therefore the precise battle MovieClip/frame transition that raises the state from 1 to 2 is still unresolved; likely frame/tag behavior must be inspected at the SWF timeline level rather than guessed from this script subset.
+
+### Updated implementation boundary
+
+We now have source evidence for the input gate on Up/Down and the post-battle cleanup dispatcher, but not all four keyboard callers, the producer of `Display_kill == 2`, or the full battle animation/frame sequence. Normal Tile 58 movement remains fail-closed until those are recovered and replayed against Flash.
