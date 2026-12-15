@@ -79,3 +79,21 @@ A repository-wide scan of both exported trees found the shown `Display_kill = 1`
 ### Updated implementation boundary
 
 We now have source evidence for the input gate on Up/Down and the post-battle cleanup dispatcher, but not all four keyboard callers, the producer of `Display_kill == 2`, or the full battle animation/frame sequence. Normal Tile 58 movement remains fail-closed until those are recovered and replayed against Flash.
+
+
+## Artifact completeness correction (verified 2026-12-15)
+
+A direct download of artifact 16831387128 was inspected as a ZIP, rather than relying only on its manifest or the FFDec text files already discussed.
+
+The repeat manifest reports `exported_file_count: 911` and `parity_verified: false`. The ZIP itself contains only a subset of the manifest's listed files. For Sprite 855 specifically, the manifest lists frame 1–6 ActionScript exports, but the ZIP contains only frame 1, frame 4, and frame 5 scripts in each of the two export trees. The listed frame 2, frame 3, and frame 6 script files are absent from the ZIP. The ZIP also does not contain all 911 manifest-listed export files.
+
+Consequences:
+
+- The byte-identical `DoAction_2.as` and Sprite 855 frame-1 script are valid evidence for those specific files.
+- The prior phrase “repository-wide scan of both exported trees” is too broad for this artifact. It must be read as a scan of the scripts actually present in the ZIP, not a complete scan of all 911 manifest entries.
+- Absence of a literal `Display_kill = 2` assignment in this partial ZIP is not proof that no exported ActionScript or timeline action sets it.
+- No claim is made that Sprite 855's full timeline is represented by the downloaded artifact.
+
+## Corrected next evidence gate
+
+Before concluding where `Display_kill` changes from 1 to 2, produce a complete, parity-verified FFDec export artifact whose ZIP file set matches its manifest, including Sprite 855 frames 2, 3, and 6. Then inspect the complete DefineSprite timeline tags and frame actions, not only the ActionScript subset. Keep the state transition unresolved and normal monster movement fail-closed until that evidence exists.
