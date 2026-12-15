@@ -80,7 +80,7 @@ class GameRuntime:
         self._state.update({"floor_id": floor_id, "grid": grid, "row": row, "col": col})
         return self.state
 
-    def resolve_encounter(self, arrow_id: int, monsters: dict, critical_rolls: list, *, life: int, line: int, mp: int) -> dict:
+    def resolve_encounter(self, arrow_id: int, monsters: dict, critical_rolls: list, *, life: int, line: int, mp: int, display_kill: int, key_flag: int) -> dict:
         """Run the audited deterministic encounter pipeline against this runtime state.
 
         life/line/mp are explicit original-game context inputs: this adapter does
@@ -89,10 +89,12 @@ class GameRuntime:
         """
         if self._state is None:
             raise RuntimeError("reset must be called before resolve_encounter")
-        if any(type(v) is not int for v in (life, line, mp)) or life < 0 or line < 0 or mp < 0:
-            raise ValueError("life, line and mp must be explicit nonnegative integers")
+        if any(type(v) is not int for v in (life, line, mp, display_kill, key_flag)) or life < 0 or line < 0 or mp < 0:
+            raise ValueError("life, line, mp and encounter flags must be explicit integers; life/line/mp must be nonnegative")
+        if display_kill != 0:
+            raise ValueError("encounter pipeline requires an explicitly idle display_kill=0 state")
         world = {**self._state, "life": life, "line": line, "mp": mp,
-                 "display_kill": 0, "key_flag": 1}
+                 "display_kill": display_kill, "key_flag": key_flag}
         result = resolve_encounter_pipeline(world, arrow_id, monsters, critical_rolls)
         self._state = result["state"]
         return result
