@@ -5,7 +5,7 @@ import re
 import unittest
 
 FIXTURE = Path(__file__).parent / "fixtures" / "move_arrow_monster_branch.as"
-EXPECTED_SHA256 = "67289cad93d3adc81d7548979f6bebb41eb8b6f795d3399cfcd2c25a7c8075a0"
+EXPECTED_SHA256 = "371071681bc4931a4684333f4274025d1301195b7692969532afae02f377499c"
 
 
 class OriginalMoveArrowMonsterBranchTests(unittest.TestCase):
@@ -30,7 +30,7 @@ class OriginalMoveArrowMonsterBranchTests(unittest.TestCase):
         self.assertIn("_root.boss_kills = 1;", self.source[early:gate])
 
     def test_success_only_sets_input_and_battle_locks_and_captures_target(self):
-        success = self.source.index("else\n      {\n         temp_names = \"mt_\" add eval(temp_lines)[temp_x][temp_y];")
+        success = self.source.index("else\n      {\n         _root.Now_boss_id = tmp_boss;")
         self.assertIn("_root.Now_key_flag = 0;", self.source[success:])
         self.assertIn("_root.Display_kill = 1;", self.source[success:])
         self.assertIn("_root.Now_boss_x = temp_x;", self.source[success:])
