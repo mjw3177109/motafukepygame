@@ -73,12 +73,13 @@ export class GameRuntime {
     return this.state;
   }
 
-  resolveEncounter(arrowId, monsters, criticalRolls, {life, line, mp} = {}) {
+  resolveEncounter(arrowId, monsters, criticalRolls, {life, line, mp, display_kill, key_flag} = {}) {
     if (this.#state === null) throw new Error('reset must be called before resolveEncounter');
-    if (![life, line, mp].every(Number.isSafeInteger) || life < 0 || line < 0 || mp < 0) {
-      throw new TypeError('life, line and mp must be explicit nonnegative safe integers');
+    if (![life, line, mp, display_kill, key_flag].every(Number.isSafeInteger) || life < 0 || line < 0 || mp < 0) {
+      throw new TypeError('life, line, mp and encounter flags must be explicit safe integers; life/line/mp must be nonnegative');
     }
-    const world = {...this.#state, life, line, mp, display_kill: 0, key_flag: 1};
+    if (display_kill !== 0) throw new TypeError('encounter pipeline requires an explicitly idle display_kill=0 state');
+    const world = {...this.#state, life, line, mp, display_kill, key_flag};
     const result = resolveEncounterPipeline(world, arrowId, monsters, criticalRolls);
     this.#state = result.state;
     return result;
