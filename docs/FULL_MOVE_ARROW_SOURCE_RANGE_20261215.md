@@ -80,12 +80,11 @@ A repository-wide scan of both exported trees found the shown `Display_kill = 1`
 
 We now have source evidence for the input gate on Up/Down and the post-battle cleanup dispatcher, but not all four keyboard callers, the producer of `Display_kill == 2`, or the full battle animation/frame sequence. Normal Tile 58 movement remains fail-closed until those are recovered and replayed against Flash.
 
-
 ## Artifact completeness correction (verified 2026-12-15)
 
 A direct download of artifact 16831387128 was inspected as a ZIP, rather than relying only on its manifest or the FFDec text files already discussed.
 
-The repeat manifest reports `exported_file_count: 911` and `parity_verified: false`. The ZIP itself contains only a subset of the manifest's listed files. For Sprite 855 specifically, the manifest lists frame 1–6 ActionScript exports, but the ZIP contains only frame 1, frame 4, and frame 5 scripts in each of the two export trees. The listed frame 2, frame 3, and frame 6 script files are absent from the ZIP. The ZIP also does not contain all 911 manifest-listed export files.
+The repeat manifest reports `exported_file_count: 911` and `parity_verified: false`. The ZIP has 76 total archive entries; only 14 entries are under the repeat export root, while the manifest lists 911 export paths. A direct set comparison finds 897 manifest-listed export paths absent from that repeat export tree. For Sprite 855 specifically, the manifest lists frame 1–6 ActionScript exports, but the ZIP contains only frame 1, frame 4, and frame 5 scripts in each of the two export trees. The listed frame 2, frame 3, and frame 6 script files are absent from the ZIP. The downloaded ZIP SHA256 matches the artifact digest recorded above.
 
 Consequences:
 
