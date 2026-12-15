@@ -96,3 +96,52 @@ Consequences:
 ## Corrected next evidence gate
 
 Before concluding where `Display_kill` changes from 1 to 2, produce a complete, parity-verified FFDec export artifact whose ZIP file set matches its manifest, including Sprite 855 frames 2, 3, and 6. Then inspect the complete DefineSprite timeline tags and frame actions, not only the ActionScript subset. Keep the state transition unresolved and normal monster movement fail-closed until that evidence exists.
+
+
+## Corrected archive inspection and resolved Display_kill producer (2026-12-15)
+
+The earlier “897 files missing” conclusion was incorrect. The Actions artifact is a ZIP containing a nested lossless FFDec archive at `.swf_audit/ffdec_export.tar.gz`. Comparing the outer ZIP's selected convenience files directly with the 911-entry FFDec manifest compared the wrong archive layer.
+
+A fresh download of artifact 16831387128 was inspected at both levels:
+
+- Outer Actions ZIP: 76 entries.
+- Nested `.swf_audit/ffdec_export.tar.gz`: 3,148,233 bytes.
+- Nested tar members: 911 regular files.
+- `.swf_audit/export_archive_report.json`: `file_count: 911`, `archive_verified_against_manifest: true`.
+- Nested archive SHA256: `178fe4d4f969897f94e8e25d39530032431185d662d79817ec2c729225a2358b`, matching the archive report.
+- The nested tar contains Sprite 855 ActionScript for frames 1–6, including frames 2, 3, and 6.
+
+Therefore, retract the previous claim that 897 manifest paths were missing from the FFDec evidence archive. The outer ZIP's selected-file layout is not the complete export; the nested tar is the complete export and is the correct object to compare against the manifest.
+
+### Exact producer of Display_kill = 2
+
+A search across all 911 ActionScript members in the nested tar found the previously missing producer:
+
+- File: `export/scripts/DefineSprite_453_mt_other_04/frame_54/DoAction.as`
+- Manifest size: 60 bytes.
+- Manifest SHA256: `112c9ad7454ad425124e1ccb6481ed71ddba58ad36ebc5dba6639a07f367893c`.
+- Exact source:
+
+```actionscript
+stop();
+_root.Display_kill = 2;
+_root.Now_hp = right_hp;
+```
+
+This resolves the literal ActionScript producer that was previously reported as unknown. The proven hand-off is now:
+
+1. `Move_arrow(direction)` passes the encounter gate and sets `Display_kill = 1`.
+2. The battle MovieClip `DefineSprite_453_mt_other_04` reaches frame 54.
+3. Frame 54 stops its timeline, sets `Display_kill = 2`, and writes `Now_hp = right_hp`.
+4. Sprite 855 frame 1 observes `Display_kill == 2`, removes the three battle display objects, resets `Display_kill = 0`, and calls `Move_arrow(100)`.
+5. `Move_arrow(100)` applies the source-defined reward and map cleanup branch.
+
+This is source-level event-chain evidence, not yet a claim of frame-time parity or a verified Python/HTML5 implementation. The precise path by which the battle MovieClip reaches frame 54 (including earlier frames, conditional jumps, and loss/death alternatives) still requires timeline/control-flow analysis.
+
+### Evidence boundary
+
+- Full ActionScript archive completeness: verified against the manifest by the nested archive report.
+- `Display_kill = 2` producer: located and source-hashed.
+- Exact frame-54 three-statement action: verified.
+- Battle frame timing, alternate terminal paths, and live Flash parity: not yet verified.
+- No runtime behavior changed by this evidence-only update.
