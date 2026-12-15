@@ -1,0 +1,32 @@
+name: Original battle source fixture pins
+
+on:
+  pull_request:
+    paths:
+      - "game.swf"
+      - "tests/fixtures/original_mt_other_04_frame*.as"
+      - "tests/test_battle_source_fixture_pins.py"
+      - ".github/workflows/battle-source-fixture-pins.yml"
+  push:
+    branches:
+      - "main"
+      - "evidence/mota112-battle-frame-source-pins-20261215"
+    paths:
+      - "game.swf"
+      - "tests/fixtures/original_mt_other_04_frame*.as"
+      - "tests/test_battle_source_fixture_pins.py"
+      - ".github/workflows/battle-source-fixture-pins.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  source-pins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Verify original SWF and exact FFDec frame fixture bytes
+        run: python -m unittest discover -s tests -p 'test_battle_source_fixture_pins.py' -v
