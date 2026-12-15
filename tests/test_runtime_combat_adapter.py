@@ -25,14 +25,14 @@ class RuntimeCombatAdapterTests(unittest.TestCase):
         game = GameRuntime()
         game.load_floor_for_replay(json.dumps(payload), "22", 5, 5, STATS)
         py_result = game.resolve_encounter(
-            2, TABLES["monsters"], [0, 0, 0], life=1, line=1, mp=0
+            2, TABLES["monsters"], [0, 0, 0], life=1, line=1, mp=0, display_kill=0, key_flag=1
         )
         script = """
 import {GameRuntime} from './web/game_runtime.mjs';
 let raw=''; for await (const chunk of process.stdin) raw+=chunk;
 const x=JSON.parse(raw), game=new GameRuntime();
 game.loadFloorForReplay(x.floors,'22',5,5,x.stats);
-const result=game.resolveEncounter(2,x.tables.monsters,[0,0,0],{life:1,line:1,mp:0});
+const result=game.resolveEncounter(2,x.tables.monsters,[0,0,0],{life:1,line:1,mp:0,display_kill:0,key_flag:1});
 process.stdout.write(JSON.stringify(result));
 """
         completed = subprocess.run(
@@ -52,11 +52,19 @@ process.stdout.write(JSON.stringify(result));
         self.assertEqual(py_result["state"]["display_kill"], 0)
         self.assertEqual(py_result["battle"]["left_hp"], 0)
 
-    def test_runtime_requires_explicit_combat_context(self):
+    def test_runtime_requires_explicit_combat_context_and_flags(self):
         game = GameRuntime()
         game.load_floor_for_replay(FLOORS, "22", 5, 5, STATS)
+        before = game.state
+        with self.assertRaises(TypeError):
+            game.resolve_encounter(2, TABLES["monsters"], [0], life=1, line=1, mp=0)
+        self.assertEqual(game.state, before)
         with self.assertRaises(ValueError):
-            game.resolve_encounter(2, TABLES["monsters"], [0], life=1, line=-1, mp=0)
+            game.resolve_encounter(2, TABLES["monsters"], [0], life=1, line=-1, mp=0, display_kill=0, key_flag=1)
+        self.assertEqual(game.state, before)
+        with self.assertRaises(ValueError):
+            game.resolve_encounter(2, TABLES["monsters"], [0], life=1, line=1, mp=0, display_kill=1, key_flag=1)
+        self.assertEqual(game.state, before)
 
 
 if __name__ == "__main__":
