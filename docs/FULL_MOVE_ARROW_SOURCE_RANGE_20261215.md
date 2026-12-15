@@ -72,31 +72,17 @@ The same artifact was searched across all exported ActionScript files (both repe
 - This confirms the actual hand-off from a completed battle display state to the function's post-battle reward/map-cleanup branch.
 - The same sprite dispatcher restores `Now_key_flag = 1` after `Open_room == 2` door animation cleanup (lines 22–28); that is a separate path and must not be reused as the battle completion mechanism.
 
-### Remaining battle-lifecycle gap
+### Remaining battle-lifecycle gap — superseded by the 2026-12-15 full-archive recheck
 
-A repository-wide scan of both exported trees found the shown `Display_kill = 1` write in `Move_arrow`, the `Display_kill == 2` consumer in Sprite 855, and the `Move_arrow(100)` call at Sprite 855 line 35. It did not find a literal `Display_kill = 2` assignment in the extracted `.as` files. Therefore the precise battle MovieClip/frame transition that raises the state from 1 to 2 is still unresolved; likely frame/tag behavior must be inspected at the SWF timeline level rather than guessed from this script subset.
+The interim scan described above did not include the complete nested FFDec archive, so its negative finding was not conclusive. The corrected inspection below supersedes the statement that the `Display_kill = 2` producer was unresolved: the producer is present in `DefineSprite_453_mt_other_04/frame_54/DoAction.as` and is source-hashed below.
 
 ### Updated implementation boundary
 
-We now have source evidence for the input gate on Up/Down and the post-battle cleanup dispatcher, but not all four keyboard callers, the producer of `Display_kill == 2`, or the full battle animation/frame sequence. Normal Tile 58 movement remains fail-closed until those are recovered and replayed against Flash.
+Up/Down caller gates and the Sprite 855 cleanup dispatcher are source-backed. The `Display_kill = 2` producer is now located, but left/right caller extraction, battle timeline progression before frame 54, alternate loss/death paths, timing parity, and Flash-reference replay remain open. Normal Tile 58 movement remains fail-closed.
 
-## Artifact completeness correction (verified 2026-12-15)
+## Artifact completeness correction — superseded interim note
 
-A direct download of artifact 16831387128 was inspected as a ZIP, rather than relying only on its manifest or the FFDec text files already discussed.
-
-The repeat manifest reports `exported_file_count: 911` and `parity_verified: false`. The ZIP has 76 total archive entries; only 14 entries are under the repeat export root, while the manifest lists 911 export paths. A direct set comparison finds 897 manifest-listed export paths absent from that repeat export tree. For Sprite 855 specifically, the manifest lists frame 1–6 ActionScript exports, but the ZIP contains only frame 1, frame 4, and frame 5 scripts in each of the two export trees. The listed frame 2, frame 3, and frame 6 script files are absent from the ZIP. The downloaded ZIP SHA256 matches the artifact digest recorded above.
-
-Consequences:
-
-- The byte-identical `DoAction_2.as` and Sprite 855 frame-1 script are valid evidence for those specific files.
-- The prior phrase “repository-wide scan of both exported trees” is too broad for this artifact. It must be read as a scan of the scripts actually present in the ZIP, not a complete scan of all 911 manifest entries.
-- Absence of a literal `Display_kill = 2` assignment in this partial ZIP is not proof that no exported ActionScript or timeline action sets it.
-- No claim is made that Sprite 855's full timeline is represented by the downloaded artifact.
-
-## Corrected next evidence gate
-
-Before concluding where `Display_kill` changes from 1 to 2, produce a complete, parity-verified FFDec export artifact whose ZIP file set matches its manifest, including Sprite 855 frames 2, 3, and 6. Then inspect the complete DefineSprite timeline tags and frame actions, not only the ActionScript subset. Keep the state transition unresolved and normal monster movement fail-closed until that evidence exists.
-
+The interim note that compared 76 outer ZIP entries directly with the 911-entry export manifest was based on the wrong archive layer. It is retained in Git history, not as a current finding. The authoritative nested-archive inspection and its manifest verification are recorded immediately below.
 
 ## Corrected archive inspection and resolved Display_kill producer (2026-12-15)
 
