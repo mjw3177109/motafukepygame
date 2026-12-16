@@ -29,9 +29,8 @@ class Floor22GoldTraceTests(unittest.TestCase):
     def test_stair_and_spawn_markers_remain_unimplemented_and_fail_closed(self):
         for tile in (97,98,99):
             with self.subTest(tile=tile):
-                payload=deepcopy(load_payload())
-                payload["floors"]["22"][5][6]=tile
-                game=FloorReplay(payload,"22",5,5)
+                game=FloorReplay(load_payload(),"22",5,5)
+                game.grid[5][6]=tile
                 before=[line[:] for line in game.grid]
                 with self.assertRaisesRegex(ValueError,"unsupported tile"):
                     game.step(2)
