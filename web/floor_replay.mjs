@@ -18,14 +18,14 @@ export function validatePayload(payload) {
     if(grid.some(line=>line.some(tile=>!Number.isSafeInteger(tile))) )
       throw new Error("floor "+id+" contains a non-integer tile");
   }
+  const source=payload.source;
+  if(!source || Object.entries(SOURCE).some(([k,v])=>source[k]!==v))
+    throw new Error("original SWF/ActionScript provenance mismatch");
   return payload;
 }
 export class FloorReplay {
   constructor(payload,floorId,row,col) {
     validatePayload(payload);
-    const s=payload.source;
-    if(!s || Object.entries(SOURCE).some(([k,v])=>s[k]!==v))
-      throw new Error("original SWF/ActionScript provenance mismatch");
     if(typeof floorId!=="string" || !Object.hasOwn(payload.floors,floorId)) throw new Error("unknown original floor");
     const grid=structuredClone(payload.floors[floorId]);
     if(!Number.isInteger(row)||!Number.isInteger(col)||row<0||row>10||col<0||col>10) throw new Error("invalid replay coordinate");

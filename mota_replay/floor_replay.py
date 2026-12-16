@@ -24,6 +24,10 @@ def validate_payload(data):
             raise ValueError(f"floor {floor_id} must be an 11x11 grid")
         if any(type(tile) is not int for line in grid for tile in line):
             raise ValueError(f"floor {floor_id} contains a non-integer tile")
+    src = data.get("source", {})
+    expected = {"swf_sha256":SWF,"actionscript_sha256":ACTIONSCRIPT,"renderer_actionscript_sha256":RENDERER}
+    if not isinstance(src, dict) or any(src.get(k) != v for k,v in expected.items()):
+        raise ValueError("original SWF/ActionScript provenance mismatch")
     return data
 
 def load_payload(path=None):

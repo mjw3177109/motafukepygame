@@ -23,6 +23,12 @@ class Floor22GoldTraceTests(unittest.TestCase):
         self.assertEqual(game.grid,before)
         self.assertEqual(game.money,0)
 
+    def test_direct_constructor_rejects_tampered_source_provenance(self):
+        payload=deepcopy(load_payload())
+        payload["source"]["swf_sha256"]="0"*64
+        with self.assertRaisesRegex(ValueError,"provenance mismatch"):
+            FloorReplay(payload,"22",5,5)
+
     def test_entire_27_floor_payload_is_validated_before_replay(self):
         payload=deepcopy(load_payload())
         payload["floors"]["00"][0].pop()
