@@ -35,4 +35,4 @@ for(const tile of [-1, 2 ** 53, -(2 ** 53)]) {
   unsafe.floors["00"][0][0]=tile;
   assert.throws(()=>new FloorReplay(unsafe,"22",5,5),/invalid tile integer/);
 }
-console.log("27-floor structure + provenance validation: PASS; Tile 39 trace: 4/4; Tile 58/97/98/99 fail-closed; unsafe integers rejected");
+console.log("27-floor structure + content SHA-256 + provenance validation: PASS; Tile 39 trace: 4/4; Tile 58/97/98/99 fail-closed; unsafe integers rejected");
