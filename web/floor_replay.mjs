@@ -7,7 +7,7 @@ export const SOURCE = Object.freeze({
 const DELTAS = {1:[0,-1],2:[0,1],3:[-1,0],4:[1,0]};
 const EXPECTED_FLOORS = Array.from({length:27},(_,n)=>String(n).padStart(2,"0"));
 
-const EXPECTED_FLOORS_SHA256 = "65e96e33517863dcef7d210b24a3216c6c0981738fa7623d4a37e65d76e1d29d";
+const EXPECTED_FLOORS_SHA256 = "338106b71f6b10859195dcc5847672f33aa386b9aee33fe5b493fccdc6e670bc";
 function sha256Ascii(message) {
   const prime = n => { for (let d=2; d*d<=n; d++) if (n%d===0) return false; return n>1; };
   const K=[]; for(let n=2,c=0;c<64;n++) if(prime(n)) K[c++]=Math.floor((Math.cbrt(n)%1)*0x100000000)>>>0;
@@ -27,8 +27,8 @@ function sha256Ascii(message) {
   return H.map(v=>v.toString(16).padStart(8,"0")).join("");
 }
 function canonicalFloorsSha256(floors) {
-  const ordered=Object.fromEntries(Object.keys(floors).sort().map(key=>[key,floors[key]]));
-  return sha256Ascii(JSON.stringify(ordered));
+  const canonical="{" + Object.keys(floors).sort().map(key=>JSON.stringify(key)+":"+JSON.stringify(floors[key])).join(",") + "}";
+  return sha256Ascii(canonical);
 }
 export function validatePayload(payload) {
   if(payload?.schema_version!==1 || !payload.floors || typeof payload.floors!=="object" || Array.isArray(payload.floors))
