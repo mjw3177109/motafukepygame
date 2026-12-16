@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {FloorReplay} from "../web/floor_replay.mjs";
+const payload=JSON.parse(await readFile(new URL("../data/original_floors.json",import.meta.url),"utf8"));
+const game=new FloorReplay(payload,"22",5,5);
+const trace=[3,1,2,4].map(id=>game.step(id));
+assert.deepEqual(trace.map(x=>x.event),Array(4).fill("pickup_money_300"));
+assert.deepEqual(trace.map(x=>x.money),[300,600,900,1200]);
+assert.deepEqual(trace.map(x=>[x.row,x.col]),Array(4).fill([5,5]));
+assert.deepEqual([[4,5],[5,4],[5,6],[6,5]].map(([r,c])=>game.grid[r][c]),[0,0,0,0]);
+const guarded=new FloorReplay(payload,"22",5,5);
+const before=structuredClone(guarded.grid);
+assert.throws(()=>guarded.step(2),/unsupported tile 58/);
+assert.deepEqual(guarded.grid,before);
+console.log("Floor 22 original Tile 39 trace: 4/4; unsupported Tile 58 fail-closed: PASS");
