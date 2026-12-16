@@ -27,9 +27,9 @@ assert.throws(()=>new FloorReplay(tampered,"22",5,5),/provenance mismatch/);
 const malformed=structuredClone(payload);
 malformed.floors["00"][0].pop();
 assert.throws(()=>new FloorReplay(malformed,"22",5,5),/11x11 grid/);
-for(const tile of [2 ** 53, -(2 ** 53)]) {
+for(const tile of [-1, 2 ** 53, -(2 ** 53)]) {
   const unsafe=structuredClone(payload);
   unsafe.floors["00"][0][0]=tile;
-  assert.throws(()=>new FloorReplay(unsafe,"22",5,5),/non-integer tile/);
+  assert.throws(()=>new FloorReplay(unsafe,"22",5,5),/invalid tile integer/);
 }
 console.log("27-floor structure + provenance validation: PASS; Tile 39 trace: 4/4; Tile 58/97/98/99 fail-closed; unsafe integers rejected");
