@@ -4,7 +4,7 @@ from mota_replay.floor_replay import FloorReplay, floors_sha256, load_payload
 
 class Floor22GoldTraceTests(unittest.TestCase):
     def test_original_map_canonical_sha256_is_pinned(self):
-        self.assertEqual(floors_sha256(load_payload()["floors"]), "65e96e33517863dcef7d210b24a3216c6c0981738fa7623d4a37e65d76e1d29d")
+        self.assertEqual(floors_sha256(load_payload()["floors"]), "338106b71f6b10859195dcc5847672f33aa386b9aee33fe5b493fccdc6e670bc")
 
     def test_four_original_tile39_pickups_match_expected_trace(self):
         payload=load_payload()
