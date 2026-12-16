@@ -8,7 +8,7 @@ assert.deepEqual(trace.map(x=>x.event),Array(4).fill("pickup_money_300"));
 assert.deepEqual(trace.map(x=>x.money),[300,600,900,1200]);
 assert.deepEqual(trace.map(x=>[x.row,x.col]),Array(4).fill([5,5]));
 assert.deepEqual([[4,5],[5,4],[5,6],[6,5]].map(([r,c])=>game.grid[r][c]),[0,0,0,0]);
-const guarded=new FloorReplay(payload,"22",5,5);
+const guarded=new FloorReplay(payload,"22",5,1);
 const before=structuredClone(guarded.grid);
 assert.throws(()=>guarded.step(2),/unsupported tile 58/);
 assert.deepEqual(guarded.grid,before);
