@@ -39,7 +39,7 @@ export class FloorReplay {
     if(tile===39) {
       if(this.money>Number.MAX_SAFE_INTEGER-300) throw new Error("money overflow");
       this.money+=300; this.grid[nr][nc]=0; event="pickup_money_300";
-    } else if([0,97,98,99].includes(tile)) {
+    } else if(tile===0) {
       if([0,99].includes(this.grid[this.row][this.col])) this.grid[this.row][this.col]=0;
       this.row=nr; this.col=nc; event="move";
     } else if(tile===1) event="wall";

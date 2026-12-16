@@ -62,7 +62,7 @@ class FloorReplay:
         if tile == 39:
             if self.money > (1<<53)-1-300: raise ValueError("money overflow")
             self.money += 300; self.grid[nr][nc] = 0; event = "pickup_money_300"
-        elif tile in (0,97,98,99):
+        elif tile == 0:
             if self.grid[self.row][self.col] in (0,99): self.grid[self.row][self.col] = 0
             self.row,self.col = nr,nc; event = "move"
         elif tile == 1:
