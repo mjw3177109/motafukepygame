@@ -24,6 +24,9 @@ for(const tile of [97,98,99]) {
 const tampered=structuredClone(payload);
 tampered.source.swf_sha256="0".repeat(64);
 assert.throws(()=>new FloorReplay(tampered,"22",5,5),/provenance mismatch/);
+const alteredMap=structuredClone(payload);
+alteredMap.floors["00"][0][0] += 1;
+assert.throws(()=>new FloorReplay(alteredMap,"22",5,5),/floor content digest mismatch/);
 const malformed=structuredClone(payload);
 malformed.floors["00"][0].pop();
 assert.throws(()=>new FloorReplay(malformed,"22",5,5),/11x11 grid/);
