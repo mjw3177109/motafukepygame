@@ -42,8 +42,9 @@ export function validatePayload(payload) {
     if(grid.some(line=>line.some(tile=>(!Number.isSafeInteger(tile) || tile < 0))) )
       throw new Error("floor "+id+" contains an invalid tile integer");
   }
-  if(canonicalFloorsSha256(payload.floors)!==EXPECTED_FLOORS_SHA256)
-    throw new Error("original floor content digest mismatch");
+  const actualFloorsSha256 = canonicalFloorsSha256(payload.floors);
+  if(actualFloorsSha256!==EXPECTED_FLOORS_SHA256)
+    throw new Error("original floor content digest mismatch: expected "+EXPECTED_FLOORS_SHA256+" got "+actualFloorsSha256);
   const source=payload.source;
   if(!source || Object.entries(SOURCE).some(([k,v])=>source[k]!==v))
     throw new Error("original SWF/ActionScript provenance mismatch");
