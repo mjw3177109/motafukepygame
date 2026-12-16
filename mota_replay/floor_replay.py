@@ -9,6 +9,7 @@ ACTIONSCRIPT = "2372dc16f71b6ede1110b61101b47ff11dd529803fc4077accd075381bffe97c
 RENDERER = "0de19a0338cd966446acb4fd2acb82f82cf77992c8839356e17afc8f3085d034"
 DELTAS = {1:(0,-1), 2:(0,1), 3:(-1,0), 4:(1,0)}
 EXPECTED_FLOORS = {f"{n:02d}" for n in range(27)}
+MAX_SAFE_TILE_INTEGER = (1 << 53) - 1
 
 def validate_payload(data):
     """Validate the complete extracted map set, not only the selected floor."""
@@ -22,8 +23,8 @@ def validate_payload(data):
             raise ValueError(f"floor {floor_id} must contain 11 rows")
         if any(not isinstance(line, list) or len(line) != 11 for line in grid):
             raise ValueError(f"floor {floor_id} must be an 11x11 grid")
-        if any(type(tile) is not int for line in grid for tile in line):
-            raise ValueError(f"floor {floor_id} contains a non-integer tile")
+        if any(type(tile) is not int or abs(tile) > MAX_SAFE_TILE_INTEGER for line in grid for tile in line):
+            raise ValueError(f"floor {floor_id} contains a non-safe-integer tile")
     src = data.get("source", {})
     expected = {"swf_sha256":SWF,"actionscript_sha256":ACTIONSCRIPT,"renderer_actionscript_sha256":RENDERER}
     if not isinstance(src, dict) or any(src.get(k) != v for k,v in expected.items()):
