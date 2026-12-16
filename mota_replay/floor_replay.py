@@ -2,6 +2,7 @@
 from __future__ import annotations
 from copy import deepcopy
 import json
+import hashlib
 from pathlib import Path
 
 SWF = "04b317b7fd9d32c5b083c993e99a3eea527f392e5fc938d23928e953bb638db9"
@@ -10,6 +11,11 @@ RENDERER = "0de19a0338cd966446acb4fd2acb82f82cf77992c8839356e17afc8f3085d034"
 DELTAS = {1:(0,-1), 2:(0,1), 3:(-1,0), 4:(1,0)}
 EXPECTED_FLOORS = {f"{n:02d}" for n in range(27)}
 MAX_SAFE_TILE_INTEGER = (1 << 53) - 1
+EXPECTED_FLOORS_SHA256 = "8cf360db950b1d98cb1e0c7de046d7e9ec0c311cb5f0fe393197db5ecb822c99"
+
+def floors_sha256(floors):
+    canonical = json.dumps(floors, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
 
 def validate_payload(data):
     """Validate the complete extracted map set, not only the selected floor."""
@@ -25,6 +31,8 @@ def validate_payload(data):
             raise ValueError(f"floor {floor_id} must be an 11x11 grid")
         if any(type(tile) is not int or tile < 0 or tile > MAX_SAFE_TILE_INTEGER for line in grid for tile in line):
             raise ValueError(f"floor {floor_id} contains an invalid tile integer")
+    if floors_sha256(floors) != EXPECTED_FLOORS_SHA256:
+        raise ValueError("original floor content digest mismatch")
     src = data.get("source", {})
     expected = {"swf_sha256":SWF,"actionscript_sha256":ACTIONSCRIPT,"renderer_actionscript_sha256":RENDERER}
     if not isinstance(src, dict) or any(src.get(k) != v for k,v in expected.items()):
