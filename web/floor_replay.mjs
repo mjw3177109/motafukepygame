@@ -7,14 +7,14 @@ export const SOURCE = Object.freeze({
 const DELTAS = {1:[0,-1],2:[0,1],3:[-1,0],4:[1,0]};
 const EXPECTED_FLOORS = Array.from({length:27},(_,n)=>String(n).padStart(2,"0"));
 
-const EXPECTED_FLOORS_SHA256 = "8cf360db950b1d98cb1e0c7de046d7e9ec0c311cb5f0fe393197db5ecb822c99";
+const EXPECTED_FLOORS_SHA256 = "65e96e33517863dcef7d210b24a3216c6c0981738fa7623d4a37e65d76e1d29d";
 function sha256Ascii(message) {
   const prime = n => { for (let d=2; d*d<=n; d++) if (n%d===0) return false; return n>1; };
-  const K=[]; for(let n=2,c=0;c<64;n++) if(prime(n)) K[c++]=Math.floor((Math.sqrt(n)%1)*0x100000000)>>>0;
+  const K=[]; for(let n=2,c=0;c<64;n++) if(prime(n)) K[c++]=Math.floor((Math.cbrt(n)%1)*0x100000000)>>>0;
   let H=[]; for(let n=2,c=0;c<8;n++) if(prime(n)) H[c++]=Math.floor((Math.sqrt(n)%1)*0x100000000)>>>0;
   const bytes=Array.from(message,ch=>{const n=ch.charCodeAt(0);if(n>127)throw new Error("canonical floor JSON must be ASCII");return n;});
   const bitLength=bytes.length*8; bytes.push(0x80); while(bytes.length%64!==56)bytes.push(0);
-  for(let i=7;i>=0;i--)bytes.push(i<4?(bitLength>>>((3-i)*8))&255:0);
+  for(let i=7;i>=0;i--)bytes.push(i<4?(bitLength>>>(i*8))&255:0);
   const rotr=(x,n)=>(x>>>n)|(x<<(32-n));
   for(let off=0;off<bytes.length;off+=64){
     const w=Array(64);
