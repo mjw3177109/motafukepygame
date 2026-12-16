@@ -16,10 +16,10 @@ class Floor22GoldTraceTests(unittest.TestCase):
 
     def test_unsupported_tile_fails_without_mutating_grid(self):
         payload=load_payload()
-        game=FloorReplay(payload,"22",5,5)
+        game=FloorReplay(payload,"22",5,1)
         before=[line[:] for line in game.grid]
         with self.assertRaisesRegex(ValueError,"unsupported tile"):
-            game.step(2)  # Tile 58 at [5][6] in original Floor 22
+            game.step(2)  # Tile 58 at [5][2] in original Floor 22
         self.assertEqual(game.grid,before)
         self.assertEqual(game.money,0)
 
