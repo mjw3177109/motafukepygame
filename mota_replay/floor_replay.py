@@ -11,7 +11,7 @@ RENDERER = "0de19a0338cd966446acb4fd2acb82f82cf77992c8839356e17afc8f3085d034"
 DELTAS = {1:(0,-1), 2:(0,1), 3:(-1,0), 4:(1,0)}
 EXPECTED_FLOORS = {f"{n:02d}" for n in range(27)}
 MAX_SAFE_TILE_INTEGER = (1 << 53) - 1
-EXPECTED_FLOORS_SHA256 = "65e96e33517863dcef7d210b24a3216c6c0981738fa7623d4a37e65d76e1d29d"
+EXPECTED_FLOORS_SHA256 = "338106b71f6b10859195dcc5847672f33aa386b9aee33fe5b493fccdc6e670bc"
 
 def floors_sha256(floors):
     canonical = json.dumps(floors, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
