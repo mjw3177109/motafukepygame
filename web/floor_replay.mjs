@@ -6,6 +6,30 @@ export const SOURCE = Object.freeze({
 });
 const DELTAS = {1:[0,-1],2:[0,1],3:[-1,0],4:[1,0]};
 const EXPECTED_FLOORS = Array.from({length:27},(_,n)=>String(n).padStart(2,"0"));
+
+const EXPECTED_FLOORS_SHA256 = "8cf360db950b1d98cb1e0c7de046d7e9ec0c311cb5f0fe393197db5ecb822c99";
+function sha256Ascii(message) {
+  const prime = n => { for (let d=2; d*d<=n; d++) if (n%d===0) return false; return n>1; };
+  const K=[]; for(let n=2,c=0;c<64;n++) if(prime(n)) K[c++]=Math.floor((Math.sqrt(n)%1)*0x100000000)>>>0;
+  let H=[]; for(let n=2,c=0;c<8;n++) if(prime(n)) H[c++]=Math.floor((Math.sqrt(n)%1)*0x100000000)>>>0;
+  const bytes=Array.from(message,ch=>{const n=ch.charCodeAt(0);if(n>127)throw new Error("canonical floor JSON must be ASCII");return n;});
+  const bitLength=bytes.length*8; bytes.push(0x80); while(bytes.length%64!==56)bytes.push(0);
+  for(let i=7;i>=0;i--)bytes.push(i<4?(bitLength>>>((3-i)*8))&255:0);
+  const rotr=(x,n)=>(x>>>n)|(x<<(32-n));
+  for(let off=0;off<bytes.length;off+=64){
+    const w=Array(64);
+    for(let i=0;i<16;i++)w[i]=((bytes[off+4*i]<<24)|(bytes[off+4*i+1]<<16)|(bytes[off+4*i+2]<<8)|bytes[off+4*i+3])>>>0;
+    for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rotr(x,7)^rotr(x,18)^(x>>>3))+w[i-7]+(rotr(y,17)^rotr(y,19)^(y>>>10)))>>>0;}
+    let [a,b,c,d,e,f,g,h]=H;
+    for(let i=0;i<64;i++){const t1=(h+(rotr(e,6)^rotr(e,11)^rotr(e,25))+((e&f)^(~e&g))+K[i]+w[i])>>>0;const t2=((rotr(a,2)^rotr(a,13)^rotr(a,22))+((a&b)^(a&c)^(b&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;}
+    H=H.map((v,i)=>(v+[a,b,c,d,e,f,g,h][i])>>>0);
+  }
+  return H.map(v=>v.toString(16).padStart(8,"0")).join("");
+}
+function canonicalFloorsSha256(floors) {
+  const ordered=Object.fromEntries(Object.keys(floors).sort().map(key=>[key,floors[key]]));
+  return sha256Ascii(JSON.stringify(ordered));
+}
 export function validatePayload(payload) {
   if(payload?.schema_version!==1 || !payload.floors || typeof payload.floors!=="object" || Array.isArray(payload.floors))
     throw new Error("unsupported original floor payload schema");
@@ -18,6 +42,8 @@ export function validatePayload(payload) {
     if(grid.some(line=>line.some(tile=>(!Number.isSafeInteger(tile) || tile < 0))) )
       throw new Error("floor "+id+" contains an invalid tile integer");
   }
+  if(canonicalFloorsSha256(payload.floors)!==EXPECTED_FLOORS_SHA256)
+    throw new Error("original floor content digest mismatch");
   const source=payload.source;
   if(!source || Object.entries(SOURCE).some(([k,v])=>source[k]!==v))
     throw new Error("original SWF/ActionScript provenance mismatch");
