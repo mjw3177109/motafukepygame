@@ -12,4 +12,7 @@ const guarded=new FloorReplay(payload,"22",5,1);
 const before=structuredClone(guarded.grid);
 assert.throws(()=>guarded.step(2),/unsupported tile 58/);
 assert.deepEqual(guarded.grid,before);
-console.log("Floor 22 original Tile 39 trace: 4/4; unsupported Tile 58 fail-closed: PASS");
+const malformed=structuredClone(payload);
+malformed.floors["00"][0].pop();
+assert.throws(()=>new FloorReplay(malformed,"22",5,5),/11x11 grid/);
+console.log("27-floor structural validation: PASS; Floor 22 Tile 39 trace: 4/4; Tile 58 fail-closed: PASS");
