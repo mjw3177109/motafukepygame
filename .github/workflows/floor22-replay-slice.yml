@@ -26,5 +26,5 @@ jobs:
         with: {python-version: "3.12"}
       - uses: actions/setup-node@v4
         with: {node-version: "22"}
-      - run: python -m unittest tests/test_floor22_gold_trace.py
+      - run: python -m unittest discover -s tests -p 'test_floor22_gold_trace.py' -v
       - run: node tests/floor22_gold_trace.mjs
