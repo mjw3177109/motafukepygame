@@ -1,5 +1,5 @@
 import unittest
-from pathlib import Path
+from copy import deepcopy
 from mota_replay.floor_replay import FloorReplay, load_payload
 
 class Floor22GoldTraceTests(unittest.TestCase):
@@ -22,5 +22,11 @@ class Floor22GoldTraceTests(unittest.TestCase):
             game.step(2)  # Tile 58 at [5][2] in original Floor 22
         self.assertEqual(game.grid,before)
         self.assertEqual(game.money,0)
+
+    def test_entire_27_floor_payload_is_validated_before_replay(self):
+        payload=deepcopy(load_payload())
+        payload["floors"]["00"][0].pop()
+        with self.assertRaisesRegex(ValueError,"11x11 grid"):
+            FloorReplay(payload,"22",5,5)
 
 if __name__=="__main__": unittest.main()
