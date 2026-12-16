@@ -5,15 +5,29 @@ export const SOURCE = Object.freeze({
   renderer_actionscript_sha256: "0de19a0338cd966446acb4fd2acb82f82cf77992c8839356e17afc8f3085d034"
 });
 const DELTAS = {1:[0,-1],2:[0,1],3:[-1,0],4:[1,0]};
+const EXPECTED_FLOORS = Array.from({length:27},(_,n)=>String(n).padStart(2,"0"));
+export function validatePayload(payload) {
+  if(payload?.schema_version!==1 || !payload.floors || typeof payload.floors!=="object" || Array.isArray(payload.floors))
+    throw new Error("unsupported original floor payload schema");
+  const keys=Object.keys(payload.floors);
+  if(keys.length!==EXPECTED_FLOORS.length || EXPECTED_FLOORS.some(id=>!Object.hasOwn(payload.floors,id)))
+    throw new Error("expected original floors 00 through 26 exactly");
+  for(const [id,grid] of Object.entries(payload.floors)) {
+    if(!Array.isArray(grid)||grid.length!==11) throw new Error("floor "+id+" must contain 11 rows");
+    if(grid.some(line=>!Array.isArray(line)||line.length!==11)) throw new Error("floor "+id+" must be an 11x11 grid");
+    if(grid.some(line=>line.some(tile=>!Number.isSafeInteger(tile))) )
+      throw new Error("floor "+id+" contains a non-integer tile");
+  }
+  return payload;
+}
 export class FloorReplay {
   constructor(payload,floorId,row,col) {
-    const s=payload?.source;
-    if(payload?.schema_version!==1 || !s || Object.entries(SOURCE).some(([k,v])=>s[k]!==v))
+    validatePayload(payload);
+    const s=payload.source;
+    if(!s || Object.entries(SOURCE).some(([k,v])=>s[k]!==v))
       throw new Error("original SWF/ActionScript provenance mismatch");
     if(typeof floorId!=="string" || !Object.hasOwn(payload.floors,floorId)) throw new Error("unknown original floor");
     const grid=structuredClone(payload.floors[floorId]);
-    if(!Array.isArray(grid)||grid.length!==11||grid.some(line=>!Array.isArray(line)||line.length!==11||line.some(x=>!Number.isSafeInteger(x))))
-      throw new Error("expected an 11x11 integer floor");
     if(!Number.isInteger(row)||!Number.isInteger(col)||row<0||row>10||col<0||col>10) throw new Error("invalid replay coordinate");
     this.floorId=floorId; this.grid=grid; this.row=row; this.col=col; this.money=0;
   }
