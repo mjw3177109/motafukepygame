@@ -47,6 +47,12 @@ class Floor22GoldTraceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"11x11 grid"):
             FloorReplay(payload,"22",5,5)
 
+    def test_python_rejects_map_tile_tampering_with_unchanged_provenance(self):
+        payload=deepcopy(load_payload())
+        payload["floors"]["00"][0][0] += 1
+        with self.assertRaisesRegex(ValueError,"floor content digest mismatch"):
+            FloorReplay(payload,"22",5,5)
+
     def test_python_rejects_negative_and_unsafe_tile_integers(self):
         for tile in (-1, 1 << 53, -(1 << 53)):
             with self.subTest(tile=tile):
