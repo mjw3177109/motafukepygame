@@ -23,8 +23,8 @@ def validate_payload(data):
             raise ValueError(f"floor {floor_id} must contain 11 rows")
         if any(not isinstance(line, list) or len(line) != 11 for line in grid):
             raise ValueError(f"floor {floor_id} must be an 11x11 grid")
-        if any(type(tile) is not int or abs(tile) > MAX_SAFE_TILE_INTEGER for line in grid for tile in line):
-            raise ValueError(f"floor {floor_id} contains a non-safe-integer tile")
+        if any(type(tile) is not int or tile < 0 or tile > MAX_SAFE_TILE_INTEGER for line in grid for tile in line):
+            raise ValueError(f"floor {floor_id} contains an invalid tile integer")
     src = data.get("source", {})
     expected = {"swf_sha256":SWF,"actionscript_sha256":ACTIONSCRIPT,"renderer_actionscript_sha256":RENDERER}
     if not isinstance(src, dict) or any(src.get(k) != v for k,v in expected.items()):
