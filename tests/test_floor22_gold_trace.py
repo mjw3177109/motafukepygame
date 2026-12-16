@@ -47,12 +47,12 @@ class Floor22GoldTraceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"11x11 grid"):
             FloorReplay(payload,"22",5,5)
 
-    def test_python_rejects_tile_integers_outside_javascript_safe_range(self):
-        for tile in (1 << 53, -(1 << 53)):
+    def test_python_rejects_negative_and_unsafe_tile_integers(self):
+        for tile in (-1, 1 << 53, -(1 << 53)):
             with self.subTest(tile=tile):
                 payload=deepcopy(load_payload())
                 payload["floors"]["00"][0][0]=tile
-                with self.assertRaisesRegex(ValueError,"non-safe-integer"):
+                with self.assertRaisesRegex(ValueError,"invalid tile integer"):
                     FloorReplay(payload,"22",5,5)
 
 if __name__=="__main__": unittest.main()
