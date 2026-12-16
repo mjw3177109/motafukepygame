@@ -19,7 +19,7 @@ class Floor22GoldTraceTests(unittest.TestCase):
         game=FloorReplay(payload,"22",5,1)
         before=[line[:] for line in game.grid]
         with self.assertRaisesRegex(ValueError,"unsupported tile"):
-            game.step(2)  # Tile 58 at [5][2] in original Floor 22
+            game.step(2)
         self.assertEqual(game.grid,before)
         self.assertEqual(game.money,0)
 
@@ -46,5 +46,13 @@ class Floor22GoldTraceTests(unittest.TestCase):
         payload["floors"]["00"][0].pop()
         with self.assertRaisesRegex(ValueError,"11x11 grid"):
             FloorReplay(payload,"22",5,5)
+
+    def test_python_rejects_negative_and_unsafe_tile_integers(self):
+        for tile in (-1, 1 << 53, -(1 << 53)):
+            with self.subTest(tile=tile):
+                payload=deepcopy(load_payload())
+                payload["floors"]["00"][0][0]=tile
+                with self.assertRaisesRegex(ValueError,"invalid tile integer"):
+                    FloorReplay(payload,"22",5,5)
 
 if __name__=="__main__": unittest.main()

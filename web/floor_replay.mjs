@@ -15,8 +15,8 @@ export function validatePayload(payload) {
   for(const [id,grid] of Object.entries(payload.floors)) {
     if(!Array.isArray(grid)||grid.length!==11) throw new Error("floor "+id+" must contain 11 rows");
     if(grid.some(line=>!Array.isArray(line)||line.length!==11)) throw new Error("floor "+id+" must be an 11x11 grid");
-    if(grid.some(line=>line.some(tile=>!Number.isSafeInteger(tile))) )
-      throw new Error("floor "+id+" contains a non-integer tile");
+    if(grid.some(line=>line.some(tile=>(!Number.isSafeInteger(tile) || tile < 0))) )
+      throw new Error("floor "+id+" contains an invalid tile integer");
   }
   const source=payload.source;
   if(!source || Object.entries(SOURCE).some(([k,v])=>source[k]!==v))
