@@ -2,11 +2,18 @@
 import json
 import unittest
 
-from core.game_runtime import GameRuntime
+from core.game_runtime import GameRuntime, InputBlockedError
 from core.movement_probe import UnsupportedTileError
 from core.initial_floor_loader import (
     EXPECTED_SWF_SHA256, EXPECTED_ACTIONSCRIPT_SHA256, EXPECTED_RENDERER_SHA256,
 )
+
+OPEN_GATE = {
+    "Now_key_flag": 1,
+    "Display_list": 0,
+    "Display_jump": 0,
+    "Display_text": 0,
+}
 
 
 def floor_payload(target=0):
@@ -37,7 +44,7 @@ class GameRuntimeAdapterTests(unittest.TestCase):
         self.assertEqual(self.initial["keys"], {"yellow": 0, "blue": 0, "red": 0})
 
     def test_step_returns_state_event_and_exact_cell_delta(self):
-        result = self.game.step(2)
+        result = self.game.step(2, OPEN_GATE)
         self.assertEqual(result["event"], "move")
         self.assertEqual((result["state"]["row"], result["state"]["col"]), (9, 6))
         self.assertEqual(result["changed_cells"], [
@@ -45,11 +52,32 @@ class GameRuntimeAdapterTests(unittest.TestCase):
         ])
         self.assertIs(result["terminal"], False)
 
+    def test_modal_gate_blocks_without_mutating_world(self):
+        for key, value in (
+            ("Now_key_flag", 0),
+            ("Display_list", 1),
+            ("Display_jump", 1),
+            ("Display_text", 1),
+        ):
+            flags = dict(OPEN_GATE)
+            flags[key] = value
+            before = self.game.state
+            with self.subTest(flag=key), self.assertRaises(InputBlockedError):
+                self.game.step(2, flags)
+            self.assertEqual(self.game.state, before)
+
+    def test_missing_or_invalid_gate_flags_block_without_mutation(self):
+        for flags in ({}, None, {**OPEN_GATE, "Display_text": True}):
+            before = self.game.state
+            with self.subTest(flags=flags), self.assertRaises(InputBlockedError):
+                self.game.step(2, flags)
+            self.assertEqual(self.game.state, before)
+
     def test_unsupported_tile_is_fail_closed_and_state_is_unchanged(self):
         self.game.reset(floor_payload(13), {"hp": 1000, "attack": 10, "defense": 10})
         before = self.game.state
         with self.assertRaises(UnsupportedTileError):
-            self.game.step(2)
+            self.game.step(2, OPEN_GATE)
         self.assertEqual(self.game.state, before)
 
     def test_reset_rejects_implicit_or_unsafe_stats(self):
@@ -63,7 +91,7 @@ class GameRuntimeAdapterTests(unittest.TestCase):
     def test_step_before_reset_is_rejected(self):
         fresh = GameRuntime()
         with self.assertRaises(RuntimeError):
-            fresh.step(2)
+            fresh.step(2, OPEN_GATE)
 
 
 if __name__ == "__main__":
