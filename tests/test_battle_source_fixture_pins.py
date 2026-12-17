@@ -36,6 +36,39 @@ class OriginalBattleFrameSourcePins(unittest.TestCase):
             b"stop();\r\n_root.Display_kill = 2;\r\n_root.Now_hp = right_hp;\r\n",
         )
 
+    def test_frame24_attack_counterattack_and_exit_branches_are_pinned(self):
+        raw = (ROOT / "tests/fixtures/original_mt_other_04_frame24.as").read_bytes()
+        source = raw.decode("utf-8").replace("\r\n", "\n")
+        required_in_order = [
+            "if(left_hp > 0 || right_hp > 0)",
+            "if(kill_number % 2 == 0)",
+            "kill_max = random(200);",
+            "if(kill_max <= _root.Now_life)",
+            "left_hp -= kill_right * 2;",
+            "left_hp -= kill_right;",
+            "if(left_hp < 0)",
+            "left_hp = 0;",
+            "if(kill_number % 2 == 1)",
+            "right_hp -= kill_left;",
+            "if(left_hp == 0)",
+            "gotoAndPlay(35);",
+            "kill_number++",
+        ]
+        cursor = 0
+        for statement in required_in_order:
+            with self.subTest(statement=statement):
+                position = source.find(statement, cursor)
+                self.assertNotEqual(position, -1, statement)
+                cursor = position + len(statement)
+
+    def test_frame34_only_loops_while_monster_hp_is_positive(self):
+        raw = (ROOT / "tests/fixtures/original_mt_other_04_frame34.as").read_bytes()
+        source = raw.decode("utf-8").replace("\r\n", "\n").strip()
+        self.assertEqual(
+            source,
+            "if(left_hp > 0)\n{\n   gotoAndPlay(24);\n}",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
