@@ -11,6 +11,7 @@ import math
 from core.initial_floor_loader import plan_committed_floor_00_spawn
 from core.movement_probe import step_move_arrow
 from core.shop_runtime_adapter import apply_shop_to_runtime_state
+from core.encounter_pipeline_probe import resolve_encounter as resolve_encounter_pipeline
 
 
 class GameRuntime:
@@ -79,12 +80,32 @@ class GameRuntime:
         self._state.update({"floor_id": floor_id, "grid": grid, "row": row, "col": col})
         return self.state
 
-    def apply_shop(self, frame: int, case_id: int, *, money: int | None = None) -> dict:
-        """Apply the audited shop slice using the source-initialized live balance.
+    def resolve_encounter(self, arrow_id: int, monsters: dict, critical_rolls: list, *,
+                          life: int, line: int, mp: int, input_flags: dict) -> dict:
+        """Run the deterministic encounter harness only after explicit original caller flags.
 
-        An optional caller snapshot is accepted only when it equals the committed
-        balance; callers cannot seed or roll back Now_money through this method.
+        This remains separate from step(): it is not a Flash frame-clock or input router.
         """
+        if self._state is None:
+            raise RuntimeError("reset must be called before resolve_encounter")
+        if any(type(v) is not int for v in (life, line, mp)) or life < 0 or line < 0 or mp < 0:
+            raise ValueError("life, line and mp must be explicit nonnegative integers")
+        required = {"Now_key_flag", "Display_list", "Display_jump", "Display_text", "Display_kill"}
+        if type(input_flags) is not dict or set(input_flags) != required or any(
+                type(v) is not int for v in input_flags.values()):
+            raise ValueError("input_flags must provide the five original integer gate states")
+        if (input_flags["Now_key_flag"] != 1 or input_flags["Display_list"] != 0
+                or input_flags["Display_jump"] != 0 or input_flags["Display_text"] != 0
+                or input_flags["Display_kill"] != 0):
+            raise ValueError("encounter blocked by original input/modal gate")
+        world = {**self._state, "life": life, "line": line, "mp": mp,
+                 "display_kill": input_flags["Display_kill"]}
+        result = resolve_encounter_pipeline(world, arrow_id, monsters, critical_rolls)
+        self._state = result["state"]
+        return result
+
+    def apply_shop(self, frame: int, case_id: int, *, money: int | None = None) -> dict:
+        """Apply the audited shop slice using the source-initialized live balance."""
         if self._state is None:
             raise RuntimeError("reset must be called before apply_shop")
         balance = self._state.get("money")
@@ -116,9 +137,5 @@ class GameRuntime:
                         "after": after["grid"][row][col],
                     })
         self._state = after
-        return {
-            "state": self.state,
-            "event": result["event"],
-            "changed_cells": changed_cells,
-            "terminal": False,
-        }
+        return {"state": self.state, "event": result["event"],
+                "changed_cells": changed_cells, "terminal": False}
