@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "source": {
+    "pr": 55,
+    "handler": "DefineButton2_856",
+    "scope": "Up/Down normal-move gate"
+  },
+  "cases": [
+    {
+      "id": "open",
+      "flags": {
+        "Now_key_flag": 1,
+        "Display_list": 0,
+        "Display_jump": 0,
+        "Display_text": 0
+      },
+      "allow": true
+    },
+    {
+      "id": "key-locked",
+      "flags": {
+        "Now_key_flag": 0,
+        "Display_list": 0,
+        "Display_jump": 0,
+        "Display_text": 0
+      },
+      "allow": false
+    },
+    {
+      "id": "list-open",
+      "flags": {
+        "Now_key_flag": 1,
+        "Display_list": 1,
+        "Display_jump": 0,
+        "Display_text": 0
+      },
+      "allow": false
+    },
+    {
+      "id": "jump-open",
+      "flags": {
+        "Now_key_flag": 1,
+        "Display_list": 0,
+        "Display_jump": 1,
+        "Display_text": 0
+      },
+      "allow": false
+    },
+    {
+      "id": "text-open",
+      "flags": {
+        "Now_key_flag": 1,
+        "Display_list": 0,
+        "Display_jump": 0,
+        "Display_text": 1
+      },
+      "allow": false
+    },
+    {
+      "id": "missing-field",
+      "flags": {
+        "Now_key_flag": 1,
+        "Display_list": 0,
+        "Display_jump": 0
+      },
+      "allow": false
+    },
+    {
+      "id": "boolean-not-integer",
+      "flags": {
+        "Now_key_flag": 1,
+        "Display_list": 0,
+        "Display_jump": 0,
+        "Display_text": true
+      },
+      "allow": false
+    },
+    {
+      "id": "fraction-not-integer",
+      "flags": {
+        "Now_key_flag": 1,
+        "Display_list": 0,
+        "Display_jump": 0,
+        "Display_text": 0.5
+      },
+      "allow": false
+    },
+    {
+      "id": "null-input",
+      "flags": null,
+      "allow": false
+    }
+  ]
+}
