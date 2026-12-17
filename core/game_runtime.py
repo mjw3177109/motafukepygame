@@ -1,14 +1,20 @@
 """Small stateful adapter over the source-pinned floor loader and verified move subset.
 
 This is deliberately NOT a complete game runtime: unsupported tiles raise
-UnsupportedTileError and no combat, stairs, modal input, animation, or ending is inferred.
+UnsupportedTileError and no combat, stairs, modal navigation, animation, or
+ending is inferred.
 """
 from __future__ import annotations
 
 from copy import deepcopy
 
 from core.initial_floor_loader import plan_committed_floor_00_spawn
+from core.input_gate import allows_normal_move
 from core.movement_probe import step_move_arrow
+
+
+class InputBlockedError(RuntimeError):
+    """The original Button 856 normal-move modal gate did not permit movement."""
 
 
 class GameRuntime:
@@ -47,10 +53,16 @@ class GameRuntime:
         }
         return self.state
 
-    def step(self, arrow_id: int) -> dict:
-        """Apply one already-accepted Flash arrow ID; unsupported effects fail closed."""
+    def step(self, arrow_id: int, input_flags: dict) -> dict:
+        """Apply an arrow only when the original normal-move modal gate allows it.
+
+        Modal list/jump/text navigation is intentionally not implemented here;
+        blocked input raises without changing any world state.
+        """
         if self._state is None:
             raise RuntimeError("reset must be called before step")
+        if not allows_normal_move(input_flags):
+            raise InputBlockedError("normal movement blocked by original input modal gate")
         before = self.state
         result = step_move_arrow(before, arrow_id)
         after = result["state"]
