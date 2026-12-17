@@ -25,17 +25,16 @@ class OriginalBattleFrameSourcePins(unittest.TestCase):
                 path = ROOT / "tests" / "fixtures" / f"original_mt_other_04_frame{frame}.as"
                 raw = path.read_bytes()
                 self.assertEqual(len(raw), expected_size)
-                self.assertIn(b"\r\n", raw)
-                self.assertNotIn(b"\n", raw.replace(b"\r\n", b""))
+                self.assertIn(b"\\r\\n", raw)
+                self.assertNotIn(b"\\n", raw.replace(b"\\r\\n", b""))
                 self.assertEqual(hashlib.sha256(raw).hexdigest(), expected_sha)
 
     def test_frame54_order_is_preserved(self):
         raw = (ROOT / "tests/fixtures/original_mt_other_04_frame54.as").read_bytes()
         self.assertEqual(
             raw,
-            b"stop();\r\n_root.Display_kill = 2;\r\n_root.Now_hp = right_hp;\r\n",
+            b"stop();\\r\\n_root.Display_kill = 2;\\r\\n_root.Now_hp = right_hp;\\r\\n",
         )
-
 
     def test_frame24_attack_counterattack_and_exit_branches_are_pinned(self):
         raw = (ROOT / "tests/fixtures/original_mt_other_04_frame24.as").read_bytes()
