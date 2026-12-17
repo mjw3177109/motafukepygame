@@ -1,0 +1,25 @@
+name: Original input modal gate parity
+on:
+  pull_request:
+    paths:
+      - "core/input_gate.py"
+      - "web/input_gate.mjs"
+      - "tests/test_input_gate.py"
+      - "tests/input_gate.mjs"
+      - "docs/input-modal-gate-evidence.md"
+      - ".github/workflows/input-modal-gate.yml"
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python -m unittest tests.test_input_gate -v
+      - run: node tests/input_gate.mjs
