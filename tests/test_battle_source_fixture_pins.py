@@ -25,20 +25,20 @@ class OriginalBattleFrameSourcePins(unittest.TestCase):
                 path = ROOT / "tests" / "fixtures" / f"original_mt_other_04_frame{frame}.as"
                 raw = path.read_bytes()
                 self.assertEqual(len(raw), expected_size)
-                self.assertIn(b"\\r\\n", raw)
-                self.assertNotIn(b"\\n", raw.replace(b"\\r\\n", b""))
+                self.assertIn(b"\r\n", raw)
+                self.assertNotIn(b"\n", raw.replace(b"\r\n", b""))
                 self.assertEqual(hashlib.sha256(raw).hexdigest(), expected_sha)
 
     def test_frame54_order_is_preserved(self):
         raw = (ROOT / "tests/fixtures/original_mt_other_04_frame54.as").read_bytes()
         self.assertEqual(
             raw,
-            b"stop();\\r\\n_root.Display_kill = 2;\\r\\n_root.Now_hp = right_hp;\\r\\n",
+            b"stop();\r\n_root.Display_kill = 2;\r\n_root.Now_hp = right_hp;\r\n",
         )
 
     def test_frame24_attack_counterattack_and_exit_branches_are_pinned(self):
         raw = (ROOT / "tests/fixtures/original_mt_other_04_frame24.as").read_bytes()
-        source = raw.decode("utf-8").replace("\\r\\n", "\\n")
+        source = raw.decode("utf-8").replace("\r\n", "\n")
         required_in_order = [
             "if(left_hp > 0 || right_hp > 0)",
             "if(kill_number % 2 == 0)",
@@ -63,10 +63,10 @@ class OriginalBattleFrameSourcePins(unittest.TestCase):
 
     def test_frame34_only_loops_while_monster_hp_is_positive(self):
         raw = (ROOT / "tests/fixtures/original_mt_other_04_frame34.as").read_bytes()
-        source = raw.decode("utf-8").replace("\\r\\n", "\\n").strip()
+        source = raw.decode("utf-8").replace("\r\n", "\n").strip()
         self.assertEqual(
             source,
-            "if(left_hp > 0)\\n{\\n   gotoAndPlay(24);\\n}",
+            "if(left_hp > 0)\n{\n   gotoAndPlay(24);\n}",
         )
 
 
