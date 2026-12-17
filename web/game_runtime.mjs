@@ -1,14 +1,20 @@
 /** Stateful JavaScript adapter for the same source-pinned Floor 00 movement subset. */
 import { stepMoveArrow, isDenseOriginalGrid } from './movement_probe.mjs';
+import { allowsNormalMove } from './input_gate.mjs';
 
 export const SOURCE_PINS = Object.freeze({
   swf_sha256: '04b317b7fd9d32c5b083c993e99a3eea527f392e5fc938d23928e953bb638db9',
   actionscript_sha256: '2372dc16f71b6ede1110b61101b47ff11dd529803fc4077accd075381bffe97c',
   renderer_actionscript_sha256: '0de19a0338cd966446acb4fd2acb82f82cf77992c8839356e17afc8f3085d034',
 });
-const MAX_SAFE = Number.MAX_SAFE_INTEGER;
-
 function clone(value) { return structuredClone(value); }
+
+export class InputBlockedError extends Error {
+  constructor() {
+    super('normal movement blocked by original input modal gate');
+    this.name = 'InputBlockedError';
+  }
+}
 
 export class GameRuntime {
   #state = null;
@@ -51,8 +57,9 @@ export class GameRuntime {
     return this.state;
   }
 
-  step(arrowId) {
+  step(arrowId, inputFlags) {
     if (this.#state === null) throw new Error('reset must be called before step');
+    if (!allowsNormalMove(inputFlags)) throw new InputBlockedError();
     const before = this.state;
     const result = stepMoveArrow(before, arrowId);
     const after = result.state;
