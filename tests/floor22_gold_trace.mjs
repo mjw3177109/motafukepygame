@@ -24,9 +24,12 @@ const before=structuredClone(guarded.grid);
 assert.throws(()=>guarded.step(2),/unsupported tile 58/);
 assert.deepEqual(guarded.grid,before);
 for(const tile of [97,98,99]) {
-  const altered=structuredClone(payload);
-  altered.floors["22"][5][6]=tile;
-  assert.throws(()=>new FloorReplay(altered,"22",5,5),/floor content digest mismatch/);
+  const stairGuard=new FloorReplay(payload,"22",5,5);
+  stairGuard.grid[5][6]=tile;
+  const beforeGrid=structuredClone(stairGuard.grid);
+  assert.throws(()=>stairGuard.step(2),new RegExp("unsupported tile "+tile));
+  assert.deepEqual(stairGuard.grid,beforeGrid);
+  assert.deepEqual([stairGuard.row,stairGuard.col,stairGuard.money],[5,5,0]);
 }
 const tampered=structuredClone(payload);
 tampered.source.swf_sha256="0".repeat(64);
