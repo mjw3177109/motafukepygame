@@ -139,4 +139,3 @@ class GameRuntime:
         self._state = after
         return {"state": self.state, "event": result["event"],
                 "changed_cells": changed_cells, "terminal": False}
-"
