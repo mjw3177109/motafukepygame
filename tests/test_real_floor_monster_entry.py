@@ -39,6 +39,7 @@ class RuntimeEncounterDispatchTests(unittest.TestCase):
             (result["state"]["hp"], result["state"]["money"]),
             (before["hp"], before["money"]),
         )
+        self.assertEqual(game.state, before, "blocked preview must not persist transient encounter context")
 
     def test_javascript_runtime_matches_python_tile58_dispatch(self):
         script = """
@@ -48,13 +49,15 @@ const floors=JSON.parse(fs.readFileSync('./data/original_floors.json','utf8'));
 const tables=JSON.parse(fs.readFileSync('./data/original_combat_tables.json','utf8'));
 const game=new GameRuntime();
 game.loadFloorForReplay(floors,'22',5,7,{hp:1000,attack:10,defense:10});
+const before=game.state;
 const result=game.resolveEncounter(2,tables.monsters,[],{life:1,line:1,mp:0});
 process.stdout.write(JSON.stringify({
   tile:floors.floors['22'][5][8],enemy_id:result.preview.enemy_id,
   can_start:result.preview.can_start,reason:result.preview.reason,
   event:result.events[0].event,battle:result.battle,
   row:result.state.row,col:result.state.col,hp:result.state.hp,
-  target_tile_after:result.state.grid[5][8]
+  target_tile_after:result.state.grid[5][8],
+  runtime_state_unchanged:JSON.stringify(game.state)===JSON.stringify(before)
 }));
 """
         completed = subprocess.run(
@@ -65,7 +68,7 @@ process.stdout.write(JSON.stringify({
             "tile": 58, "enemy_id": 18, "can_start": False,
             "reason": "insufficient_attack", "event": "encounter_blocked",
             "battle": None, "row": 5, "col": 7, "hp": 1000,
-            "target_tile_after": 58,
+            "target_tile_after": 58, "runtime_state_unchanged": True,
         })
 
 
