@@ -102,7 +102,10 @@ export class GameRuntime {
     }
     const world = {...this.#state, life, line, mp, display_kill: 0, key_flag: 1};
     const result = resolveEncounterPipeline(world, arrowId, trustedMonsters, criticalRolls);
-    this.#state = result.state;
+    // A blocked preview is observational: never persist temporary encounter context.
+    if (!result.events?.length || result.events[0]?.event !== 'encounter_blocked') {
+      this.#state = result.state;
+    }
     return result;
   }
 
