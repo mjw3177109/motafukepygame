@@ -8,6 +8,18 @@ assert.deepEqual(trace.map(x=>x.event),Array(4).fill("pickup_money_300"));
 assert.deepEqual(trace.map(x=>x.money),[300,600,900,1200]);
 assert.deepEqual(trace.map(x=>[x.row,x.col]),Array(4).fill([5,5]));
 assert.deepEqual([[4,5],[5,4],[5,6],[6,5]].map(([r,c])=>game.grid[r][c]),[0,0,0,0]);
+
+// Pin the specifically requested original-map edge: (5,7) --Right/2--> (5,8).
+// Tile 58 must remain fail-closed until the original encounter side effects are integrated.
+const exactTile58 = new FloorReplay(payload,"22",5,7);
+const exactBeforeGrid = structuredClone(exactTile58.grid);
+const exactBeforeState = [exactTile58.row,exactTile58.col,exactTile58.money];
+assert.equal(exactTile58.grid[5][7],4);
+assert.equal(exactTile58.grid[5][8],58);
+assert.throws(()=>exactTile58.step(2),/unsupported tile 58/);
+assert.deepEqual(exactTile58.grid,exactBeforeGrid);
+assert.deepEqual([exactTile58.row,exactTile58.col,exactTile58.money],exactBeforeState);
+
 const guarded=new FloorReplay(payload,"22",5,1);
 const before=structuredClone(guarded.grid);
 assert.throws(()=>guarded.step(2),/unsupported tile 58/);
@@ -27,4 +39,4 @@ assert.throws(()=>new FloorReplay(tampered,"22",5,5),/provenance mismatch/);
 const malformed=structuredClone(payload);
 malformed.floors["00"][0].pop();
 assert.throws(()=>new FloorReplay(malformed,"22",5,5),/11x11 grid/);
-console.log("27-floor structure + provenance validation: PASS; Tile 39 trace: 4/4; Tile 58/97/98/99 fail-closed: PASS");
+console.log("27-floor structure + provenance validation: PASS; Tile 39 trace: 4/4; exact (5,7)->(5,8) Tile 58 fail-closed: PASS; other unsupported markers: PASS");
