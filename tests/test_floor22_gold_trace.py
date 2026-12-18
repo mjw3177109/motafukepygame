@@ -23,6 +23,18 @@ class Floor22GoldTraceTests(unittest.TestCase):
         self.assertEqual(game.grid,before)
         self.assertEqual(game.money,0)
 
+    def test_requested_right_step_from_5_7_to_5_8_is_original_tile58_and_fails_closed(self):
+        payload=load_payload()
+        game=FloorReplay(payload,"22",5,7)
+        before_grid=deepcopy(game.grid)
+        before_state=(game.row,game.col,game.money)
+        self.assertEqual(game.grid[5][7],4)
+        self.assertEqual(game.grid[5][8],58)
+        with self.assertRaisesRegex(ValueError,"unsupported tile 58"):
+            game.step(2)
+        self.assertEqual(game.grid,before_grid)
+        self.assertEqual((game.row,game.col,game.money),before_state)
+
     def test_stair_and_spawn_markers_remain_unimplemented_and_fail_closed(self):
         for tile in (97,98,99):
             with self.subTest(tile=tile):
