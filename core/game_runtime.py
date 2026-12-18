@@ -127,7 +127,10 @@ class GameRuntime:
         world = {**self._state, "life": life, "line": line, "mp": mp,
                  "display_kill": 0, "key_flag": 1}
         result = resolve_encounter_pipeline(world, arrow_id, monsters, critical_rolls)
-        self._state = result["state"]
+        # A blocked preview is observational: do not persist its temporary context
+        # fields (life/line/mp/display_kill/key_flag) into the live runtime state.
+        if not result["events"] or result["events"][0].get("event") != "encounter_blocked":
+            self._state = result["state"]
         return result
 
     def apply_shop(self, frame: int, case_id: int, *, money: int | None = None) -> dict:
