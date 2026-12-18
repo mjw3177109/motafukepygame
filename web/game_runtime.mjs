@@ -1,5 +1,6 @@
 /** Stateful JavaScript adapter for the same source-pinned Floor 00 movement subset. */
 import { stepMoveArrow, isDenseOriginalGrid } from './movement_probe.mjs';
+import { allowsNormalMove } from './input_gate.mjs';
 import { applyShopToRuntimeState } from './shop_runtime_adapter.mjs';
 import { resolveEncounter as resolveEncounterPipeline } from './encounter_pipeline_probe.mjs';
 import combatTablePayload from '../data/original_combat_tables.json' with { type: 'json' };
@@ -27,6 +28,13 @@ function loadTrustedMonsters() {
     throw new Error('imported original combat table source pin mismatch');
   }
   return payload.monsters;
+}
+
+export class InputBlockedError extends Error {
+  constructor() {
+    super('normal movement blocked by original Button 856 gate');
+    this.name = 'InputBlockedError';
+  }
 }
 
 export class GameRuntime {
@@ -126,8 +134,9 @@ export class GameRuntime {
     return {state: this.state, event: result.event, transition: result.transition};
   }
 
-  step(arrowId) {
+  step(arrowId, inputFlags) {
     if (this.#state === null) throw new Error('reset must be called before step');
+    if (!allowsNormalMove(inputFlags)) throw new InputBlockedError();
     const before = this.state;
     const result = stepMoveArrow(before, arrowId);
     const after = result.state;
