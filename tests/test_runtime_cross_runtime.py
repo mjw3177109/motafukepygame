@@ -38,12 +38,13 @@ class OriginalFloorRuntimeParityTests(unittest.TestCase):
     def test_all_four_arrow_ids_match_on_committed_original_floor_00(self):
         payload = json.loads(FLOOR_JSON)
         stats = {"hp": 1000, "attack": 10, "defense": 10}
+        open_gate = {"Now_key_flag": 1, "Display_list": 0, "Display_jump": 0, "Display_text": 0}
         expected = []
         for arrow in (1, 2, 3, 4):
             game = GameRuntime()
             initial = game.reset(FLOOR_JSON, stats)
             try:
-                result = game.step(arrow)
+                result = game.step(arrow, open_gate)
             except UnsupportedTileError:
                 expected.append({
                     "initial": initial,
