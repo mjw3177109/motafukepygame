@@ -36,10 +36,11 @@ class StatefulRuntimeCrossRuntimeTests(unittest.TestCase):
         payload = fixture_payload()
         stats = {"hp": 1000.0, "attack": 10.0, "defense": 10.0}
         arrows = [2, 3, 4]
+        open_gate = {"Now_key_flag": 1, "Display_list": 0, "Display_jump": 0, "Display_text": 0}
 
         python_game = GameRuntime()
         python_reset = python_game.reset(json.dumps(payload), stats)
-        python_steps = [python_game.step(arrow) for arrow in arrows]
+        python_steps = [python_game.step(arrow, open_gate) for arrow in arrows]
         expected = {"reset": python_reset, "steps": python_steps}
 
         script = """
@@ -49,7 +50,7 @@ for await (const chunk of process.stdin) input += chunk;
 const { payload, stats, arrows } = JSON.parse(input);
 const game = new GameRuntime();
 const reset = game.reset(payload, stats);
-const steps = arrows.map(arrow => game.step(arrow));
+const steps = arrows.map(arrow => game.step(arrow, {Now_key_flag: 1, Display_list: 0, Display_jump: 0, Display_text: 0}));
 process.stdout.write(JSON.stringify({ reset, steps }));
 """
         completed = subprocess.run(

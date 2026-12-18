@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MAP_PATH = ROOT / "data" / "original_floors.json"
 STATS = {"hp": 1000, "attack": 10, "defense": 10}
 ARROWS = [3, 1, 2, 4]  # up, left, right, down from Floor 22 center (5,5)
+OPEN_GATE = {"Now_key_flag": 1, "Display_list": 0, "Display_jump": 0, "Display_text": 0}
 
 
 class Floor22RuntimeReplayTests(unittest.TestCase):
@@ -26,7 +27,7 @@ class Floor22RuntimeReplayTests(unittest.TestCase):
         python_reset = python_game.load_floor_for_replay(
             self.raw, "22", 5, 5, STATS
         )
-        python_steps = [python_game.step(arrow) for arrow in ARROWS]
+        python_steps = [python_game.step(arrow, OPEN_GATE) for arrow in ARROWS]
         expected = {"reset": python_reset, "steps": python_steps}
 
         script = """
@@ -36,7 +37,7 @@ for await (const chunk of process.stdin) input += chunk;
 const { payload, stats, arrows } = JSON.parse(input);
 const game = new GameRuntime();
 const reset = game.loadFloorForReplay(payload, '22', 5, 5, stats);
-const steps = arrows.map(arrow => game.step(arrow));
+const steps = arrows.map(arrow => game.step(arrow, {Now_key_flag: 1, Display_list: 0, Display_jump: 0, Display_text: 0}));
 process.stdout.write(JSON.stringify({reset, steps}));
 """
         completed = subprocess.run(

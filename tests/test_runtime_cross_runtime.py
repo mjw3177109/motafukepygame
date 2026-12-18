@@ -18,11 +18,12 @@ import {GameRuntime} from './web/game_runtime.mjs';
 const payload = JSON.parse(readFileSync(0, 'utf8'));
 const arrows = [1, 2, 3, 4];
 const stats = {hp: 1000, attack: 10, defense: 10};
+const OPEN_GATE = {Now_key_flag: 1, Display_list: 0, Display_jump: 0, Display_text: 0};
 const output = arrows.map(arrow => {
   const game = new GameRuntime();
   const initial = game.reset(payload, stats);
   try {
-    const result = game.step(arrow);
+    const result = game.step(arrow, OPEN_GATE);
     return {initial, result};
   } catch (error) {
     return {initial, error: error.message, state_after_error: game.state};
@@ -37,12 +38,13 @@ class OriginalFloorRuntimeParityTests(unittest.TestCase):
     def test_all_four_arrow_ids_match_on_committed_original_floor_00(self):
         payload = json.loads(FLOOR_JSON)
         stats = {"hp": 1000, "attack": 10, "defense": 10}
+        open_gate = {"Now_key_flag": 1, "Display_list": 0, "Display_jump": 0, "Display_text": 0}
         expected = []
         for arrow in (1, 2, 3, 4):
             game = GameRuntime()
             initial = game.reset(FLOOR_JSON, stats)
             try:
-                result = game.step(arrow)
+                result = game.step(arrow, open_gate)
             except UnsupportedTileError:
                 expected.append({
                     "initial": initial,
