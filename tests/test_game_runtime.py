@@ -123,7 +123,7 @@ class GameRuntimeAdapterTests(unittest.TestCase):
 
     def test_gold_block_adds_300_and_clears_tile_without_moving_hero(self):
         self.game.reset(floor_payload(39), {"hp": 1000, "attack": 10, "defense": 10})
-        result = self.game.step(2)
+        result = self.game.step(2, OPEN_GATE)
         self.assertEqual(result["event"], "pickup_money_300")
         self.assertEqual(result["state"]["money"], 300)
         self.assertEqual((result["state"]["row"], result["state"]["col"]), (9, 5))
