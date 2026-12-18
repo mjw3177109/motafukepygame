@@ -1,0 +1,23 @@
+name: Button 856 Left/Right source pins
+
+on:
+  push:
+    branches:
+      - evidence/mota112-button856-left-right-20261218
+  pull_request:
+    paths:
+      - "tests/test_button856_left_right_source_pins.py"
+      - "tests/fixtures/button856_*.as"
+      - "docs/button856-left-right-source-evidence.md"
+      - ".github/workflows/button856-source-pins.yml"
+
+jobs:
+  source-pins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify exact FFDec source pins
+        run: python -m unittest tests/test_button856_left_right_source_pins.py -v
