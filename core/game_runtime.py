@@ -13,6 +13,7 @@ from pathlib import Path
 
 from core.initial_floor_loader import plan_committed_floor_00_spawn
 from core.movement_probe import step_move_arrow
+from core.input_gate import allows_normal_move
 from core.shop_runtime_adapter import apply_shop_to_runtime_state
 from core.encounter_pipeline_probe import resolve_encounter as resolve_encounter_pipeline
 
@@ -42,6 +43,10 @@ def _load_trusted_monsters() -> dict:
     if type(monsters) is not dict or not monsters:
         raise RuntimeError("original combat table has no trusted monster roster")
     return monsters
+
+
+class InputBlockedError(RuntimeError):
+    """The original Button 856 normal-move gate did not permit movement."""
 
 
 class GameRuntime:
@@ -153,10 +158,17 @@ class GameRuntime:
         self._state = result["state"]
         return {"state": self.state, "event": result["event"], "transition": result["transition"]}
 
-    def step(self, arrow_id: int) -> dict:
-        """Apply one already-accepted Flash arrow ID; unsupported effects fail closed."""
+    def step(self, arrow_id: int, input_flags: dict) -> dict:
+        """Apply a Flash arrow only when the original Button 856 gate is open.
+
+        The same four-state gate is evidenced for Up/Down and Left/Right callers.
+        This still delegates only to the verified movement subset; unsupported
+        tiles, including monsters, remain fail-closed.
+        """
         if self._state is None:
             raise RuntimeError("reset must be called before step")
+        if not allows_normal_move(input_flags):
+            raise InputBlockedError("normal movement blocked by original Button 856 gate")
         before = self.state
         result = step_move_arrow(before, arrow_id)
         after = result["state"]
