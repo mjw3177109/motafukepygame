@@ -80,7 +80,7 @@ class GameRuntimeAdapterTests(unittest.TestCase):
         self.game.reset(floor_payload(13), {"hp": 1000, "attack": 10, "defense": 10})
         before = self.game.state
         with self.assertRaises(UnsupportedTileError):
-            self.game.step(2)
+            self.game.step(2, OPEN_GATE)
         self.assertEqual(self.game.state, before)
 
     def test_reset_rejects_implicit_or_unsafe_stats(self):
