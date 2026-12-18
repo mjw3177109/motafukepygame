@@ -87,7 +87,7 @@ test('JS runtime rejects hero stats that differ from original initialization', (
 
 test('JS runtime requires reset and detaches returned state', () => {
   const game = new GameRuntime();
-  assert.throws(() => game.step(2), /reset must be called/);
+  assert.throws(() => game.step(2, OPEN_GATE), /reset must be called/);
   const state = game.reset(payload(), stats);
   state.grid[9][5] = 777;
   assert.equal(game.state.grid[9][5], 99);
