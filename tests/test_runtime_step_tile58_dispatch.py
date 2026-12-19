@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FLOORS = (ROOT / "data/original_floors.json").read_text(encoding="utf-8")
 STATS = {"hp": 1000, "attack": 10, "defense": 10}
 OPEN_GATE = {"Now_key_flag": 1, "Display_list": 0, "Display_jump": 0, "Display_text": 0}
-CONTEXT = {"life": 1, "line": 22, "mp": 0, "critical_rolls": []}
+CONTEXT = {"life": 1, "line": 22, "mp": 0, "critical_rolls": [], "display_kill": 0, "key_flag": 1}
 
 
 class RuntimeStepTile58DispatchTests(unittest.TestCase):
@@ -41,7 +41,7 @@ class RuntimeStepTile58DispatchTests(unittest.TestCase):
         game = GameRuntime()
         game.load_floor_for_replay(FLOORS, "22", 5, 7, STATS)
         before = game.state
-        with self.assertRaisesRegex(ValueError, "explicit life, line, mp, critical_rolls"):
+        with self.assertRaisesRegex(ValueError, "explicit life, line, mp, critical_rolls, display_kill, key_flag"):
             game.step(2, OPEN_GATE)
         self.assertEqual(game.state, before)
 
@@ -51,7 +51,7 @@ class RuntimeStepTile58DispatchTests(unittest.TestCase):
         self.assertEqual(payload["floors"]["19"][6][4], 20)
         self.assertEqual(payload["floors"]["19"][6][5], 59)
 
-        context = {"life": 1, "line": 21, "mp": 0, "critical_rolls": []}
+        context = {"life": 1, "line": 21, "mp": 0, "critical_rolls": [], "display_kill": 0, "key_flag": 1}
         game = GameRuntime()
         game.load_floor_for_replay(FLOORS, "19", 6, 4, STATS)
         before = game.state
