@@ -5,6 +5,18 @@ export const FLOOR_SOURCE = Object.freeze({
   renderer_actionscript_sha256: "0de19a0338cd966446acb4fd2acb82f82cf77992c8839356e17afc8f3085d034"
 });
 const EXPECTED_FLOORS = Array.from({length:27},(_,n)=>String(n).padStart(2,"0"));
+
+function isDenseSafeGrid(grid) {
+  if (!Array.isArray(grid) || grid.length !== 11) return false;
+  for (let row = 0; row < 11; row++) {
+    if (!Object.hasOwn(grid,row) || !Array.isArray(grid[row]) || grid[row].length !== 11) return false;
+    for (let col = 0; col < 11; col++) {
+      if (!Object.hasOwn(grid[row],col) || !Number.isSafeInteger(grid[row][col])) return false;
+    }
+  }
+  return true;
+}
+
 export function validateFloorPayload(payload) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload) || payload.schema_version !== 1)
     throw new Error("unsupported original floor payload schema");
@@ -13,11 +25,8 @@ export function validateFloorPayload(payload) {
       Object.keys(floors).length !== 27 || EXPECTED_FLOORS.some(id => !Object.hasOwn(floors,id)))
     throw new Error("expected original floors 00 through 26 exactly");
   for (const id of EXPECTED_FLOORS) {
-    const grid=floors[id];
-    if (!Array.isArray(grid) || grid.length!==11 ||
-        grid.some(row=>!Array.isArray(row)||row.length!==11||
-          row.some(tile=>!Number.isSafeInteger(tile))))
-      throw new Error("floor "+id+" must be an 11x11 safe-integer matrix");
+    if (!isDenseSafeGrid(floors[id]))
+      throw new Error("floor "+id+" must be an 11x11 dense safe-integer matrix");
   }
   const src=payload.source;
   if (!src || typeof src!=="object" ||
@@ -26,7 +35,8 @@ export function validateFloorPayload(payload) {
   if (payload.index_order!=="[row][column] (untransposed)")
     throw new Error("unexpected floor matrix index order");
   const spawn=[];
-  floors["00"].forEach((row,r)=>row.forEach((tile,c)=>{if(tile===99)spawn.push([r,c]);}));
+  for (let row=0;row<11;row++) for (let col=0;col<11;col++)
+    if (floors["00"][row][col]===99) spawn.push([row,col]);
   if (spawn.length!==1 || spawn[0][0]!==9 || spawn[0][1]!==5)
     throw new Error("expected one Floor 00 spawn marker at [9,5]");
   return payload;
