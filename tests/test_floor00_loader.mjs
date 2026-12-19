@@ -33,3 +33,13 @@ test("rejects duplicate or missing Floor 00 spawn marker",()=>{
   const altered=structuredClone(payload); altered.floors["00"][0][0]=99;
   assert.throws(()=>validateFloorPayload(altered),/spawn marker/);
 });
+test("rejects sparse rows and cells that Array iteration methods would skip",()=>{
+  for (const mutate of [
+    p=>{delete p.floors["00"][0];},
+    p=>{delete p.floors["00"][0][0];},
+    p=>{delete p.floors["00"][0][0]; const proto=Object.create(Array.prototype); proto[0]=0; Object.setPrototypeOf(p.floors["00"][0],proto);}
+  ]) {
+    const altered=structuredClone(payload); mutate(altered);
+    assert.throws(()=>validateFloorPayload(altered),/dense safe-integer/);
+  }
+});
