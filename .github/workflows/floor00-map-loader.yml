@@ -1,0 +1,34 @@
+name: Floor 00 source-pinned map loader
+on:
+  pull_request:
+    paths:
+      - "data/original_floors.json"
+      - "core/floor00_loader.py"
+      - "web/floor00_loader.mjs"
+      - "tests/test_floor00_loader.py"
+      - "tests/test_floor00_loader.mjs"
+      - ".github/workflows/floor00-map-loader.yml"
+  push:
+    branches: ["main", "integration/mota112-floor00-map-bootstrap-20261219"]
+    paths:
+      - "data/original_floors.json"
+      - "core/floor00_loader.py"
+      - "web/floor00_loader.mjs"
+      - "tests/test_floor00_loader.py"
+      - "tests/test_floor00_loader.mjs"
+      - ".github/workflows/floor00-map-loader.yml"
+jobs:
+  map-loader:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Python Floor 00 loader
+        run: python -m unittest tests.test_floor00_loader -v
+      - name: JavaScript Floor 00 loader
+        run: node --test tests/test_floor00_loader.mjs
