@@ -97,9 +97,7 @@ process.stdout.write(JSON.stringify({result,state:game.state,before}));
         self.assertEqual(js_result["state"]["money"], js_result["before"]["money"])
         for temporary in ("life", "line", "mp", "display_kill", "key_flag"):
             self.assertNotIn(temporary, js_result["state"])
-        self.assertEqual(js_result["result"], {
-            **js_result["result"], "state": js_result["state"]
-        })
+        self.assertEqual(js_result["result"]["state"], js_result["state"])
 
     def test_each_unsafe_integer_encounter_field_is_rejected_on_both_runtimes(self):
         script = """
