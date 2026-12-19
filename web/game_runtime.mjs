@@ -110,8 +110,14 @@ export class GameRuntime {
     }
     const world = {...this.#state, life, line, mp, display_kill: 0, key_flag: 1};
     const result = resolveEncounterPipeline(world, arrowId, trustedMonsters, criticalRolls);
-    // A blocked preview is observational: never persist temporary encounter context.
-    if (!result.events?.length || result.events[0]?.event !== 'encounter_blocked') {
+    // The original boss-19 branch sets boss_kills before the encounter gate.
+    // Preserve that documented early side effect on rejection, but do not leak
+    // temporary context (life/line/mp/display_kill/key_flag) into live state.
+    if (result.events?.length && result.events[0]?.event === 'encounter_blocked') {
+      if (Object.hasOwn(result.state, 'boss_kills')) {
+        this.#state.boss_kills = result.state.boss_kills;
+      }
+    } else {
       this.#state = result.state;
     }
     return result;
