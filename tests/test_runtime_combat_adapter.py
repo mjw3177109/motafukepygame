@@ -63,7 +63,7 @@ process.stdout.write(JSON.stringify(result));
         game = GameRuntime()
         game.load_floor_for_replay(FLOORS, "22", 5, 5, STATS)
         before = game.state
-        with self.assertRaisesRegex(TypeError if False else ValueError, "encounter flags"):
+        with self.assertRaises(TypeError):
             game.resolve_encounter(2, TABLES["monsters"], [0], life=1, line=1, mp=0)
         with self.assertRaisesRegex(ValueError, "display_kill"):
             game.resolve_encounter(2, TABLES["monsters"], [0], life=1, line=1, mp=0, display_kill=1, key_flag=1)
@@ -93,7 +93,7 @@ process.stdout.write(JSON.stringify({missing,nonIdle,unchanged:JSON.stringify(ga
         tampered = json.loads(json.dumps(TABLES["monsters"]))
         tampered["0"][0] = 1
         with self.assertRaisesRegex(ValueError, "source-pinned original combat roster"):
-            game.resolve_encounter(2, tampered, [0, 0, 0], life=1, line=1, mp=0)
+            game.resolve_encounter(2, tampered, [0, 0, 0], life=1, line=1, mp=0, display_kill=0, key_flag=1)
         self.assertEqual(game.state, before)
 
     def test_modified_monster_roster_is_rejected_without_mutating_javascript_state(self):
