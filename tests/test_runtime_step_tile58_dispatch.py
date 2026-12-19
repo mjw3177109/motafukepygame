@@ -45,6 +45,39 @@ class RuntimeStepTile58DispatchTests(unittest.TestCase):
             game.step(2, OPEN_GATE)
         self.assertEqual(game.state, before)
 
+    def test_each_unsafe_integer_encounter_field_is_rejected_on_both_runtimes(self):
+        script = """
+import {GameRuntime} from './web/game_runtime.mjs';
+let raw=''; for await (const chunk of process.stdin) raw+=chunk;
+const x=JSON.parse(raw), game=new GameRuntime();
+game.loadFloorForReplay(x.payload,'22',5,7,x.stats);
+const before=game.state;
+let rejected=false;
+try { game.step(2,x.gate,{encounterContext:x.context}); } catch (error) { rejected=true; }
+process.stdout.write(JSON.stringify({rejected,state:game.state,before}));
+"""
+        for field in ("life", "line", "mp"):
+            with self.subTest(field=field):
+                game = GameRuntime()
+                game.load_floor_for_replay(FLOORS, "22", 5, 7, STATS)
+                before = game.state
+                unsafe_context = {**CONTEXT, field: (1 << 53)}
+                with self.assertRaisesRegex(ValueError, "safe integers"):
+                    game.step(2, OPEN_GATE, encounter_context=unsafe_context)
+                self.assertEqual(game.state, before)
+
+                completed = subprocess.run(
+                    ["node", "--input-type=module", "-e", script], cwd=ROOT,
+                    input=json.dumps({
+                        "payload": json.loads(FLOORS), "stats": STATS,
+                        "gate": OPEN_GATE, "context": unsafe_context,
+                    }),
+                    text=True, capture_output=True, check=True, timeout=30,
+                )
+                js_result = json.loads(completed.stdout)
+                self.assertTrue(js_result["rejected"], field)
+                self.assertEqual(js_result["state"], js_result["before"], field)
+
     def test_python_and_javascript_step_dispatch_match(self):
         payload = json.loads(FLOORS)
         game = GameRuntime()
