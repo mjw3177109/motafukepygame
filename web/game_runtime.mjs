@@ -134,10 +134,42 @@ export class GameRuntime {
     return {state: this.state, event: result.event, transition: result.transition};
   }
 
-  step(arrowId, inputFlags) {
+  step(arrowId, inputFlags, {encounterContext} = {}) {
     if (this.#state === null) throw new Error('reset must be called before step');
     if (!allowsNormalMove(inputFlags)) throw new InputBlockedError();
     const before = this.state;
+    const directions = {1:[0,-1],2:[0,1],3:[-1,0],4:[1,0]};
+    if (!Number.isSafeInteger(arrowId) || !Object.hasOwn(directions, arrowId)) {
+      return stepMoveArrow(before, arrowId);
+    }
+    const [dr, dc] = directions[arrowId];
+    const nr = before.row + dr, nc = before.col + dc;
+    if (nr >= 0 && nr < 11 && nc >= 0 && nc < 11) {
+      const tile = before.grid[nr][nc];
+      if ((tile >= 40 && tile <= 70) || tile === 188 || tile === 198) {
+        if (!encounterContext || typeof encounterContext !== 'object' ||
+            Array.isArray(encounterContext) ||
+            Object.keys(encounterContext).sort().join(',') !== 'critical_rolls,life,line,mp' ||
+            !Array.isArray(encounterContext.critical_rolls)) {
+          throw new TypeError('monster step requires explicit life, line, mp, critical_rolls');
+        }
+        const result = this.resolveEncounter(
+          arrowId, loadTrustedMonsters(), encounterContext.critical_rolls,
+          {life: encounterContext.life, line: encounterContext.line, mp: encounterContext.mp}
+        );
+        const after = this.state;
+        const changed_cells = [];
+        for (let row = 0; row < 11; row++) for (let col = 0; col < 11; col++) {
+          if (before.grid[row][col] !== after.grid[row][col]) {
+            changed_cells.push({row, col, before: before.grid[row][col], after: after.grid[row][col]});
+          }
+        }
+        return {
+          state: after, event: result.events[0].event, changed_cells, terminal: false,
+          encounter_preview: result.preview, encounter_events: result.events,
+        };
+      }
+    }
     const result = stepMoveArrow(before, arrowId);
     const after = result.state;
     const changed_cells = [];
