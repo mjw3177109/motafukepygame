@@ -45,6 +45,62 @@ class RuntimeStepTile58DispatchTests(unittest.TestCase):
             game.step(2, OPEN_GATE)
         self.assertEqual(game.state, before)
 
+    def test_floor19_boss19_pre_gate_flag_survives_blocked_encounter_on_both_runtimes(self):
+        payload = json.loads(FLOORS)
+        # Original Floor 19: [6][4] is a replay stand-in and [6][5] is Tile 59.
+        self.assertEqual(payload["floors"]["19"][6][4], 20)
+        self.assertEqual(payload["floors"]["19"][6][5], 59)
+
+        context = {"life": 1, "line": 21, "mp": 0, "critical_rolls": []}
+        game = GameRuntime()
+        game.load_floor_for_replay(FLOORS, "19", 6, 4, STATS)
+        before = game.state
+        result = game.step(2, OPEN_GATE, encounter_context=context)
+
+        self.assertEqual(result["event"], "encounter_blocked")
+        self.assertEqual(result["encounter_preview"]["enemy_id"], 19)
+        self.assertEqual(result["encounter_preview"]["reason"], "insufficient_attack")
+        self.assertEqual(game.state["boss_kills"], 1)
+        self.assertEqual(result["state"], game.state)
+        self.assertEqual(game.state["row"], before["row"])
+        self.assertEqual(game.state["col"], before["col"])
+        self.assertEqual(game.state["grid"], before["grid"])
+        self.assertEqual(game.state["hp"], before["hp"])
+        self.assertEqual(game.state["money"], before["money"])
+        for temporary in ("life", "line", "mp", "display_kill", "key_flag"):
+            self.assertNotIn(temporary, game.state)
+
+        script = """
+import {GameRuntime} from './web/game_runtime.mjs';
+let raw=''; for await (const chunk of process.stdin) raw+=chunk;
+const x=JSON.parse(raw), game=new GameRuntime();
+game.loadFloorForReplay(x.payload,'19',6,4,x.stats);
+const before=game.state;
+const result=game.step(2,x.gate,{encounterContext:x.context});
+process.stdout.write(JSON.stringify({result,state:game.state,before}));
+"""
+        completed = subprocess.run(
+            ["node", "--input-type=module", "-e", script], cwd=ROOT,
+            input=json.dumps({
+                "payload": payload, "stats": STATS,
+                "gate": OPEN_GATE, "context": context,
+            }),
+            text=True, capture_output=True, check=True, timeout=30,
+        )
+        js_result = json.loads(completed.stdout)
+        self.assertEqual(js_result["result"]["event"], "encounter_blocked")
+        self.assertEqual(js_result["result"]["encounter_preview"]["enemy_id"], 19)
+        self.assertEqual(js_result["result"]["encounter_preview"]["reason"], "insufficient_attack")
+        self.assertEqual(js_result["state"]["boss_kills"], 1)
+        self.assertEqual(js_result["state"]["grid"], js_result["before"]["grid"])
+        self.assertEqual(js_result["state"]["hp"], js_result["before"]["hp"])
+        self.assertEqual(js_result["state"]["money"], js_result["before"]["money"])
+        for temporary in ("life", "line", "mp", "display_kill", "key_flag"):
+            self.assertNotIn(temporary, js_result["state"])
+        self.assertEqual(js_result["result"], {
+            **js_result["result"], "state": js_result["state"]
+        })
+
     def test_each_unsafe_integer_encounter_field_is_rejected_on_both_runtimes(self):
         script = """
 import {GameRuntime} from './web/game_runtime.mjs';
