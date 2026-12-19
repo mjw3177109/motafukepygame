@@ -158,18 +158,53 @@ class GameRuntime:
         self._state = result["state"]
         return {"state": self.state, "event": result["event"], "transition": result["transition"]}
 
-    def step(self, arrow_id: int, input_flags: dict) -> dict:
-        """Apply a Flash arrow only when the original Button 856 gate is open.
+    def step(self, arrow_id: int, input_flags: dict, *, encounter_context: dict | None = None) -> dict:
+        """Dispatch a normal move, or a source-pinned monster tile with explicit context.
 
-        The same four-state gate is evidenced for Up/Down and Left/Right callers.
-        This still delegates only to the verified movement subset; unsupported
-        tiles, including monsters, remain fail-closed.
+        Encounter context is never inferred: callers must supply life/line/mp and
+        the deterministic Flash random(200) observations. This adapter still uses
+        the deterministic encounter replay pipeline, not a Flash frame clock.
         """
         if self._state is None:
             raise RuntimeError("reset must be called before step")
         if not allows_normal_move(input_flags):
             raise InputBlockedError("normal movement blocked by original Button 856 gate")
         before = self.state
+        directions = {1: (0, -1), 2: (0, 1), 3: (-1, 0), 4: (1, 0)}
+        if type(arrow_id) is not int or arrow_id not in directions:
+            return step_move_arrow(before, arrow_id)  # preserve the probe's exact validation error
+        dr, dc = directions[arrow_id]
+        nr, nc = before["row"] + dr, before["col"] + dc
+        if 0 <= nr < 11 and 0 <= nc < 11:
+            tile = before["grid"][nr][nc]
+            if 40 <= tile <= 70 or tile in (188, 198):
+                if type(encounter_context) is not dict or set(encounter_context) != {
+                    "life", "line", "mp", "critical_rolls"
+                }:
+                    raise ValueError("monster step requires explicit life, line, mp, critical_rolls")
+                result = self.resolve_encounter(
+                    arrow_id, _load_trusted_monsters(), encounter_context["critical_rolls"],
+                    life=encounter_context["life"], line=encounter_context["line"],
+                    mp=encounter_context["mp"],
+                )
+                after = self.state
+                changed_cells = []
+                for row in range(11):
+                    for col in range(11):
+                        if before["grid"][row][col] != after["grid"][row][col]:
+                            changed_cells.append({
+                                "row": row, "col": col,
+                                "before": before["grid"][row][col],
+                                "after": after["grid"][row][col],
+                            })
+                return {
+                    "state": after,
+                    "event": result["events"][0]["event"],
+                    "changed_cells": changed_cells,
+                    "terminal": False,
+                    "encounter_preview": result["preview"],
+                    "encounter_events": result["events"],
+                }
         result = step_move_arrow(before, arrow_id)
         after = result["state"]
         changed_cells = []
