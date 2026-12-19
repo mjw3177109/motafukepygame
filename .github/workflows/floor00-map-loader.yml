@@ -29,6 +29,6 @@ jobs:
         with:
           node-version: "22"
       - name: Python Floor 00 loader
-        run: python -m unittest tests.test_floor00_loader -v
+        run: python -m unittest discover -s tests -p 'test_floor00_loader.py' -v
       - name: JavaScript Floor 00 loader
         run: node --test tests/test_floor00_loader.mjs
