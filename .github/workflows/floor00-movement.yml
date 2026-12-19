@@ -1,0 +1,27 @@
+name: Floor 00 movement slice
+on:
+  pull_request:
+    paths:
+      - "core/movement_probe.py"
+      - "web/movement_probe.mjs"
+      - "tests/test_movement_probe.py"
+      - "tests/test_movement_probe.mjs"
+      - "tests/fixtures/movement_probe_cases.json"
+      - ".github/workflows/floor00-movement.yml"
+  push:
+    branches: ["main", "integration/mota112-floor00-movement-slice-20261219"]
+jobs:
+  movement-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Python movement vectors
+        run: python -m unittest discover -s tests -p "test_movement_probe.py" -v
+      - name: JavaScript movement vectors
+        run: node --test tests/test_movement_probe.mjs
