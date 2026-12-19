@@ -44,6 +44,14 @@ class BattleTimelineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "max_actions"):
             replay_to_victory(longer_battle, longer["rolls"], 1)
 
+    def test_python_matches_javascript_strict_fresh_battle_counter(self):
+        case = CASES[0]
+        battle = begin_battle(case["monster"], case["hero"], case["life"])
+        for invalid in (False, 0.0, "0", None):
+            with self.subTest(kill_number=invalid):
+                with self.assertRaisesRegex(ValueError, "fresh frame1"):
+                    replay_to_victory({**battle, "kill_number": invalid}, case["rolls"])
+
     def test_max_actions_matches_javascript_safe_integer_boundary(self):
         case = CASES[0]
         battle = begin_battle(case["monster"], case["hero"], case["life"])
