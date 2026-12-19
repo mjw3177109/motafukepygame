@@ -115,7 +115,7 @@ class GameRuntime:
         self._state.update({"floor_id": floor_id, "grid": grid, "row": row, "col": col})
         return self.state
 
-    def resolve_encounter(self, arrow_id: int, monsters: dict, critical_rolls: list, *, life: int, line: int, mp: int) -> dict:
+    def resolve_encounter(self, arrow_id: int, monsters: dict, critical_rolls: list, *, life: int, line: int, mp: int, display_kill: int, key_flag: int) -> dict:
         """Run the audited deterministic encounter pipeline against this runtime state.
 
         life/line/mp are explicit original-game context inputs: this adapter does
@@ -124,13 +124,15 @@ class GameRuntime:
         """
         if self._state is None:
             raise RuntimeError("reset must be called before resolve_encounter")
-        if any(type(v) is not int or v < 0 or v > (1 << 53) - 1 for v in (life, line, mp)):
-            raise ValueError("life, line and mp must be explicit nonnegative safe integers")
+        if any(type(v) is not int or v < 0 or v > (1 << 53) - 1 for v in (life, line, mp, display_kill, key_flag)):
+            raise ValueError("life, line, mp and encounter flags must be explicit nonnegative safe integers")
+        if display_kill != 0:
+            raise ValueError("display_kill must be explicitly idle (0) before encounter")
         trusted_monsters = _load_trusted_monsters()
         if type(monsters) is not dict or _canonical_json(monsters) != _canonical_json(trusted_monsters):
             raise ValueError("monsters must exactly match the source-pinned original combat roster")
         world = {**self._state, "life": life, "line": line, "mp": mp,
-                 "display_kill": 0, "key_flag": 1}
+                 "display_kill": display_kill, "key_flag": key_flag}
         result = resolve_encounter_pipeline(world, arrow_id, monsters, critical_rolls)
         # The original boss-19 branch sets boss_kills before the encounter gate.
         # Preserve that documented early side effect on rejection, but do not leak
@@ -183,13 +185,14 @@ class GameRuntime:
             tile = before["grid"][nr][nc]
             if 40 <= tile <= 70 or tile in (188, 198):
                 if type(encounter_context) is not dict or set(encounter_context) != {
-                    "life", "line", "mp", "critical_rolls"
+                    "life", "line", "mp", "critical_rolls", "display_kill", "key_flag"
                 }:
-                    raise ValueError("monster step requires explicit life, line, mp, critical_rolls")
+                    raise ValueError("monster step requires explicit life, line, mp, critical_rolls, display_kill, key_flag")
                 result = self.resolve_encounter(
                     arrow_id, _load_trusted_monsters(), encounter_context["critical_rolls"],
                     life=encounter_context["life"], line=encounter_context["line"],
-                    mp=encounter_context["mp"],
+                    mp=encounter_context["mp"], display_kill=encounter_context["display_kill"],
+                    key_flag=encounter_context["key_flag"],
                 )
                 after = self.state
                 changed_cells = []
