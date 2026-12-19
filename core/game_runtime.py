@@ -132,9 +132,13 @@ class GameRuntime:
         world = {**self._state, "life": life, "line": line, "mp": mp,
                  "display_kill": 0, "key_flag": 1}
         result = resolve_encounter_pipeline(world, arrow_id, monsters, critical_rolls)
-        # A blocked preview is observational: do not persist its temporary context
-        # fields (life/line/mp/display_kill/key_flag) into the live runtime state.
-        if not result["events"] or result["events"][0].get("event") != "encounter_blocked":
+        # The original boss-19 branch sets boss_kills before the encounter gate.
+        # Preserve that documented early side effect on rejection, but do not leak
+        # temporary context (life/line/mp/display_kill/key_flag) into live state.
+        if result["events"] and result["events"][0].get("event") == "encounter_blocked":
+            if "boss_kills" in result["state"]:
+                self._state["boss_kills"] = result["state"]["boss_kills"]
+        else:
             self._state = result["state"]
         return result
 
