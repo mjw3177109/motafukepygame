@@ -17,7 +17,7 @@ def replay_to_victory(initial_battle: dict, critical_rolls: list, max_actions: i
     Thus a killing hero attack does NOT automatically get a final retaliation.
     This probe stops at frame35; frame54 and rewards remain separate transitions.
     """
-    if not isinstance(initial_battle, dict) or initial_battle.get("kill_number") != 0:
+    if not isinstance(initial_battle, dict) or type(initial_battle.get("kill_number")) is not int or initial_battle["kill_number"] != 0:
         raise ValueError("requires a fresh frame1 battle snapshot")
     if type(initial_battle.get("left_hp")) is not int or initial_battle["left_hp"] <= 0:
         raise ValueError("requires a living original monster")
