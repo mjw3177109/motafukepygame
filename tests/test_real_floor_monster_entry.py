@@ -26,7 +26,7 @@ class RuntimeEncounterDispatchTests(unittest.TestCase):
         game.load_floor_for_replay(FLOORS_TEXT, "22", 5, 7, STATS)
         before = game.state
         result = game.resolve_encounter(
-            2, TABLES["monsters"], [], life=1, line=1, mp=0,
+            2, TABLES["monsters"], [], life=1, line=1, mp=0, display_kill=0, key_flag=1,
         )
         self.assertEqual(result["preview"]["enemy_id"], 18)
         self.assertFalse(result["preview"]["can_start"])
@@ -50,7 +50,7 @@ const tables=JSON.parse(fs.readFileSync('./data/original_combat_tables.json','ut
 const game=new GameRuntime();
 game.loadFloorForReplay(floors,'22',5,7,{hp:1000,attack:10,defense:10});
 const before=game.state;
-const result=game.resolveEncounter(2,tables.monsters,[],{life:1,line:1,mp:0});
+const result=game.resolveEncounter(2,tables.monsters,[],{life:1,line:1,mp:0,display_kill:0,key_flag:1});
 process.stdout.write(JSON.stringify({
   tile:floors.floors['22'][5][8],enemy_id:result.preview.enemy_id,
   can_start:result.preview.can_start,reason:result.preview.reason,
