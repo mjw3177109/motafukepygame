@@ -27,6 +27,18 @@ class BattleFrameProbeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             step_battle_frame(CASES[1]['state'], 0)
 
+    def test_python_matches_javascript_safe_integer_boundary(self):
+        unsafe = 2**53
+        with self.assertRaisesRegex(ValueError, "six-field"):
+            begin_battle([unsafe, 20, 1, 1, 1, "绿头怪"], {"hp": 5, "attack": 11, "defense": 10}, 0)
+        with self.assertRaisesRegex(ValueError, "hero requires"):
+            begin_battle([10, 20, 1, 1, 1, "绿头怪"], {"hp": unsafe, "attack": 11, "defense": 10}, 0)
+        with self.assertRaisesRegex(ValueError, "life"):
+            begin_battle([10, 20, 1, 1, 1, "绿头怪"], {"hp": 5, "attack": 11, "defense": 10}, unsafe)
+        snapshot = dict(CASES[0]["state"], right_hp=unsafe)
+        with self.assertRaisesRegex(ValueError, "snapshot"):
+            step_battle_frame(snapshot, 199)
+
     def test_bad_state_rejected(self):
         with self.assertRaises(ValueError):
             step_battle_frame({'left_hp': 10})

@@ -23,7 +23,7 @@ def replay_to_victory(initial_battle: dict, critical_rolls: list, max_actions: i
         raise ValueError("requires a living original monster")
     if type(initial_battle.get("kill_right")) is not int or initial_battle["kill_right"] <= 0:
         raise ValueError("requires positive verified hero damage")
-    if type(max_actions) is not int or max_actions <= 0:
+    if type(max_actions) is not int or not 0 < max_actions <= (2**53 - 1):
         raise ValueError("max_actions must be a positive integer")
     if not isinstance(critical_rolls, list) or any(type(v) is not int or not 0 <= v < 200 for v in critical_rolls):
         raise ValueError("critical_rolls must be a list of Flash random(200) results")

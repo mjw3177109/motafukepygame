@@ -44,6 +44,12 @@ class BattleTimelineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "max_actions"):
             replay_to_victory(longer_battle, longer["rolls"], 1)
 
+    def test_max_actions_matches_javascript_safe_integer_boundary(self):
+        case = CASES[0]
+        battle = begin_battle(case["monster"], case["hero"], case["life"])
+        with self.assertRaisesRegex(ValueError, "max_actions"):
+            replay_to_victory(battle, case["rolls"], 2**53)
+
     def test_encounter_through_reward_without_phantom_retaliation(self):
         monster = CASES[0]["monster"]
         grid = [[0] * 11 for _ in range(11)]
