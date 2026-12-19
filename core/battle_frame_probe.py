@@ -11,17 +11,21 @@ _FIELDS = ("left_hp", "left_gong", "left_fang", "right_hp", "right_gong",
            "right_fang", "life", "kill_left", "kill_right", "kill_number")
 
 
+def _safe_integer(value) -> bool:
+    return type(value) is int and -(2**53 - 1) <= value <= (2**53 - 1)
+
+
 def begin_battle(monster: list, hero: dict, life: int) -> dict:
     """Mirror sprite frame 1: left=monster, right=hero, hero attacks first.
 
     The caller must separately check original encounter entry conditions and
     apply any special immediate damage from Move_arrow before calling this.
     """
-    if not isinstance(monster, list) or len(monster) != 6 or any(type(v) is not int for v in monster[:5]) or not isinstance(monster[5], str):
+    if not isinstance(monster, list) or len(monster) != 6 or any(not _safe_integer(v) for v in monster[:5]) or not isinstance(monster[5], str):
         raise ValueError("expected raw six-field boss_man entry")
-    if not isinstance(hero, dict) or any(type(hero.get(k)) is not int for k in ("hp", "attack", "defense")):
+    if not isinstance(hero, dict) or any(not _safe_integer(hero.get(k)) for k in ("hp", "attack", "defense")):
         raise ValueError("hero requires integer hp, attack and defense")
-    if type(life) is not int or life < 0:
+    if not _safe_integer(life) or life < 0:
         raise ValueError("life must be a nonnegative integer")
     left_hp, left_gong, left_fang = monster[:3]
     right_hp, right_gong, right_fang = hero["hp"], hero["attack"], hero["defense"]
@@ -38,7 +42,7 @@ def step_battle_frame(snapshot: dict, critical_roll: int | None = None) -> dict:
     original's frame-34 loop and frame-35/54 transition are intentionally not
     simulated. jump_to_35 reports the exact frame-24 gotoAndPlay condition.
     """
-    if not isinstance(snapshot, dict) or any(type(snapshot.get(k)) is not int for k in _FIELDS):
+    if not isinstance(snapshot, dict) or any(not _safe_integer(snapshot.get(k)) for k in _FIELDS):
         raise ValueError("battle snapshot requires integer original fields")
     if snapshot["kill_number"] < 0 or snapshot["life"] < 0 or snapshot["kill_left"] < 0 or snapshot["kill_right"] < 0:
         raise ValueError("invalid battle counters or damage")
