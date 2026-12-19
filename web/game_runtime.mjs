@@ -98,17 +98,19 @@ export class GameRuntime {
     return this.state;
   }
 
-  resolveEncounter(arrowId, monsters, criticalRolls, {life, line, mp} = {}) {
+  resolveEncounter(arrowId, monsters, criticalRolls, {life, line, mp, display_kill, key_flag} = {}) {
     if (this.#state === null) throw new Error('reset must be called before resolveEncounter');
-    if (![life, line, mp].every(Number.isSafeInteger) || life < 0 || line < 0 || mp < 0) {
-      throw new TypeError('life, line and mp must be explicit nonnegative safe integers');
+    if (![life, line, mp, display_kill, key_flag].every(Number.isSafeInteger) ||
+        life < 0 || line < 0 || mp < 0 || display_kill < 0 || key_flag < 0) {
+      throw new TypeError('life, line, mp and encounter flags must be explicit nonnegative safe integers');
     }
+    if (display_kill !== 0) throw new TypeError('display_kill must be explicitly idle (0) before encounter');
     const trustedMonsters = loadTrustedMonsters();
     if (!monsters || typeof monsters !== 'object' || Array.isArray(monsters) ||
         canonical(monsters) !== canonical(trustedMonsters)) {
       throw new TypeError('monsters must exactly match the source-pinned original combat roster');
     }
-    const world = {...this.#state, life, line, mp, display_kill: 0, key_flag: 1};
+    const world = {...this.#state, life, line, mp, display_kill, key_flag};
     const result = resolveEncounterPipeline(world, arrowId, trustedMonsters, criticalRolls);
     // The original boss-19 branch sets boss_kills before the encounter gate.
     // Preserve that documented early side effect on rejection, but do not leak
@@ -155,13 +157,14 @@ export class GameRuntime {
       if ((tile >= 40 && tile <= 70) || tile === 188 || tile === 198) {
         if (!encounterContext || typeof encounterContext !== 'object' ||
             Array.isArray(encounterContext) ||
-            Object.keys(encounterContext).sort().join(',') !== 'critical_rolls,life,line,mp' ||
+            Object.keys(encounterContext).sort().join(',') !== 'critical_rolls,display_kill,key_flag,life,line,mp' ||
             !Array.isArray(encounterContext.critical_rolls)) {
-          throw new TypeError('monster step requires explicit life, line, mp, critical_rolls');
+          throw new TypeError('monster step requires explicit life, line, mp, critical_rolls, display_kill, key_flag');
         }
         const result = this.resolveEncounter(
           arrowId, loadTrustedMonsters(), encounterContext.critical_rolls,
-          {life: encounterContext.life, line: encounterContext.line, mp: encounterContext.mp}
+          {life: encounterContext.life, line: encounterContext.line, mp: encounterContext.mp,
+           display_kill: encounterContext.display_kill, key_flag: encounterContext.key_flag}
         );
         const after = this.state;
         const changed_cells = [];
