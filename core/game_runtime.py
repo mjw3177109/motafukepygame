@@ -124,8 +124,8 @@ class GameRuntime:
         """
         if self._state is None:
             raise RuntimeError("reset must be called before resolve_encounter")
-        if any(type(v) is not int for v in (life, line, mp)) or life < 0 or line < 0 or mp < 0:
-            raise ValueError("life, line and mp must be explicit nonnegative integers")
+        if any(type(v) is not int or v < 0 or v > (1 << 53) - 1 for v in (life, line, mp)):
+            raise ValueError("life, line and mp must be explicit nonnegative safe integers")
         trusted_monsters = _load_trusted_monsters()
         if type(monsters) is not dict or _canonical_json(monsters) != _canonical_json(trusted_monsters):
             raise ValueError("monsters must exactly match the source-pinned original combat roster")
