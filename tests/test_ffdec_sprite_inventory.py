@@ -8,7 +8,7 @@ from scripts.ffdec.build_sprite_inventory import build_inventory
 
 
 def png_stub(width=2, height=3):
-    return b"\\x89PNG\\r\\n\\x1a\\n" + b"\\x00\\x00\\x00\\x0dIHDR" + width.to_bytes(4, "big") + height.to_bytes(4, "big") + b"\\x08\\x06\\x00\\x00\\x00"
+    return b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\x0dIHDR" + width.to_bytes(4, "big") + height.to_bytes(4, "big") + b"\x08\x06\x00\x00\x00"
 
 
 class SpriteInventoryTests(unittest.TestCase):
@@ -18,7 +18,7 @@ class SpriteInventoryTests(unittest.TestCase):
             first = png_stub()
             second = png_stub(4, 5)
             with zipfile.ZipFile(path, "w") as archive:
-                archive.writestr("source-sha256.txt", "abc  game.swf\\ndef  FFDec/ffdec.jar\\n")
+                archive.writestr("source-sha256.txt", "abc  game.swf\ndef  FFDec/ffdec.jar\n")
                 archive.writestr("resources/sprites/DefineSprite_223_mt_00/1.png", first)
                 archive.writestr("resources/sprites/DefineSprite_223_mt_00/2.png", second)
                 archive.writestr("resources/sprites/DefineSprite_999_mt_say_01/1.png", first)
