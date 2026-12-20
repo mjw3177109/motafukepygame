@@ -40,6 +40,12 @@ jobs:
           test "$count" -gt 0
           test "$script_count" -gt 0
           find artifacts/ffdec-export/resources/scripts -type f -name '*.as' -print | LC_ALL=C sort > artifacts/ffdec-export/as1-as2-script-index.txt
+      - name: Extract Floor 00 from actual FFDec ActionScript
+        run: |
+          python scripts/ffdec/extract_floor_maps.py \
+            artifacts/ffdec-export/resources/scripts/frame_4346/DoAction.as \
+            00 artifacts/ffdec-export/floor00-map.json
+          test -s artifacts/ffdec-export/floor00-map.json
       - name: Dump SWF tag inventory
         run: |
           java -Xmx4g -jar FFDec/ffdec.jar -cli -dumpSWF game.swf > artifacts/ffdec-export/swf-tags.txt
@@ -58,6 +64,7 @@ jobs:
             echo "## FFDec export"
             echo "- Resource files: $count"
             echo "- Exported ActionScript files: $script_count"
+            echo "- Floor 00 map extracted from FFDec output: present"
             echo "- Case-safe staged files (including path manifest): $staged_count"
             echo "- SWF tag dump: present"
             echo "- Source fingerprints: present"
