@@ -54,3 +54,30 @@ Artifact 保留 14 天；不把自动生成的二进制资源提交进 Git。需
 ## 验收边界
 
 FFDec 导出成功只证明工具能读取 SWF 并产生资源；不证明素材映射、地图 Tile 映射、ActionScript 事件语义或 Flash 运行时行为已复刻。Pygame 与 Canvas renderer 必须依据导出结果建立明确的 Character ID / frame / tile provenance，再增加逐项 golden tests。
+
+
+## Sprite frame inventory (Run 50635446401)
+
+Run `50635446401` completed successfully on 2026-12-20. Its artifact is `mota112-original-swf-ffdec-export` (ID `17370811174`, ZIP digest `fdaac79c40171c57007cbb07004ae63b9fb9a72cc1ef9769140dff9e34ad6632`). A local inspection found 13,971 ZIP entries and no case-folded path collisions.
+
+`scripts/ffdec/build_sprite_inventory.py` creates a deterministic JSON inventory from that artifact ZIP. It records Character ID, `mt_*` alias, ordered frame number, exported PNG path, SHA-256, and PNG dimensions. It deliberately leaves `runtime_binding_approved` and `visual_parity_verified` false.
+
+Measured from this artifact:
+- 116 Sprite directories with an `mt_*` alias.
+- 100 numeric aliases (`mt_00` ... including non-contiguous IDs).
+- 16 non-numeric `mt_*` utility aliases.
+- 2,645 exported Sprite frame PNGs.
+- 0 Tile-to-Sprite runtime bindings are approved by this inventory.
+
+This resolves the earlier 84-versus-100 count confusion: 84 was the earlier scoped required-floor alias set; 100 is the numeric `mt_*` alias count in the full current export. The 16 non-numeric aliases are UI/dialogue/utility symbols and must not be silently counted as floor tile IDs. Neither 84 nor 100 is a verified Tile mapping count.
+
+Reproduce locally after downloading the artifact:
+```bash
+python scripts/ffdec/build_sprite_inventory.py artifact.zip sprite-inventory.json \
+  --run-id 50635446401 \
+  --artifact-id 17370811174 \
+  --artifact-sha256 fdaac79c40171c57007cbb07004ae63b9fb9a72cc1ef9769140dff9e34ad6632
+python -m unittest tests.test_ffdec_sprite_inventory -v
+```
+
+The inventory is structural provenance only. It does not infer Tile IDs from alias names and does not approve any visual/runtime binding.
