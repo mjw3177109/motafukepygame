@@ -1,0 +1,30 @@
+name: Tile 24 source-gated review trace
+on:
+  pull_request:
+    paths:
+      - "tools/audit_tile24_branch_order.py"
+      - "tools/trace_tile24_states.py"
+      - "web/tile24_state_probe.mjs"
+      - "tests/fixtures/tile24_state_cases.json"
+      - "tests/test_audit_tile24_branch_order.py"
+      - "tests/test_trace_tile24_states.py"
+      - "tests/test_tile24_shared_cases.py"
+      - "tests/test_tile24_state_probe.mjs"
+      - ".github/workflows/tile24-review-trace.yml"
+  push:
+    branches: ["main", "integration/mota112-tile24-review-trace-20261220"]
+jobs:
+  tile24-review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Python source audit and shared synthetic traces
+        run: python -m unittest discover -s tests -p 'test_*tile24*.py' -v
+      - name: JavaScript shared synthetic traces
+        run: node --test tests/test_tile24_state_probe.mjs
