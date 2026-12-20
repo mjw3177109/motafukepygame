@@ -16,8 +16,10 @@ permissions:
 jobs:
   export-original-swf:
     runs-on: ubuntu-latest
-    # A full SWF export takes ~25 minutes on the current hosted runner.
-    # Keep a generous budget for the subsequent tag and AS2 dumps.
+    # The full resource export takes ~20-26 minutes. Do not run FFDec's
+    # second full -dumpAS2 pass: it repeats decompilation across the whole SWF
+    # and exceeded the hosted runner's effective execution window. -export all
+    # already emits the per-frame AS1/AS2 .as files used by this project.
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
@@ -29,28 +31,29 @@ jobs:
         run: |
           mkdir -p artifacts/ffdec-export
           sha256sum game.swf FFDec/ffdec.jar | tee artifacts/ffdec-export/source-sha256.txt
-      - name: Export original SWF resources
+      - name: Export original SWF resources and scripts
         run: |
           java -Xmx4g -jar FFDec/ffdec.jar -cli -export all artifacts/ffdec-export/resources game.swf
           count="$(find artifacts/ffdec-export/resources -type f | wc -l)"
+          script_count="$(find artifacts/ffdec-export/resources/scripts -type f -name '*.as' 2>/dev/null | wc -l)"
           echo "Exported resource files: $count"
+          echo "Exported ActionScript files: $script_count"
           test "$count" -gt 0
+          test "$script_count" -gt 0
+          find artifacts/ffdec-export/resources/scripts -type f -name '*.as' -print | LC_ALL=C sort > artifacts/ffdec-export/as1-as2-script-index.txt
       - name: Dump SWF tag inventory
         run: |
           java -Xmx4g -jar FFDec/ffdec.jar -cli -dumpSWF game.swf > artifacts/ffdec-export/swf-tags.txt
           test -s artifacts/ffdec-export/swf-tags.txt
-      - name: Dump ActionScript 1/2
-        run: |
-          java -Xmx4g -jar FFDec/ffdec.jar -cli -dumpAS2 game.swf > artifacts/ffdec-export/as1-as2-dump.txt
-          test -s artifacts/ffdec-export/as1-as2-dump.txt
       - name: Summarize export
         run: |
           count="$(find artifacts/ffdec-export/resources -type f | wc -l)"
+          script_count="$(wc -l < artifacts/ffdec-export/as1-as2-script-index.txt)"
           {
             echo "## FFDec export"
             echo "- Resource files: $count"
+            echo "- Exported ActionScript files: $script_count"
             echo "- SWF tag dump: present"
-            echo "- AS1/AS2 dump: present"
             echo "- Source fingerprints: present"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
