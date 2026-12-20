@@ -2,12 +2,12 @@ name: FFDec source export
 
 on:
   workflow_dispatch:
-  pull_request:
+  # This workflow is intentionally self-hosted on its feature branch because
+  # main does not yet contain any Actions workflow files.
+  push:
     branches:
-      - main
+      - automation/mota112-ffdec-source-export-20261220
     paths:
-      - "game.swf"
-      - "FFDec/ffdec.jar"
       - ".github/workflows/ffdec-source-export.yml"
 
 permissions:
