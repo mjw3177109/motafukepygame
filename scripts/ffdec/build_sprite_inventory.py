@@ -11,11 +11,11 @@ import zipfile
 from collections import defaultdict
 from pathlib import PurePosixPath
 
-SPRITE_RE = re.compile(r"^resources/sprites/DefineSprite_(?P<id>\\d+)_(?P<alias>mt_[^/]+)/(?P<frame>\\d+)\\.png$")
+SPRITE_RE = re.compile(r"^resources/sprites/DefineSprite_(?P<id>\d+)_(?P<alias>mt_[^/]+)/(?P<frame>\d+)\.png$")
 
 
 def _png_dimensions(data: bytes, path: str) -> tuple[int, int]:
-    if len(data) < 24 or data[:8] != b"\\x89PNG\\r\\n\\x1a\\n" or data[12:16] != b"IHDR":
+    if len(data) < 24 or data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
         raise ValueError(f"not a valid PNG header: {path}")
     return struct.unpack(">II", data[16:24])
 
@@ -64,7 +64,7 @@ def build_inventory(zip_path: str, *, run_id: int | None = None, artifact_id: in
             })
 
         aliases = {item["alias"] for item in sprites}
-        numeric = sorted((a for a in aliases if re.fullmatch(r"mt_\\d+", a)), key=lambda a: int(a[3:]))
+        numeric = sorted((a for a in aliases if re.fullmatch(r"mt_\d+", a)), key=lambda a: int(a[3:]))
         non_numeric = sorted(aliases - set(numeric))
         return {
             "schema_version": 1,
@@ -95,9 +95,9 @@ def main() -> int:
     parser.add_argument("--artifact-sha256")
     args = parser.parse_args()
     inventory = build_inventory(args.artifact_zip, run_id=args.run_id, artifact_id=args.artifact_id, artifact_sha256=args.artifact_sha256)
-    with open(args.output_json, "w", encoding="utf-8", newline="\\n") as handle:
+    with open(args.output_json, "w", encoding="utf-8", newline="\n") as handle:
         json.dump(inventory, handle, ensure_ascii=False, indent=2, sort_keys=True)
-        handle.write("\\n")
+        handle.write("\n")
     print(
         f"Indexed {inventory['sprite_directory_count']} Sprite directories; "
         f"{inventory['numeric_mt_alias_count']} numeric mt_* aliases; "
