@@ -36,6 +36,11 @@ class Floor00SessionTests(unittest.TestCase):
         self.assertEqual((state["row"], state["col"]), (9, 5))
         self.assertEqual(state["grid"][9][5], 99)
 
+    def test_malformed_state_error_is_not_misclassified_as_unsupported_tile(self):
+        self.session._state["keys"] = None
+        with self.assertRaisesRegex(ValueError, "safe-integer key inventory"):
+            self.session.step(4)
+
     def test_invalid_arrow_rejected(self):
         with self.assertRaises(ValueError):
             self.session.step(True)
