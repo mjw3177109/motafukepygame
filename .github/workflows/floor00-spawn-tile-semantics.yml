@@ -1,0 +1,25 @@
+name: Floor 00 spawn-adjacent source semantics
+on:
+  pull_request:
+    paths:
+      - "tests/fixtures/floor00_spawn_tile_semantics.as"
+      - "tools/audit_floor00_spawn_tile_semantics.py"
+      - "tests/test_floor00_spawn_tile_semantics.py"
+      - ".github/workflows/floor00-spawn-tile-semantics.yml"
+  push:
+    branches: ["main", "integration/mota112-floor00-tile-semantics-20261219"]
+    paths:
+      - "tests/fixtures/floor00_spawn_tile_semantics.as"
+      - "tools/audit_floor00_spawn_tile_semantics.py"
+      - "tests/test_floor00_spawn_tile_semantics.py"
+      - ".github/workflows/floor00-spawn-tile-semantics.yml"
+jobs:
+  source-semantics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Floor 00 source semantics regression
+        run: python -m unittest discover -s tests -p 'test_floor00_spawn_tile_semantics.py' -v
