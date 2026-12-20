@@ -39,3 +39,9 @@ test("reset restores source spawn",()=>{
 test("invalid arrow is rejected",()=>{
   assert.throws(()=>new Floor00Session(payload).step(true));
 });
+
+test("malformed state errors are not misclassified as unsupported tiles",()=>{
+  const session=new Floor00Session(payload);
+  session.state.keys=null;
+  assert.throws(()=>session.step(4),/safe-integer key inventory/);
+});
