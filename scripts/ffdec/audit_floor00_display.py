@@ -7,7 +7,7 @@ from pathlib import Path
 EXPECTED_SOURCE_SHA256 = "0de19a0338cd966446acb4fd2acb82f82cf77992c8839356e17afc8f3085d034"
 
 def extract_function(source: str, name: str) -> str:
-    match = re.search(r"\\bfunction\\s+" + re.escape(name) + r"\\s*\\([^)]*\\)\\s*\\{", source)
+    match = re.search(r"\bfunction\\s+" + re.escape(name) + r"\s*\\([^)]*\\)\\s*\\{", source)
     if not match:
         raise ValueError(f"missing function: {name}")
     start = match.start()
@@ -17,7 +17,7 @@ def extract_function(source: str, name: str) -> str:
         char = source[index]
         if quote:
             if escaped: escaped = False
-            elif char == "\\\\": escaped = True
+            elif char == "\\": escaped = True
             elif char == quote: quote = None
             continue
         if char in ("'", '"'): quote = char
@@ -28,7 +28,7 @@ def extract_function(source: str, name: str) -> str:
     raise ValueError(f"unterminated function: {name}")
 
 def compact(text: str) -> str:
-    return re.sub(r"\\s+", "", text)
+    return re.sub(r"\s+", "", text)
 
 def audit_source(source: str, *, require_pinned_hash: bool = True) -> dict:
     source_hash = hashlib.sha256(source.encode("utf-8")).hexdigest()
@@ -83,7 +83,7 @@ def main() -> int:
     args = parser.parse_args()
     source = Path(args.source).read_text(encoding="utf-8")
     result = audit_source(source)
-    Path(args.output).write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    Path(args.output).write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("Floor 00 SetLineDisplay/CopyMovie source audit passed (static evidence only)")
     return 0
 
