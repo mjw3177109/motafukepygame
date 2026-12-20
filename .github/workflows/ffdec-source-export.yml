@@ -2,13 +2,13 @@ name: FFDec source export
 
 on:
   workflow_dispatch:
-  # This workflow is intentionally self-hosted on its feature branch because
-  # main does not yet contain any Actions workflow files.
   push:
     branches:
       - automation/mota112-ffdec-source-export-20261220
     paths:
       - ".github/workflows/ffdec-source-export.yml"
+      - "scripts/ffdec/**"
+      - "tests/test_ffdec_artifact_paths.py"
 
 permissions:
   contents: read
@@ -16,10 +16,6 @@ permissions:
 jobs:
   export-original-swf:
     runs-on: ubuntu-latest
-    # The full resource export takes ~20-26 minutes. Do not run FFDec's
-    # second full -dumpAS2 pass: it repeats decompilation across the whole SWF
-    # and exceeded the hosted runner's effective execution window. -export all
-    # already emits the per-frame AS1/AS2 .as files used by this project.
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
@@ -45,20 +41,27 @@ jobs:
         run: |
           java -Xmx4g -jar FFDec/ffdec.jar -cli -dumpSWF game.swf > artifacts/ffdec-export/swf-tags.txt
           test -s artifacts/ffdec-export/swf-tags.txt
+      - name: Test and stage case-safe artifact
+        run: |
+          python -m unittest tests.test_ffdec_artifact_paths -v
+          python scripts/ffdec/normalize_artifact_paths.py artifacts/ffdec-export artifacts/ffdec-artifact
+          test -s artifacts/ffdec-artifact/artifact-path-map.json
       - name: Summarize export
         run: |
           count="$(find artifacts/ffdec-export/resources -type f | wc -l)"
           script_count="$(wc -l < artifacts/ffdec-export/as1-as2-script-index.txt)"
+          staged_count="$(find artifacts/ffdec-artifact -type f | wc -l)"
           {
             echo "## FFDec export"
             echo "- Resource files: $count"
             echo "- Exported ActionScript files: $script_count"
+            echo "- Case-safe staged files (including path manifest): $staged_count"
             echo "- SWF tag dump: present"
             echo "- Source fingerprints: present"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
         with:
           name: mota112-original-swf-ffdec-export
-          path: artifacts/ffdec-export/
+          path: artifacts/ffdec-artifact/
           if-no-files-found: error
           retention-days: 14
