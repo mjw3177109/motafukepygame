@@ -7,7 +7,7 @@ from pathlib import Path
 EXPECTED_SOURCE_SHA256 = "0de19a0338cd966446acb4fd2acb82f82cf77992c8839356e17afc8f3085d034"
 
 def extract_function(source: str, name: str) -> str:
-    match = re.search(r"\bfunction\\s+" + re.escape(name) + r"\s*\\([^)]*\\)\\s*\\{", source)
+    match = re.search(r"\bfunction\s+" + re.escape(name) + r"\s*\([^)]*\)\s*\{", source)
     if not match:
         raise ValueError(f"missing function: {name}")
     start = match.start()
