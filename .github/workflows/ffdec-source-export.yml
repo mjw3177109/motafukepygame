@@ -11,6 +11,7 @@ on:
       - "tests/test_ffdec_artifact_paths.py"
       - "tests/test_ffdec_sprite_inventory.py"
       - "tests/test_ffdec_floor_map_extraction.py"
+      - "tests/test_ffdec_floor00_display_audit.py"
       - "tests/fixtures/**"
       - "tests/fixtures/floor00_expected_map.json"
       - "scripts/ffdec/verify_floor_map.py"
@@ -49,13 +50,15 @@ jobs:
             00 artifacts/ffdec-export/floor00-map.json
           test -s artifacts/ffdec-export/floor00-map.json
           python scripts/ffdec/verify_floor_map.py artifacts/ffdec-export/floor00-map.json tests/fixtures/floor00_expected_map.json
+          python scripts/ffdec/audit_floor00_display.py artifacts/ffdec-export/resources/scripts/frame_4346/DoAction_2.as artifacts/ffdec-export/floor00-display-rules.json
+          test -s artifacts/ffdec-export/floor00-display-rules.json
       - name: Dump SWF tag inventory
         run: |
           java -Xmx4g -jar FFDec/ffdec.jar -cli -dumpSWF game.swf > artifacts/ffdec-export/swf-tags.txt
           test -s artifacts/ffdec-export/swf-tags.txt
       - name: Test and stage case-safe artifact
         run: |
-          python -m unittest tests.test_ffdec_artifact_paths tests.test_ffdec_sprite_inventory tests.test_ffdec_floor_map_extraction -v
+          python -m unittest tests.test_ffdec_artifact_paths tests.test_ffdec_sprite_inventory tests.test_ffdec_floor_map_extraction tests.test_ffdec_floor00_display_audit -v
           python scripts/ffdec/normalize_artifact_paths.py artifacts/ffdec-export artifacts/ffdec-artifact
           test -s artifacts/ffdec-artifact/artifact-path-map.json
       - name: Summarize export
@@ -67,7 +70,8 @@ jobs:
             echo "## FFDec export"
             echo "- Resource files: $count"
             echo "- Exported ActionScript files: $script_count"
-            echo "- Floor 00 map extracted from FFDec output: present"
+            echo "- Floor 00 map extracted and independently verified: present"
+            echo "- Floor 00 SetLineDisplay/CopyMovie source audit: present"
             echo "- Case-safe staged files (including path manifest): $staged_count"
             echo "- SWF tag dump: present"
             echo "- Source fingerprints: present"
