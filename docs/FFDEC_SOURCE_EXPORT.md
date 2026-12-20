@@ -81,3 +81,12 @@ python -m unittest tests.test_ffdec_sprite_inventory -v
 ```
 
 The inventory is structural provenance only. It does not infer Tile IDs from alias names and does not approve any visual/runtime binding.
+
+
+## Raw Floor 00 map extraction (Run 50649091368)
+
+The downloaded artifact from Run `50649091368` was inspected directly. Its FFDec file `resources/scripts/frame_4346/DoAction.as` contains one `mt_line_00 = new Array(11)` declaration and 11 indexed row assignments. The exported script SHA-256 is `2372dc16f71b6ede1110b61101b47ff11dd529803fc4077accd075381bffe97c`, matching the source pin already recorded by the Floor 00 map data.
+
+The extracted 11x11 grid preserves ActionScript `[row][column]` order. Its spawn marker is Tile 99 at [9,5]; adjacent cells are left Tile 19, right Tile 19, up Tile 24, down Tile 0. This independently reproduces the Floor 00 map values used by the session slice. It does not assign art assets to those Tile IDs or approve rendering semantics.
+
+`scripts/ffdec/extract_floor_maps.py` parses a selected `mt_line_NN` array without evaluating ActionScript. It rejects missing/duplicate declarations, missing or duplicate rows, malformed values, and non-11x11 data. The raw excerpt fixture and regression tests are included. The FFDec workflow now runs this test module before artifact upload.
