@@ -9,13 +9,6 @@ on:
       - "game.swf"
       - "FFDec/ffdec.jar"
       - ".github/workflows/ffdec-source-export.yml"
-  push:
-    branches:
-      - automation/mota112-ffdec-source-export-20261220
-    paths:
-      - "game.swf"
-      - "FFDec/ffdec.jar"
-      - ".github/workflows/ffdec-source-export.yml"
 
 permissions:
   contents: read
@@ -23,7 +16,9 @@ permissions:
 jobs:
   export-original-swf:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # A full SWF export takes ~25 minutes on the current hosted runner.
+    # Keep a generous budget for the subsequent tag and AS2 dumps.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v5
@@ -34,24 +29,29 @@ jobs:
         run: |
           mkdir -p artifacts/ffdec-export
           sha256sum game.swf FFDec/ffdec.jar | tee artifacts/ffdec-export/source-sha256.txt
-      - name: Export original SWF resources and ActionScript
+      - name: Export original SWF resources
         run: |
           java -Xmx4g -jar FFDec/ffdec.jar -cli -export all artifacts/ffdec-export/resources game.swf
-          java -Xmx4g -jar FFDec/ffdec.jar -cli -dumpSWF game.swf > artifacts/ffdec-export/swf-tags.txt
-          java -Xmx4g -jar FFDec/ffdec.jar -cli -dumpAS2 game.swf > artifacts/ffdec-export/as1-as2-dump.txt
-      - name: Validate export is non-empty
-        run: |
-          test -s artifacts/ffdec-export/source-sha256.txt
-          test -s artifacts/ffdec-export/swf-tags.txt
-          test -s artifacts/ffdec-export/as1-as2-dump.txt
           count="$(find artifacts/ffdec-export/resources -type f | wc -l)"
           echo "Exported resource files: $count"
           test "$count" -gt 0
+      - name: Dump SWF tag inventory
+        run: |
+          java -Xmx4g -jar FFDec/ffdec.jar -cli -dumpSWF game.swf > artifacts/ffdec-export/swf-tags.txt
+          test -s artifacts/ffdec-export/swf-tags.txt
+      - name: Dump ActionScript 1/2
+        run: |
+          java -Xmx4g -jar FFDec/ffdec.jar -cli -dumpAS2 game.swf > artifacts/ffdec-export/as1-as2-dump.txt
+          test -s artifacts/ffdec-export/as1-as2-dump.txt
+      - name: Summarize export
+        run: |
+          count="$(find artifacts/ffdec-export/resources -type f | wc -l)"
           {
             echo "## FFDec export"
             echo "- Resource files: $count"
             echo "- SWF tag dump: present"
             echo "- AS1/AS2 dump: present"
+            echo "- Source fingerprints: present"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
         with:
