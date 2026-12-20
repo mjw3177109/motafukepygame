@@ -45,7 +45,7 @@ def audit_source(source: str, *, require_pinned_hash: bool = True) -> dict:
         'Number(eval(temp_num)[i][j])==119',
         'Number(eval(temp_num)[i][j])==179',
         'base_name="mt_00"',
-        'else{base_name="mt_"addeval(temp_num)[i][j]}',
+        'else{base_name="mt_"addeval(temp_num)[i][j];}',
         '_root.CopyMovie("mt_24","mt_sister",500+(i+1)*11+j+1,207+j*32,47+i*32)',
         '_root.CopyMovie(base_name,temp_name1,500+(i+1)*11+j+1,207+j*32,47+i*32)',
         '_root.CopyMovie("mt_99","mt_man",1000,207+j*32,47+i*32)',
