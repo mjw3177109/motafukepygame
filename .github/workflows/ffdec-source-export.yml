@@ -10,6 +10,8 @@ on:
       - "scripts/ffdec/**"
       - "tests/test_ffdec_artifact_paths.py"
       - "tests/test_ffdec_sprite_inventory.py"
+      - "tests/test_ffdec_floor_map_extraction.py"
+      - "tests/fixtures/**"
 
 permissions:
   contents: read
