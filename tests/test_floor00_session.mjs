@@ -1,0 +1,41 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {Floor00Session} from "../web/floor00_session.mjs";
+
+const payload=JSON.parse(await readFile(new URL("../data/original_floors.json",import.meta.url),"utf8"));
+
+test("source spawn and four adjacent cells",()=>{
+  const session=new Floor00Session(payload), state=session.snapshot();
+  assert.deepEqual([state.row,state.col],[9,5]);
+  assert.deepEqual([state.grid[9][4],state.grid[9][6],state.grid[8][5],state.grid[10][5]],[19,19,24,0]);
+});
+
+test("left, right and up fail closed without changing state",()=>{
+  const session=new Floor00Session(payload);
+  for (const [arrow,tile] of [[1,19],[2,19],[3,24]]) {
+    const before=session.snapshot(), result=session.step(arrow);
+    assert.equal(result.event,"unsupported_tile_"+tile);
+    assert.deepEqual(result.state,before);
+    assert.deepEqual(session.snapshot(),before);
+  }
+});
+
+test("down uses original movement slice and erases old spawn marker",()=>{
+  const result=new Floor00Session(payload).step(4);
+  assert.equal(result.event,"move");
+  assert.deepEqual([result.state.row,result.state.col],[10,5]);
+  assert.equal(result.state.grid[9][5],0);
+});
+
+test("reset restores source spawn",()=>{
+  const session=new Floor00Session(payload);
+  session.step(4);
+  const state=session.reset();
+  assert.deepEqual([state.row,state.col],[9,5]);
+  assert.equal(state.grid[9][5],99);
+});
+
+test("invalid arrow is rejected",()=>{
+  assert.throws(()=>new Floor00Session(payload).step(true));
+});
