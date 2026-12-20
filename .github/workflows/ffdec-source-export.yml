@@ -12,6 +12,8 @@ on:
       - "tests/test_ffdec_sprite_inventory.py"
       - "tests/test_ffdec_floor_map_extraction.py"
       - "tests/fixtures/**"
+      - "tests/fixtures/floor00_expected_map.json"
+      - "scripts/ffdec/verify_floor_map.py"
 
 permissions:
   contents: read
@@ -46,6 +48,7 @@ jobs:
             artifacts/ffdec-export/resources/scripts/frame_4346/DoAction.as \
             00 artifacts/ffdec-export/floor00-map.json
           test -s artifacts/ffdec-export/floor00-map.json
+          python scripts/ffdec/verify_floor_map.py artifacts/ffdec-export/floor00-map.json tests/fixtures/floor00_expected_map.json
       - name: Dump SWF tag inventory
         run: |
           java -Xmx4g -jar FFDec/ffdec.jar -cli -dumpSWF game.swf > artifacts/ffdec-export/swf-tags.txt
