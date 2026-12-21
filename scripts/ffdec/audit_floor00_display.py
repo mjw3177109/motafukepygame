@@ -38,11 +38,14 @@ def compact(text: str) -> str:
     return re.sub(r"\s+", "", text)
 
 def hero_selection_rules(display: str) -> dict:
+    # The caller may provide FFDec source with spaces, while audit_source
+    # passes compact() output. Normalize here so both paths use one grammar.
+    display = compact(display)
     required = [
         "if(arrow_id==0&&Number(eval(temp_num)[i][j])==99)",
-        "else if(arrow_id==1&&Number(eval(temp_num)[i][j])==97)",
-        "else if(arrow_id==2&&Number(eval(temp_num)[i][j])==98)",
-        "else if(arrow_id==3&&Number(eval(temp_num)[i][j])==97)",
+        "elseif(arrow_id==1&&Number(eval(temp_num)[i][j])==97)",
+        "elseif(arrow_id==2&&Number(eval(temp_num)[i][j])==98)",
+        "elseif(arrow_id==3&&Number(eval(temp_num)[i][j])==97)",
         "if(!(arrow_id==1&&Number(eval(temp_num)[i][j])==98))",
         "if(!(arrow_id==2&&Number(eval(temp_num)[i][j])==97))",
         "if(!(arrow_id==0&&Number(eval(temp_num)[i][j])==98))",
