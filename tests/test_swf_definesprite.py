@@ -116,6 +116,26 @@ class DefineSpriteParserTests(unittest.TestCase):
             decode_matrix(b"")
 
 
+    def test_decodes_remove_object2_depth(self):
+        from scripts.swf_definesprite import decode_remove_object2
+        self.assertEqual(decode_remove_object2(struct.pack("<H", 37)), {"depth": 37})
+
+    def test_rejects_malformed_remove_object2_payload(self):
+        from scripts.swf_definesprite import decode_remove_object2
+        for payload in (b"", b"\\x01", b"\\x01\\x00\\x00"):
+            with self.subTest(payload=payload):
+                with self.assertRaises(SwfFormatError):
+                    decode_remove_object2(payload)
+
+    def test_original_swf_remove_object2_records_have_valid_depth_payloads(self):
+        from pathlib import Path
+        from scripts.swf_definesprite import decode_remove_object2
+        result = parse_swf((Path(__file__).resolve().parents[1] / "game.swf").read_bytes())
+        removals = [tag for sprite in result["sprites"] for tag in sprite["tags"] if tag["code"] == 28]
+        self.assertGreater(len(removals), 0)
+        depths = [decode_remove_object2(bytes.fromhex(tag["payload_hex"]))["depth"] for tag in removals]
+        self.assertTrue(all(depth > 0 for depth in depths))
+
 
 if __name__ == "__main__":
     unittest.main()
