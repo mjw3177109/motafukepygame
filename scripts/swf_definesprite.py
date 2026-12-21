@@ -20,6 +20,36 @@ def _read_u16(data: bytes, offset: int) -> int:
     return struct.unpack_from("<H", data, offset)[0]
 
 
+def decode_place_object2(payload: bytes) -> dict[str, Any]:
+    """Decode the fixed PlaceObject2 header; preserve variable fields verbatim.
+
+    Matrix, ColorTransform, ratio, name, clip depth and clip actions remain
+    opaque until their format-specific decoders are implemented.
+    """
+    if len(payload) < 3:
+        raise SwfFormatError("PlaceObject2 payload is shorter than flags and depth")
+    flags = payload[0]
+    depth = _read_u16(payload, 1)
+    cursor = 3
+    character_id = None
+    if flags & 0x02:  # HasCharacter
+        character_id = _read_u16(payload, cursor)
+        cursor += 2
+    return {
+        "move": bool(flags & 0x01),
+        "has_character": bool(flags & 0x02),
+        "has_matrix": bool(flags & 0x04),
+        "has_color_transform": bool(flags & 0x08),
+        "has_ratio": bool(flags & 0x10),
+        "has_name": bool(flags & 0x20),
+        "has_clip_depth": bool(flags & 0x40),
+        "has_clip_actions": bool(flags & 0x80),
+        "depth": depth,
+        "character_id": character_id,
+        "remaining_payload_hex": payload[cursor:].hex(),
+    }
+
+
 def _read_tag(data: bytes, offset: int, limit: int) -> tuple[dict[str, Any], int]:
     if offset + 2 > limit:
         raise SwfFormatError("truncated tag header")
