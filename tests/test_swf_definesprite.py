@@ -160,5 +160,28 @@ class DefineSpriteParserTests(unittest.TestCase):
         self.assertTrue(all(item["matrix"] is not None for item in matrix_records))
 
 
+    def test_decodes_cxformwithalpha_defaults_and_signed_terms(self):
+        from scripts.swf_definesprite import decode_cxformwithalpha
+        identity = decode_cxformwithalpha(b"\\x00")
+        self.assertEqual(identity["multipliers_fixed8"], [256, 256, 256, 256])
+        self.assertEqual(identity["additive_terms"], [0, 0, 0, 0])
+        self.assertEqual(identity["bytes_consumed"], 1)
+
+    def test_integrates_cxformwithalpha_after_place_object2_matrix(self):
+        payload = (
+            b"\\x0e" + struct.pack("<HH", 4, 491)
+            + bytes.fromhex("04e0") + b"\\x00" + b"tail"
+        )
+        decoded = decode_place_object2_matrix(payload)
+        self.assertEqual(decoded["matrix"]["translate_x_twips"], 1)
+        self.assertEqual(decoded["color_transform"]["multipliers_fixed8"], [256, 256, 256, 256])
+        self.assertEqual(decoded["remaining_payload_hex"], b"tail".hex())
+
+    def test_rejects_truncated_cxformwithalpha(self):
+        from scripts.swf_definesprite import decode_cxformwithalpha
+        with self.assertRaises(SwfFormatError):
+            decode_cxformwithalpha(b"")
+
+
 if __name__ == "__main__":
     unittest.main()
