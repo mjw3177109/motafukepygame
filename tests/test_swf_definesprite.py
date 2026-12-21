@@ -2,7 +2,9 @@ import struct
 import unittest
 import zlib
 
-from scripts.swf_definesprite import SwfFormatError, parse_swf
+from scripts.swf_definesprite import (
+    SwfFormatError, decode_place_object2, parse_swf,
+)
 
 
 def tag(code, payload=b""):
@@ -15,7 +17,7 @@ def tag(code, payload=b""):
 def fixture(signature=b"FWS", *, malformed=False):
     # RECT with Nbits=1 and all four coordinates zero occupies two bytes.
     movie_header = b"\x08\x00" + struct.pack("<HH", 24 * 256, 1)
-    place_object2 = tag(26, b"\x02" + struct.pack("<HH", 1, 7))
+    place_object2 = tag(26, b"\x02" + struct.pack("<HH", 1, 7) + b"matrix")
     action_bytes = b"\x96\x02\x00\x01\x02"  # opaque DoAction payload
     nested = place_object2 + tag(12, action_bytes) + tag(1) + tag(1) + tag(0)
     sprite = struct.pack("<HH", 491, 2) + nested
@@ -42,6 +44,25 @@ class DefineSpriteParserTests(unittest.TestCase):
         self.assertEqual(action["payload_hex"], "9602000102")
         self.assertEqual(action["frame_index"], 0)
 
+    def test_decodes_place_object2_fixed_header_and_preserves_variable_tail(self):
+        decoded = decode_place_object2(b"\x02" + struct.pack("<HH", 1, 491) + b"matrix")
+        self.assertTrue(decoded["has_character"])
+        self.assertFalse(decoded["move"])
+        self.assertEqual(decoded["depth"], 1)
+        self.assertEqual(decoded["character_id"], 491)
+        self.assertEqual(decoded["remaining_payload_hex"], b"matrix".hex())
+
+    def test_decodes_move_only_place_object2(self):
+        decoded = decode_place_object2(b"\x01" + struct.pack("<H", 7) + b"opaque")
+        self.assertTrue(decoded["move"])
+        self.assertFalse(decoded["has_character"])
+        self.assertIsNone(decoded["character_id"])
+        self.assertEqual(decoded["depth"], 7)
+
+    def test_rejects_truncated_place_object2_header(self):
+        with self.assertRaises(SwfFormatError):
+            decode_place_object2(b"\x02\x01\x00")
+
     def test_reads_cws_compressed_input(self):
         result = parse_swf(fixture(b"CWS"))
         self.assertEqual(result["signature"], "CWS")
@@ -62,7 +83,6 @@ class DefineSpriteParserTests(unittest.TestCase):
         shows = [item for item in sprite["tags"] if item["code"] == 1]
         self.assertEqual([item["frame_index"] for item in shows], [0, 1])
 
-
     def test_original_game_swf_contains_pinned_define_sprite_timelines(self):
         from pathlib import Path
 
@@ -75,6 +95,12 @@ class DefineSpriteParserTests(unittest.TestCase):
                 self.assertIn(character_id, by_id)
                 self.assertEqual(by_id[character_id]["declared_frame_count"], frame_count)
                 self.assertEqual(by_id[character_id]["observed_showframe_count"], frame_count)
+
+        hero = by_id[491]
+        placements = [item for item in hero["tags"] if item["code"] == 26]
+        self.assertEqual(len(placements), 12)
+        decoded = [decode_place_object2(bytes.fromhex(item["payload_hex"])) for item in placements]
+        self.assertTrue(all(item["depth"] > 0 for item in decoded))
 
 
 if __name__ == "__main__":
