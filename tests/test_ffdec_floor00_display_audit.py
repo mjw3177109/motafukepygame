@@ -1,6 +1,8 @@
 import hashlib
 import unittest
-from scripts.ffdec.audit_floor00_display import extract_function, audit_source, source_fingerprints
+from scripts.ffdec.audit_floor00_display import (
+    extract_function, audit_source, source_fingerprints, hero_selection_rules,
+)
 
 class Floor00DisplayAuditTests(unittest.TestCase):
     def test_extracts_balanced_function_body(self):
@@ -24,6 +26,33 @@ class Floor00DisplayAuditTests(unittest.TestCase):
         self.assertEqual(raw_hash, "f8e0f1568dd9254c3262d199d5dcfc9ff6d4855e18ec53a7176f9eab948ed93e")
         self.assertEqual(normalized_hash, hashlib.sha256(b"first\nsecond\n").hexdigest())
         self.assertNotEqual(raw_hash, normalized_hash)
+
+    def test_records_direction_dependent_hero_markers(self):
+        source = "".join([
+            "if(arrow_id==0&&Number(eval(temp_num)[i][j])==99)",
+            "else if(arrow_id==1&&Number(eval(temp_num)[i][j])==97)",
+            "else if(arrow_id==2&&Number(eval(temp_num)[i][j])==98)",
+            "else if(arrow_id==3&&Number(eval(temp_num)[i][j])==97)",
+            "if(!(arrow_id==1&&Number(eval(temp_num)[i][j])==98))",
+            "if(!(arrow_id==2&&Number(eval(temp_num)[i][j])==97))",
+            "if(!(arrow_id==0&&Number(eval(temp_num)[i][j])==98))",
+            "if(!(arrow_id==3&&Number(eval(temp_num)[i][j])==98))",
+            "if(arrow_id==3){_root.mt_man._x=207+_root.Now_yid*32;_root.mt_man._y=47+_root.Now_xid*32;}",
+        ])
+        rules = hero_selection_rules(source)
+        self.assertEqual(
+            [(x["arrow_id"], x["tile_id"]) for x in rules["marker_to_hero"]],
+            [(0, 99), (1, 97), (2, 98), (3, 97)],
+        )
+        self.assertEqual(
+            [(x["arrow_id"], x["tile_id"]) for x in rules["suppressed_marker_cells"]],
+            [(0, 98), (1, 98), (2, 97), (3, 98)],
+        )
+        self.assertTrue(rules["arrow_3_reposition"]["uses_stored_cell"])
+
+    def test_rejects_missing_hero_direction_branch(self):
+        with self.assertRaisesRegex(ValueError, "hero selection evidence missing"):
+            hero_selection_rules("if(arrow_id==0&&Number(eval(temp_num)[i][j])==99)")
 
 if __name__ == "__main__":
     unittest.main()
