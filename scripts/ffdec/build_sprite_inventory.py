@@ -23,14 +23,14 @@ def _png_dimensions(data: bytes, path: str) -> tuple[int, int]:
 def build_inventory(source_path: str, *, run_id: int | None = None, artifact_id: int | None = None, artifact_sha256: str | None = None) -> dict:
     """Build from either a staged artifact directory or a downloaded artifact ZIP."""
     root = Path(source_path)
+    archive = None
     if root.is_dir():
         names = sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
         read_bytes = lambda name: (root / name).read_bytes()
     else:
-        with zipfile.ZipFile(source_path) as archive:
-            names = sorted(n for n in archive.namelist() if not n.endswith("/"))
-            payloads = {name: archive.read(name) for name in names}
-        read_bytes = payloads.__getitem__
+        archive = zipfile.ZipFile(source_path)
+        names = sorted(n for n in archive.namelist() if not n.endswith("/"))
+        read_bytes = archive.read
 
     source_text = read_bytes("source-sha256.txt").decode("utf-8")
     source_hashes = {}
@@ -65,6 +65,8 @@ def build_inventory(source_path: str, *, run_id: int | None = None, artifact_id:
     aliases = {item["alias"] for item in sprites}
     numeric = sorted((a for a in aliases if re.fullmatch(r"mt_\\d+", a)), key=lambda a: int(a[3:]))
     non_numeric = sorted(aliases - set(numeric))
+    if archive is not None:
+        archive.close()
     return {
         "schema_version": 1,
         "source": {
