@@ -3,7 +3,7 @@ import unittest
 import zlib
 
 from scripts.swf_definesprite import (
-    SwfFormatError, decode_place_object2, parse_swf,
+    SwfFormatError, decode_matrix, decode_place_object2, parse_swf,
 )
 
 
@@ -101,6 +101,20 @@ class DefineSpriteParserTests(unittest.TestCase):
         self.assertEqual(len(placements), 12)
         decoded = [decode_place_object2(bytes.fromhex(item["payload_hex"])) for item in placements]
         self.assertTrue(all(item["depth"] > 0 for item in decoded))
+
+
+    def test_decodes_matrix_translation_signed_twips(self):
+        decoded = decode_matrix(bytes.fromhex("04e0"))
+        self.assertEqual(decoded["scale_x_fixed"], 65536)
+        self.assertEqual(decoded["scale_y_fixed"], 65536)
+        self.assertEqual(decoded["translate_x_twips"], 1)
+        self.assertEqual(decoded["translate_y_twips"], -1)
+        self.assertEqual(decoded["bytes_consumed"], 2)
+
+    def test_rejects_truncated_matrix_bits(self):
+        with self.assertRaises(SwfFormatError):
+            decode_matrix(b"")
+
 
 
 if __name__ == "__main__":
