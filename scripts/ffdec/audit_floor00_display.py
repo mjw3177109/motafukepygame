@@ -4,7 +4,16 @@ from __future__ import annotations
 import argparse, hashlib, json, re
 from pathlib import Path
 
-EXPECTED_SOURCE_SHA256 = "fe9cd2226de5c3b51cd4d9573ec58d5f7ae2e68b98a46caa9d71a796b64aee5d"
+EXPECTED_RAW_SOURCE_SHA256 = "0de19a0338cd966446acb4fd2acb82f82cf77992c8839356e17afc8f3085d034"
+EXPECTED_NORMALIZED_SOURCE_SHA256 = "fe9cd2226de5c3b51cd4d9573ec58d5f7ae2e68b98a46caa9d71a796b64aee5d"
+
+def source_fingerprints(raw: bytes) -> tuple[str, str]:
+    """Return the byte-exact hash and LF-normalized UTF-8 text hash."""
+    raw_hash = hashlib.sha256(raw).hexdigest()
+    text = raw.decode("utf-8")
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    normalized_hash = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+    return raw_hash, normalized_hash
 
 def extract_function(source: str, name: str) -> str:
     match = re.search(r"\bfunction\s+" + re.escape(name) + r"\s*\([^)]*\)\s*\{", source)
@@ -30,10 +39,12 @@ def extract_function(source: str, name: str) -> str:
 def compact(text: str) -> str:
     return re.sub(r"\s+", "", text)
 
-def audit_source(source: str, *, require_pinned_hash: bool = True) -> dict:
-    source_hash = hashlib.sha256(source.encode("utf-8")).hexdigest()
-    if require_pinned_hash and source_hash != EXPECTED_SOURCE_SHA256:
-        raise ValueError(f"DoAction_2.as source fingerprint mismatch: {source_hash}")
+def audit_source(source: str, *, raw_source_sha256: str | None = None, require_pinned_hash: bool = True) -> dict:
+    normalized_hash = hashlib.sha256(source.encode("utf-8")).hexdigest()
+    if require_pinned_hash and normalized_hash != EXPECTED_NORMALIZED_SOURCE_SHA256:
+        raise ValueError(f"DoAction_2.as normalized-text fingerprint mismatch: {normalized_hash}")
+    if require_pinned_hash and raw_source_sha256 != EXPECTED_RAW_SOURCE_SHA256:
+        raise ValueError(f"DoAction_2.as raw-byte fingerprint mismatch: {raw_source_sha256}")
     display = compact(extract_function(source, "SetLineDisplay"))
     copier = compact(extract_function(source, "CopyMovie"))
     required_display = [
@@ -58,7 +69,12 @@ def audit_source(source: str, *, require_pinned_hash: bool = True) -> dict:
     if missing: raise ValueError("CopyMovie evidence missing: " + "; ".join(missing))
     return {
         "schema_version": 1,
-        "source": {"path": "resources/scripts/frame_4346/DoAction_2.as", "sha256": source_hash},
+        "source": {
+            "path": "resources/scripts/frame_4346/DoAction_2.as",
+            "sha256": raw_source_sha256,
+            "normalized_text_sha256": normalized_hash,
+            "newline_policy": "raw bytes pinned separately; decoded text normalized to LF for stable parsing",
+        },
         "scope": "static ActionScript source audit; not AVM1 execution or visual approval",
         "display_rules": {
             "grid_variable": "mt_line_<Now_line>",
@@ -81,10 +97,14 @@ def main() -> int:
     parser.add_argument("source")
     parser.add_argument("output")
     args = parser.parse_args()
-    source = Path(args.source).read_text(encoding="utf-8")
-    result = audit_source(source)
+    raw = Path(args.source).read_bytes()
+    raw_hash, normalized_hash = source_fingerprints(raw)
+    source = raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+    result = audit_source(source, raw_source_sha256=raw_hash)
+    if normalized_hash != result["source"]["normalized_text_sha256"]:
+        raise ValueError("internal normalized source fingerprint disagreement")
     Path(args.output).write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print("Floor 00 SetLineDisplay/CopyMovie source audit passed (static evidence only)")
+    print("Floor 00 SetLineDisplay/CopyMovie source audit passed (raw bytes and normalized text pinned; static evidence only)")
     return 0
 
 if __name__ == "__main__":
