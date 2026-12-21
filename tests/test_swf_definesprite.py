@@ -1,0 +1,67 @@
+import struct
+import unittest
+import zlib
+
+from scripts.swf_definesprite import SwfFormatError, parse_swf
+
+
+def tag(code, payload=b""):
+    size = len(payload)
+    if size < 63:
+        return struct.pack("<H", (code << 6) | size) + payload
+    return struct.pack("<HI", (code << 6) | 63, size) + payload
+
+
+def fixture(signature=b"FWS", *, malformed=False):
+    # RECT with Nbits=1 and all four coordinates zero occupies two bytes.
+    movie_header = b"\x08\x00" + struct.pack("<HH", 24 * 256, 1)
+    place_object2 = tag(26, b"\x02" + struct.pack("<HH", 1, 7))
+    action_bytes = b"\x96\x02\x00\x01\x02"  # opaque DoAction payload
+    nested = place_object2 + tag(12, action_bytes) + tag(1) + tag(1) + tag(0)
+    sprite = struct.pack("<HH", 491, 2) + nested
+    body = movie_header + tag(39, sprite) + tag(0)
+    full = b"FWS" + bytes([10]) + struct.pack("<I", 8 + len(body)) + body
+    if malformed:
+        full = full[:-1]
+    if signature == b"CWS":
+        return b"CWS" + full[3:8] + zlib.compress(full[8:])
+    return full
+
+
+class DefineSpriteParserTests(unittest.TestCase):
+    def test_reads_nested_timeline_and_preserves_raw_action_payload(self):
+        result = parse_swf(fixture())
+        self.assertEqual(result["signature"], "FWS")
+        self.assertEqual(result["frame_count"], 1)
+        self.assertEqual(len(result["sprites"]), 1)
+        sprite = result["sprites"][0]
+        self.assertEqual(sprite["character_id"], 491)
+        self.assertEqual(sprite["declared_frame_count"], 2)
+        self.assertEqual(sprite["observed_showframe_count"], 2)
+        action = next(item for item in sprite["tags"] if item["code"] == 12)
+        self.assertEqual(action["payload_hex"], "9602000102")
+        self.assertEqual(action["frame_index"], 0)
+
+    def test_reads_cws_compressed_input(self):
+        result = parse_swf(fixture(b"CWS"))
+        self.assertEqual(result["signature"], "CWS")
+        self.assertEqual(result["sprites"][0]["character_id"], 491)
+
+    def test_rejects_truncated_tag_payload(self):
+        with self.assertRaises(SwfFormatError):
+            parse_swf(fixture(malformed=True))
+
+    def test_rejects_unsupported_lzma_signature(self):
+        data = bytearray(fixture())
+        data[:3] = b"ZWS"
+        with self.assertRaisesRegex(SwfFormatError, "not supported"):
+            parse_swf(bytes(data))
+
+    def test_records_showframe_boundaries_without_collapsing_frames(self):
+        sprite = parse_swf(fixture())["sprites"][0]
+        shows = [item for item in sprite["tags"] if item["code"] == 1]
+        self.assertEqual([item["frame_index"] for item in shows], [0, 1])
+
+
+if __name__ == "__main__":
+    unittest.main()
