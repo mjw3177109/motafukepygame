@@ -5,7 +5,7 @@ import argparse, hashlib, json, re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-EXPORT_HEX_RE = re.compile(r"ExportAssets\\s+tagId=\\s*56\\s+len=\\s*\\d+\\s+((?:[0-9a-fA-F]{2}\\s*)+)")
+EXPORT_HEX_RE = re.compile(r"ExportAssets\s+tagId=\s*56\s+len=\s*\d+\s+((?:[0-9a-fA-F]{2}\s*)+)")
 
 def read_export_assets(path: Path) -> dict[str, int]:
     found: dict[str, set[int]] = defaultdict(set)
@@ -17,7 +17,7 @@ def read_export_assets(path: Path) -> dict[str, int]:
         if len(raw) < 4 or int.from_bytes(raw[:2], "little") != 1:
             continue
         character_id = int.from_bytes(raw[2:4], "little")
-        alias = raw[4:].split(b"\\0", 1)[0].decode("latin1")
+        alias = raw[4:].split(b"\0", 1)[0].decode("latin1")
         if alias.startswith("mt_"):
             found[alias].add(character_id)
     ambiguous = {name: sorted(ids) for name, ids in found.items() if len(ids) != 1}
@@ -110,7 +110,7 @@ def main() -> int:
     parser.add_argument("output_json")
     args = parser.parse_args()
     result = build_candidates(Path(args.artifact_dir))
-    Path(args.output_json).write_text(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    Path(args.output_json).write_text(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"Built {len(result['candidates'])} Floor 00 tile candidate records")
     for item in result["candidates"]:
         print(item["tile_id"], item["status"], item.get("alias"), item.get("character_id"))
