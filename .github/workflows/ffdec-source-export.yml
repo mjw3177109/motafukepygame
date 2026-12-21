@@ -8,6 +8,7 @@ on:
     paths:
       - ".github/workflows/ffdec-source-export.yml"
       - "scripts/ffdec/**"
+      - "tests/test_ffdec_floor00_asset_candidates.py"
       - "tests/test_ffdec_artifact_paths.py"
       - "tests/test_ffdec_sprite_inventory.py"
       - "tests/test_ffdec_floor_map_extraction.py"
@@ -58,13 +59,17 @@ jobs:
           test -s artifacts/ffdec-export/swf-tags.txt
       - name: Test and stage case-safe artifact
         run: |
-          python -m unittest tests.test_ffdec_artifact_paths tests.test_ffdec_sprite_inventory tests.test_ffdec_floor_map_extraction tests.test_ffdec_floor00_display_audit -v
+          python -m unittest tests.test_ffdec_artifact_paths tests.test_ffdec_sprite_inventory tests.test_ffdec_floor_map_extraction tests.test_ffdec_floor00_display_audit tests.test_ffdec_floor00_asset_candidates -v
           python scripts/ffdec/normalize_artifact_paths.py artifacts/ffdec-export artifacts/ffdec-artifact
           test -s artifacts/ffdec-artifact/artifact-path-map.json
       - name: Build Sprite frame inventory from actual export
         run: |
           python scripts/ffdec/build_sprite_inventory.py artifacts/ffdec-artifact artifacts/ffdec-artifact/sprite-inventory.json
           test -s artifacts/ffdec-artifact/sprite-inventory.json
+      - name: Build Floor 00 asset candidates from SWF tags and Sprite inventory
+        run: |
+          python scripts/ffdec/build_floor00_asset_candidates.py artifacts/ffdec-artifact artifacts/ffdec-artifact/floor00-asset-candidates.json
+          test -s artifacts/ffdec-artifact/floor00-asset-candidates.json
       - name: Summarize export
         run: |
           count="$(find artifacts/ffdec-export/resources -type f | wc -l)"
@@ -77,6 +82,7 @@ jobs:
             echo "- Floor 00 map extracted and independently verified: present"
             echo "- Floor 00 SetLineDisplay/CopyMovie source audit: present"
             echo "- Sprite frame inventory generated from staged FFDec export: present"
+            echo "- Floor 00 tile alias / ExportAssets Character ID candidate table: present"
             echo "- Case-safe staged files (including path manifest): $staged_count"
             echo "- SWF tag dump: present"
             echo "- Source fingerprints: present"
