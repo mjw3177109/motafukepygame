@@ -138,7 +138,10 @@ class DefineSpriteParserTests(unittest.TestCase):
 
 
     def test_integrates_matrix_in_place_object2_field_order(self):
-            + bytes.fromhex("04e0") + bytes.fromhex("00") + b"tail"
+        payload = (
+            bytes.fromhex("06") + struct.pack("<HH", 4, 491)
+            + bytes.fromhex("04e0") + b"tail"
+        )
         decoded = decode_place_object2_matrix(payload)
         self.assertEqual(decoded["depth"], 4)
         self.assertEqual(decoded["character_id"], 491)
