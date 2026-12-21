@@ -239,3 +239,21 @@ def decode_remove_object2(payload: bytes) -> dict[str, int]:
     if len(payload) != 2:
         raise SwfFormatError("RemoveObject2 payload must contain exactly one UI16 depth")
     return {"depth": _read_u16(payload, 0)}
+
+
+def decode_place_object2_matrix(payload: bytes) -> dict[str, Any]:
+    """Decode PlaceObject2's fixed header and optional MATRIX in field order.
+
+    Later optional fields (ColorTransform, ratio, name, clip depth/actions)
+    remain in remaining_payload_hex. This helper consumes only the MATRIX
+    bytes when HasMatrix is set; it does not claim full PlaceObject2 support.
+    """
+    decoded = decode_place_object2(payload)
+    cursor = 3 + (2 if decoded["has_character"] else 0)
+    matrix = None
+    if decoded["has_matrix"]:
+        matrix = decode_matrix(payload[cursor:])
+        cursor += matrix["bytes_consumed"]
+    decoded["matrix"] = matrix
+    decoded["remaining_payload_hex"] = payload[cursor:].hex()
+    return decoded

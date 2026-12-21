@@ -3,7 +3,7 @@ import unittest
 import zlib
 
 from scripts.swf_definesprite import (
-    SwfFormatError, decode_matrix, decode_place_object2, parse_swf,
+    SwfFormatError, decode_matrix, decode_place_object2, decode_place_object2_matrix, parse_swf,
 )
 
 
@@ -135,6 +135,29 @@ class DefineSpriteParserTests(unittest.TestCase):
         self.assertGreater(len(removals), 0)
         depths = [decode_remove_object2(bytes.fromhex(tag["payload_hex"]))["depth"] for tag in removals]
         self.assertTrue(all(depth > 0 for depth in depths))
+
+
+    def test_integrates_matrix_in_place_object2_field_order(self):
+        payload = b"\\x06" + struct.pack("<HH", 4, 491) + bytes.fromhex("04e0") + b"tail"
+        decoded = decode_place_object2_matrix(payload)
+        self.assertEqual(decoded["depth"], 4)
+        self.assertEqual(decoded["character_id"], 491)
+        self.assertEqual(decoded["matrix"]["translate_x_twips"], 1)
+        self.assertEqual(decoded["matrix"]["translate_y_twips"], -1)
+        self.assertEqual(decoded["remaining_payload_hex"], b"tail".hex())
+
+    def test_original_hero_place_object2_matrix_records_decode(self):
+        from pathlib import Path
+        result = parse_swf((Path(__file__).resolve().parents[1] / "game.swf").read_bytes())
+        hero = next(sprite for sprite in result["sprites"] if sprite["character_id"] == 491)
+        placements = [item for item in hero["tags"] if item["code"] == 26]
+        matrix_records = [
+            decode_place_object2_matrix(bytes.fromhex(item["payload_hex"]))
+            for item in placements
+            if decode_place_object2(bytes.fromhex(item["payload_hex"]))["has_matrix"]
+        ]
+        self.assertGreater(len(matrix_records), 0)
+        self.assertTrue(all(item["matrix"] is not None for item in matrix_records))
 
 
 if __name__ == "__main__":
