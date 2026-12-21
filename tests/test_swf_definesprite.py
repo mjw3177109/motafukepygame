@@ -138,7 +138,7 @@ class DefineSpriteParserTests(unittest.TestCase):
 
 
     def test_integrates_matrix_in_place_object2_field_order(self):
-        payload = b"\x06" + struct.pack("<HH", 4, 491) + bytes.fromhex("04e0") + b"tail"
+            + bytes.fromhex("04e0") + bytes.fromhex("00") + b"tail"
         decoded = decode_place_object2_matrix(payload)
         self.assertEqual(decoded["depth"], 4)
         self.assertEqual(decoded["character_id"], 491)
@@ -162,15 +162,15 @@ class DefineSpriteParserTests(unittest.TestCase):
 
     def test_decodes_cxformwithalpha_defaults_and_signed_terms(self):
         from scripts.swf_definesprite import decode_cxformwithalpha
-        identity = decode_cxformwithalpha(b"\\x00")
+        identity = decode_cxformwithalpha(bytes.fromhex("00"))
         self.assertEqual(identity["multipliers_fixed8"], [256, 256, 256, 256])
         self.assertEqual(identity["additive_terms"], [0, 0, 0, 0])
         self.assertEqual(identity["bytes_consumed"], 1)
 
     def test_integrates_cxformwithalpha_after_place_object2_matrix(self):
         payload = (
-            b"\\x0e" + struct.pack("<HH", 4, 491)
-            + bytes.fromhex("04e0") + b"\\x00" + b"tail"
+            bytes.fromhex("0e") + struct.pack("<HH", 4, 491)
+            + bytes.fromhex("04e0") + bytes.fromhex("00") + b"tail"
         )
         decoded = decode_place_object2_matrix(payload)
         self.assertEqual(decoded["matrix"]["translate_x_twips"], 1)
