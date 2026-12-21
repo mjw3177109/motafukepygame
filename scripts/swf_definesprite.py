@@ -254,6 +254,37 @@ def decode_place_object2_matrix(payload: bytes) -> dict[str, Any]:
     if decoded["has_matrix"]:
         matrix = decode_matrix(payload[cursor:])
         cursor += matrix["bytes_consumed"]
+    color_transform = None
+    if decoded["has_color_transform"]:
+        color_transform = decode_cxformwithalpha(payload[cursor:])
+        cursor += color_transform["bytes_consumed"]
     decoded["matrix"] = matrix
+    decoded["color_transform"] = color_transform
     decoded["remaining_payload_hex"] = payload[cursor:].hex()
     return decoded
+
+
+def decode_cxformwithalpha(data: bytes) -> dict[str, Any]:
+    """Decode SWF CXFORMWITHALPHA using signed N-bit channel coefficients.
+
+    Multipliers are returned as signed FIXED8 integers (256 means 1.0);
+    additive terms are signed channel offsets. The caller advances by
+    bytes_consumed and remains responsible for subsequent PlaceObject2 fields.
+    """
+    bits = _BitReader(data)
+    has_add_terms = bits.read(1)
+    has_mult_terms = bits.read(1)
+    width = bits.read(4)
+    multipliers = [256, 256, 256, 256]
+    additive_terms = [0, 0, 0, 0]
+    if has_mult_terms:
+        multipliers = [bits.read_signed(width) for _ in range(4)]
+    if has_add_terms:
+        additive_terms = [bits.read_signed(width) for _ in range(4)]
+    return {
+        "has_add_terms": bool(has_add_terms),
+        "has_mult_terms": bool(has_mult_terms),
+        "multipliers_fixed8": multipliers,
+        "additive_terms": additive_terms,
+        "bytes_consumed": bits.bytes_consumed,
+    }
