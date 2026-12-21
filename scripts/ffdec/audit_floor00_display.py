@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse, hashlib, json, re
 from pathlib import Path
 
-EXPECTED_SOURCE_SHA256 = "0de19a0338cd966446acb4fd2acb82f82cf77992c8839356e17afc8f3085d034"
+EXPECTED_SOURCE_SHA256 = "fe9cd2226de5c3b51cd4d9573ec58d5f7ae2e68b98a46caa9d71a796b64aee5d"
 
 def extract_function(source: str, name: str) -> str:
     match = re.search(r"\bfunction\s+" + re.escape(name) + r"\s*\([^)]*\)\s*\{", source)
