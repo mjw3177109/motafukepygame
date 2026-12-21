@@ -160,7 +160,7 @@ class DefineSpriteParserTests(unittest.TestCase):
         self.assertTrue(all(item["matrix"] is not None for item in matrix_records))
 
 
-    def test_decodes_cxformwithalpha_defaults_and_signed_terms(self):
+    def test_decodes_cxformwithalpha_identity_defaults(self):
         from scripts.swf_definesprite import decode_cxformwithalpha
         identity = decode_cxformwithalpha(bytes.fromhex("00"))
         self.assertEqual(identity["multipliers_fixed8"], [256, 256, 256, 256])
