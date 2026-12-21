@@ -40,7 +40,7 @@ class SpriteInventoryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "staged"
             root.mkdir()
-            (root / "source-sha256.txt").write_text("abc  game.swf\\n", encoding="utf-8")
+            (root / "source-sha256.txt").write_text("abc  game.swf\ndef  FFDec/ffdec.jar\n", encoding="utf-8")
             sprite = root / "resources/sprites/DefineSprite_223_mt_00"
             sprite.mkdir(parents=True)
             (sprite / "1.png").write_bytes(png_stub())

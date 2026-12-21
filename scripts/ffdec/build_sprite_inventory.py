@@ -9,7 +9,7 @@ import re
 import struct
 import zipfile
 from collections import defaultdict
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
 SPRITE_RE = re.compile(r"^resources/sprites/DefineSprite_(?P<id>\d+)_(?P<alias>mt_[^/]+)/(?P<frame>\d+)\.png$")
 
