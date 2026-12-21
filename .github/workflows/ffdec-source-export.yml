@@ -61,6 +61,10 @@ jobs:
           python -m unittest tests.test_ffdec_artifact_paths tests.test_ffdec_sprite_inventory tests.test_ffdec_floor_map_extraction tests.test_ffdec_floor00_display_audit -v
           python scripts/ffdec/normalize_artifact_paths.py artifacts/ffdec-export artifacts/ffdec-artifact
           test -s artifacts/ffdec-artifact/artifact-path-map.json
+      - name: Build Sprite frame inventory from actual export
+        run: |
+          python scripts/ffdec/build_sprite_inventory.py artifacts/ffdec-artifact artifacts/ffdec-artifact/sprite-inventory.json
+          test -s artifacts/ffdec-artifact/sprite-inventory.json
       - name: Summarize export
         run: |
           count="$(find artifacts/ffdec-export/resources -type f | wc -l)"
@@ -72,6 +76,7 @@ jobs:
             echo "- Exported ActionScript files: $script_count"
             echo "- Floor 00 map extracted and independently verified: present"
             echo "- Floor 00 SetLineDisplay/CopyMovie source audit: present"
+            echo "- Sprite frame inventory generated from staged FFDec export: present"
             echo "- Case-safe staged files (including path manifest): $staged_count"
             echo "- SWF tag dump: present"
             echo "- Source fingerprints: present"
