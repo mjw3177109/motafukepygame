@@ -1,0 +1,143 @@
+"""Bounded SWF/DefineSprite tag reader.
+
+This module preserves raw tag payloads; it does not execute AVM1 or infer
+renderer timing. Offsets refer to the uncompressed SWF byte stream.
+"""
+from __future__ import annotations
+
+import struct
+import zlib
+from typing import Any
+
+
+class SwfFormatError(ValueError):
+    """Malformed or unsupported SWF input."""
+
+
+def _read_u16(data: bytes, offset: int) -> int:
+    if offset + 2 > len(data):
+        raise SwfFormatError("truncated UI16")
+    return struct.unpack_from("<H", data, offset)[0]
+
+
+def _read_tag(data: bytes, offset: int, limit: int) -> tuple[dict[str, Any], int]:
+    if offset + 2 > limit:
+        raise SwfFormatError("truncated tag header")
+    start = offset
+    header = _read_u16(data, offset)
+    offset += 2
+    code, length = header >> 6, header & 0x3F
+    if length == 0x3F:
+        if offset + 4 > limit:
+            raise SwfFormatError("truncated long tag length")
+        length = struct.unpack_from("<I", data, offset)[0]
+        offset += 4
+    end = offset + length
+    if end > limit:
+        raise SwfFormatError(f"tag {code} payload exceeds containing stream")
+    return {
+        "code": code,
+        "offset": start,
+        "payload_offset": offset,
+        "length": length,
+        "payload_hex": data[offset:end].hex(),
+    }, end
+
+
+def _parse_tag_stream(data: bytes, start: int, limit: int, *, nested: bool) -> tuple[list[dict[str, Any]], int]:
+    records: list[dict[str, Any]] = []
+    offset = start
+    frame_index = 0
+    ended = False
+    while offset < limit:
+        record, next_offset = _read_tag(data, offset, limit)
+        record["frame_index"] = frame_index
+        records.append(record)
+        if record["code"] == 1:  # ShowFrame
+            if record["length"] != 0:
+                raise SwfFormatError("ShowFrame must have an empty payload")
+            frame_index += 1
+        if record["code"] == 0:  # End
+            if record["length"] != 0:
+                raise SwfFormatError("End must have an empty payload")
+            ended = True
+            offset = next_offset
+            break
+        offset = next_offset
+    if nested and not ended:
+        raise SwfFormatError("DefineSprite stream has no End tag")
+    return records, offset
+
+
+def _rect_end(data: bytes, offset: int) -> int:
+    if offset >= len(data):
+        raise SwfFormatError("missing SWF frame RECT")
+    nbits = data[offset] >> 3
+    total_bits = 5 + 4 * nbits
+    return offset + (total_bits + 7) // 8
+
+
+def parse_swf(data: bytes) -> dict[str, Any]:
+    """Parse SWF header and top-level tags, extracting raw DefineSprite timelines."""
+    if len(data) < 12:
+        raise SwfFormatError("SWF header is truncated")
+    signature = data[:3]
+    version = data[3]
+    declared_length = struct.unpack_from("<I", data, 4)[0]
+    if signature == b"FWS":
+        uncompressed = data
+    elif signature == b"CWS":
+        try:
+            uncompressed = data[:8] + zlib.decompress(data[8:])
+        except zlib.error as exc:
+            raise SwfFormatError("invalid CWS zlib stream") from exc
+    elif signature == b"ZWS":
+        raise SwfFormatError("LZMA-compressed ZWS is not supported by this parser")
+    else:
+        raise SwfFormatError("unknown SWF signature")
+    if len(uncompressed) != declared_length:
+        raise SwfFormatError(
+            f"declared SWF length {declared_length} does not match {len(uncompressed)}"
+        )
+
+    rect_end = _rect_end(uncompressed, 8)
+    # Frame rate (FIXED8) and frame count follow the bit-packed RECT.
+    if rect_end + 4 > len(uncompressed):
+        raise SwfFormatError("truncated SWF movie header")
+    frame_rate_raw = _read_u16(uncompressed, rect_end)
+    frame_count = _read_u16(uncompressed, rect_end + 2)
+    top_tags, _ = _parse_tag_stream(uncompressed, rect_end + 4, len(uncompressed), nested=False)
+
+    sprites = []
+    for tag in top_tags:
+        if tag["code"] != 39:  # DefineSprite
+            continue
+        payload_start = tag["payload_offset"]
+        payload_end = payload_start + tag["length"]
+        if tag["length"] < 4:
+            raise SwfFormatError("DefineSprite payload is shorter than its header")
+        character_id = _read_u16(uncompressed, payload_start)
+        declared_frames = _read_u16(uncompressed, payload_start + 2)
+        nested_tags, nested_end = _parse_tag_stream(
+            uncompressed, payload_start + 4, payload_end, nested=True
+        )
+        if nested_end != payload_end:
+            raise SwfFormatError("bytes remain after DefineSprite End tag")
+        sprites.append({
+            "character_id": character_id,
+            "declared_frame_count": declared_frames,
+            "observed_showframe_count": sum(t["code"] == 1 for t in nested_tags),
+            "tag_offset": tag["offset"],
+            "tags": nested_tags,
+        })
+
+    return {
+        "signature": signature.decode("ascii"),
+        "version": version,
+        "file_length": len(uncompressed),
+        "frame_rate_raw": frame_rate_raw,
+        "frame_rate": frame_rate_raw / 256,
+        "frame_count": frame_count,
+        "top_level_tags": top_tags,
+        "sprites": sprites,
+    }
