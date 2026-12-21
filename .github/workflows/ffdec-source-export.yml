@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - automation/mota112-ffdec-source-export-20261220
+      - fix/mota112-sprite-inventory-escaped-literals-20261221
     paths:
       - ".github/workflows/ffdec-source-export.yml"
       - "scripts/ffdec/**"
