@@ -8,15 +8,13 @@ EXPECTED_RAW_SOURCE_SHA256 = "0de19a0338cd966446acb4fd2acb82f82cf77992c8839356e1
 EXPECTED_NORMALIZED_SOURCE_SHA256 = "fe9cd2226de5c3b51cd4d9573ec58d5f7ae2e68b98a46caa9d71a796b64aee5d"
 
 def source_fingerprints(raw: bytes) -> tuple[str, str]:
-    """Return the byte-exact hash and LF-normalized UTF-8 text hash."""
     raw_hash = hashlib.sha256(raw).hexdigest()
     text = raw.decode("utf-8")
     normalized = text.replace("\r\n", "\n").replace("\r", "\n")
-    normalized_hash = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
-    return raw_hash, normalized_hash
+    return raw_hash, hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
 def extract_function(source: str, name: str) -> str:
-    match = re.search(r"\\bfunction\\s+" + re.escape(name) + r"\\s*\\([^)]*\\)\\s*\\{", source)
+    match = re.search(r"\bfunction\s+" + re.escape(name) + r"\s*\([^)]*\)\s*\{", source)
     if not match:
         raise ValueError(f"missing function: {name}")
     start = match.start()
@@ -26,7 +24,7 @@ def extract_function(source: str, name: str) -> str:
         char = source[index]
         if quote:
             if escaped: escaped = False
-            elif char == "\\\\": escaped = True
+            elif char == "\\": escaped = True
             elif char == quote: quote = None
             continue
         if char in ("'", '"'): quote = char
@@ -37,10 +35,9 @@ def extract_function(source: str, name: str) -> str:
     raise ValueError(f"unterminated function: {name}")
 
 def compact(text: str) -> str:
-    return re.sub(r"\\s+", "", text)
+    return re.sub(r"\s+", "", text)
 
 def hero_selection_rules(display: str) -> dict:
-    """Require and describe the direction-dependent marker/hero branches."""
     required = [
         "if(arrow_id==0&&Number(eval(temp_num)[i][j])==99)",
         "else if(arrow_id==1&&Number(eval(temp_num)[i][j])==97)",
@@ -56,9 +53,7 @@ def hero_selection_rules(display: str) -> dict:
     if missing:
         raise ValueError("hero selection evidence missing: " + "; ".join(missing))
     return {
-        "hero_symbol": "mt_99",
-        "hero_instance": "mt_man",
-        "hero_depth": 1000,
+        "hero_symbol": "mt_99", "hero_instance": "mt_man", "hero_depth": 1000,
         "marker_to_hero": [
             {"arrow_id": 0, "tile_id": 99, "stores_cell": True},
             {"arrow_id": 1, "tile_id": 97, "stores_cell": True},
@@ -66,14 +61,11 @@ def hero_selection_rules(display: str) -> dict:
             {"arrow_id": 3, "tile_id": 97, "stores_cell": False, "uses_previous_stored_cell_after_loop": True},
         ],
         "suppressed_marker_cells": [
-            {"arrow_id": 0, "tile_id": 98},
-            {"arrow_id": 1, "tile_id": 98},
-            {"arrow_id": 2, "tile_id": 97},
-            {"arrow_id": 3, "tile_id": 98},
+            {"arrow_id": 0, "tile_id": 98}, {"arrow_id": 1, "tile_id": 98},
+            {"arrow_id": 2, "tile_id": 97}, {"arrow_id": 3, "tile_id": 98},
         ],
         "arrow_3_reposition": {
-            "x": "207 + Now_yid * 32",
-            "y": "47 + Now_xid * 32",
+            "x": "207 + Now_yid * 32", "y": "47 + Now_xid * 32",
             "uses_stored_cell": True,
         },
         "scope": "static source branch mapping; not Flash runtime confirmation",
@@ -105,7 +97,11 @@ def audit_source(source: str, *, raw_source_sha256: str | None = None, require_p
     missing = [token for token in required_display if token not in display]
     if missing: raise ValueError("SetLineDisplay evidence missing: " + "; ".join(missing))
     hero_rules = hero_selection_rules(display)
-    required_copier = ['_root.attachMovie(mc_base,mc_name,mc_lable)', 'setProperty(eval("_root."addmc_name),_X,mc_x)', 'setProperty(eval("_root."addmc_name),_Y,mc_y)']
+    required_copier = [
+        '_root.attachMovie(mc_base,mc_name,mc_lable)',
+        'setProperty(eval("_root."addmc_name),_X,mc_x)',
+        'setProperty(eval("_root."addmc_name),_Y,mc_y)',
+    ]
     missing = [token for token in required_copier if token not in copier]
     if missing: raise ValueError("CopyMovie evidence missing: " + "; ".join(missing))
     return {
@@ -118,13 +114,13 @@ def audit_source(source: str, *, raw_source_sha256: str | None = None, require_p
         },
         "scope": "static ActionScript source audit; not AVM1 execution or visual approval",
         "display_rules": {
-            "grid_variable": "mt_line_<Now_line>",
-            "cell_name": "mt_m_<row>_<column>",
-            "screen_x": "207 + column * 32",
-            "screen_y": "47 + row * 32",
-            "depth": "500 + (row + 1) * 11 + column + 1",
-            "skip_zero_tile": True,
-            "tile_alias_rules": ["1..9 -> mt_01..mt_09", "115 -> mt_15", "120 -> mt_20", "119,129,139,149,159,169,179 -> mt_00", "otherwise -> mt_<tile_id>"],
+            "grid_variable": "mt_line_<Now_line>", "cell_name": "mt_m_<row>_<column>",
+            "screen_x": "207 + column * 32", "screen_y": "47 + row * 32",
+            "depth": "500 + (row + 1) * 11 + column + 1", "skip_zero_tile": True,
+            "tile_alias_rules": [
+                "1..9 -> mt_01..mt_09", "115 -> mt_15", "120 -> mt_20",
+                "119,129,139,149,159,169,179 -> mt_00", "otherwise -> mt_<tile_id>",
+            ],
             "tile_24": "mt_24 attached as mt_sister at the cell depth",
             "hero": "direction-dependent marker replacement; see hero_selection",
             "hero_selection": hero_rules,
@@ -146,7 +142,7 @@ def main() -> int:
     if normalized_hash != result["source"]["normalized_text_sha256"]:
         raise ValueError("internal normalized source fingerprint disagreement")
     Path(args.output).write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print("Floor 00 SetLineDisplay/CopyMovie and direction-dependent hero audit passed (static evidence only)")
+    print("Floor 00 display and direction-dependent hero source audit passed (static evidence only)")
     return 0
 
 if __name__ == "__main__":
