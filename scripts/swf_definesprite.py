@@ -171,3 +171,64 @@ def parse_swf(data: bytes) -> dict[str, Any]:
         "top_level_tags": top_tags,
         "sprites": sprites,
     }
+
+
+class _BitReader:
+    def __init__(self, data: bytes):
+        self.data = data
+        self.bit_offset = 0
+
+    def read(self, count: int) -> int:
+        if count < 0 or self.bit_offset + count > len(self.data) * 8:
+            raise SwfFormatError("truncated bit-packed field")
+        value = 0
+        for _ in range(count):
+            byte = self.data[self.bit_offset // 8]
+            shift = 7 - (self.bit_offset % 8)
+            value = (value << 1) | ((byte >> shift) & 1)
+            self.bit_offset += 1
+        return value
+
+    def read_signed(self, count: int) -> int:
+        if count == 0:
+            return 0
+        value = self.read(count)
+        sign = 1 << (count - 1)
+        return value - (1 << count) if value & sign else value
+
+    @property
+    def bytes_consumed(self) -> int:
+        return (self.bit_offset + 7) // 8
+
+
+def decode_matrix(data: bytes) -> dict[str, Any]:
+    """Decode one SWF MATRIX record; translation values are returned in twips.
+
+    Scale and rotate/skew components are returned as signed FIXED values
+    (divide by 65536 for renderer scale/rotation coefficients).
+    """
+    bits = _BitReader(data)
+    has_scale = bits.read(1)
+    scale_x = scale_y = 65536
+    if has_scale:
+        width = bits.read(5)
+        scale_x = bits.read_signed(width)
+        scale_y = bits.read_signed(width)
+    has_rotate = bits.read(1)
+    rotate_skew_0 = rotate_skew_1 = 0
+    if has_rotate:
+        width = bits.read(5)
+        rotate_skew_0 = bits.read_signed(width)
+        rotate_skew_1 = bits.read_signed(width)
+    translate_width = bits.read(5)
+    translate_x = bits.read_signed(translate_width)
+    translate_y = bits.read_signed(translate_width)
+    return {
+        "scale_x_fixed": scale_x,
+        "scale_y_fixed": scale_y,
+        "rotate_skew_0_fixed": rotate_skew_0,
+        "rotate_skew_1_fixed": rotate_skew_1,
+        "translate_x_twips": translate_x,
+        "translate_y_twips": translate_y,
+        "bytes_consumed": bits.bytes_consumed,
+    }
