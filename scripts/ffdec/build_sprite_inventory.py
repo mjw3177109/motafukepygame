@@ -63,7 +63,7 @@ def build_inventory(source_path: str, *, run_id: int | None = None, artifact_id:
         })
 
     aliases = {item["alias"] for item in sprites}
-    numeric = sorted((a for a in aliases if re.fullmatch(r"mt_\\d+", a)), key=lambda a: int(a[3:]))
+    numeric = sorted((a for a in aliases if re.fullmatch(r"mt_\d+", a)), key=lambda a: int(a[3:]))
     non_numeric = sorted(aliases - set(numeric))
     if archive is not None:
         archive.close()
