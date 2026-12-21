@@ -63,5 +63,19 @@ class DefineSpriteParserTests(unittest.TestCase):
         self.assertEqual([item["frame_index"] for item in shows], [0, 1])
 
 
+    def test_original_game_swf_contains_pinned_define_sprite_timelines(self):
+        from pathlib import Path
+
+        source = Path(__file__).resolve().parents[1] / "game.swf"
+        result = parse_swf(source.read_bytes())
+        by_id = {sprite["character_id"]: sprite for sprite in result["sprites"]}
+        expected = {155: 37, 151: 38, 464: 38, 491: 74}
+        for character_id, frame_count in expected.items():
+            with self.subTest(character_id=character_id):
+                self.assertIn(character_id, by_id)
+                self.assertEqual(by_id[character_id]["declared_frame_count"], frame_count)
+                self.assertEqual(by_id[character_id]["observed_showframe_count"], frame_count)
+
+
 if __name__ == "__main__":
     unittest.main()
