@@ -122,7 +122,7 @@ class DefineSpriteParserTests(unittest.TestCase):
 
     def test_rejects_malformed_remove_object2_payload(self):
         from scripts.swf_definesprite import decode_remove_object2
-        for payload in (b"", b"\\x01", b"\\x01\\x00\\x00"):
+        for payload in (b"", bytes.fromhex("01"), bytes.fromhex("010000")):
             with self.subTest(payload=payload):
                 with self.assertRaises(SwfFormatError):
                     decode_remove_object2(payload)
