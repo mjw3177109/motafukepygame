@@ -232,3 +232,10 @@ def decode_matrix(data: bytes) -> dict[str, Any]:
         "translate_y_twips": translate_y,
         "bytes_consumed": bits.bytes_consumed,
     }
+
+
+def decode_remove_object2(payload: bytes) -> dict[str, int]:
+    """Decode SWF RemoveObject2 (Tag 28): its payload is exactly UI16 Depth."""
+    if len(payload) != 2:
+        raise SwfFormatError("RemoveObject2 payload must contain exactly one UI16 depth")
+    return {"depth": _read_u16(payload, 0)}
