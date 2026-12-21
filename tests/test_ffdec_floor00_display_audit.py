@@ -49,6 +49,9 @@ class Floor00DisplayAuditTests(unittest.TestCase):
             [(0, 98), (1, 98), (2, 97), (3, 98)],
         )
         self.assertTrue(rules["arrow_3_reposition"]["uses_stored_cell"])
+        # FFDec audit passes whitespace-stripped source; direct callers may not.
+        compact_rules = hero_selection_rules(source.replace("else if", "elseif"))
+        self.assertEqual(compact_rules["marker_to_hero"], rules["marker_to_hero"])
 
     def test_rejects_missing_hero_direction_branch(self):
         with self.assertRaisesRegex(ValueError, "hero selection evidence missing"):
