@@ -36,6 +36,18 @@ class SpriteInventoryTests(unittest.TestCase):
             self.assertFalse(sprite["runtime_binding_approved"])
             self.assertFalse(sprite["visual_parity_verified"])
 
+    def test_directory_input_is_supported_for_ci_staging(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "staged"
+            root.mkdir()
+            (root / "source-sha256.txt").write_text("abc  game.swf\\n", encoding="utf-8")
+            sprite = root / "resources/sprites/DefineSprite_223_mt_00"
+            sprite.mkdir(parents=True)
+            (sprite / "1.png").write_bytes(png_stub())
+            result = build_inventory(str(root))
+            self.assertEqual(result["sprite_directory_count"], 1)
+            self.assertEqual(result["source"]["swf_sha256"], "abc")
+
     def test_invalid_png_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "artifact.zip"
