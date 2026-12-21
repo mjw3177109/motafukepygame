@@ -4,6 +4,8 @@ on:
     paths:
       - "scripts/swf_definesprite.py"
       - "tests/test_swf_definesprite.py"
+      - "tests/test_swf_remove_object.py"
+      - "scripts/swf_remove_object.py"
       - ".github/workflows/swf-definesprite-parser.yml"
   push:
     branches:
