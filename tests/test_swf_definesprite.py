@@ -139,7 +139,7 @@ class DefineSpriteParserTests(unittest.TestCase):
 
     def test_integrates_matrix_in_place_object2_field_order(self):
         payload = (
-            bytes.fromhex("02") + struct.pack("<HH", 4, 491)
+            bytes.fromhex("06") + struct.pack("<HH", 4, 491)
             + bytes.fromhex("04e0") + b"tail"
         )
         decoded = decode_place_object2_matrix(payload)
