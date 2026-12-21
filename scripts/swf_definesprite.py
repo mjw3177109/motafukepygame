@@ -23,8 +23,8 @@ def _read_u16(data: bytes, offset: int) -> int:
 def decode_place_object2(payload: bytes) -> dict[str, Any]:
     """Decode the fixed PlaceObject2 header; preserve variable fields verbatim.
 
-    Matrix, ColorTransform, ratio, name, clip depth and clip actions remain
-    opaque until their format-specific decoders are implemented.
+    Variable fields remain opaque here; use decode_place_object2_matrix() to
+    consume supported MATRIX and CXFORMWITHALPHA fields in field order.
     """
     if len(payload) < 3:
         raise SwfFormatError("PlaceObject2 payload is shorter than flags and depth")
@@ -244,9 +244,9 @@ def decode_remove_object2(payload: bytes) -> dict[str, int]:
 def decode_place_object2_matrix(payload: bytes) -> dict[str, Any]:
     """Decode PlaceObject2's fixed header and optional MATRIX in field order.
 
-    Later optional fields (ColorTransform, ratio, name, clip depth/actions)
-    remain in remaining_payload_hex. This helper consumes only the MATRIX
-    bytes when HasMatrix is set; it does not claim full PlaceObject2 support.
+    Supported MATRIX and CXFORMWITHALPHA fields are consumed in SWF field
+    order. Ratio, name, clip depth and clip actions remain in remaining_payload_hex.
+    This is not full PlaceObject2 support.
     """
     decoded = decode_place_object2(payload)
     cursor = 3 + (2 if decoded["has_character"] else 0)
