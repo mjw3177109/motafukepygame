@@ -140,6 +140,12 @@ def parse_swf(data: bytes) -> dict[str, Any]:
     top_tags, top_end = _parse_tag_stream(uncompressed, rect_end + 4, len(uncompressed), nested=False)
     if top_end != len(uncompressed):
         raise SwfFormatError("bytes remain after top-level End tag")
+    observed_top_level_frames = sum(tag["code"] == 1 for tag in top_tags)
+    if observed_top_level_frames != frame_count:
+        raise SwfFormatError(
+            f"declared SWF frame count {frame_count} does not match "
+            f"{observed_top_level_frames} top-level ShowFrame tags"
+        )
 
     sprites = []
     seen_character_ids: set[int] = set()
