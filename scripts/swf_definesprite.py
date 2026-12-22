@@ -119,9 +119,16 @@ def parse_swf(data: bytes) -> dict[str, Any]:
         uncompressed = data
     elif signature == b"CWS":
         try:
-            uncompressed = data[:8] + zlib.decompress(data[8:])
+            decompressor = zlib.decompressobj()
+            body = decompressor.decompress(data[8:])
+            body += decompressor.flush()
         except zlib.error as exc:
             raise SwfFormatError("invalid CWS zlib stream") from exc
+        if not decompressor.eof:
+            raise SwfFormatError("incomplete CWS zlib stream")
+        if decompressor.unused_data or decompressor.unconsumed_tail:
+            raise SwfFormatError("bytes remain after CWS zlib stream")
+        uncompressed = data[:8] + body
     elif signature == b"ZWS":
         raise SwfFormatError("LZMA-compressed ZWS is not supported by this parser")
     else:
