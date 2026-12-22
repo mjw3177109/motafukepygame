@@ -26,7 +26,18 @@ class Hero491TimelineAuditTests(unittest.TestCase):
         )
         self.assertTrue(report["source"]["sha256"])
         self.assertGreater(report["source"]["uncompressed_length"], 0)
-        self.assertIn("12", report["tag_inventory"]["counts_by_code"])
+        self.assertEqual(report["tag_inventory"]["counts_by_code"]["26"], 12)
+        self.assertEqual(report["tag_inventory"]["counts_by_code"]["12"], 4)
+        self.assertEqual(report["tag_inventory"]["counts_by_code"]["43"], 4)
+        self.assertTrue(all(
+            len(record["payload_hex"]) == record["payload_length"] * 2
+            for record in report["tag_inventory"]["records"]
+        ))
+        self.assertTrue(all(
+            report["tag_inventory"]["records"][i]["tag_offset_uncompressed"]
+            < report["tag_inventory"]["records"][i + 1]["tag_offset_uncompressed"]
+            for i in range(len(report["tag_inventory"]["records"]) - 1)
+        ))
         self.assertTrue(all(
             obj["depth"] > 0
             for frame in report["frames"]
