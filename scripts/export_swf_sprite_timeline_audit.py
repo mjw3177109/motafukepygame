@@ -1,7 +1,7 @@
 """Export a deterministic structural audit of one DefineSprite timeline.
 
-This report records reducer snapshots and source tag provenance. It is not a
-renderer output and does not claim AVM1 execution or visual Flash parity.
+This report records reducer snapshots and source tag provenance. It decodes the
+bounded AVM1 ActionRecord subset used by Hero 491, but does not execute AVM1.
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from scripts.swf_display_list import DisplayList
 
 
 def _decode_frame_label(payload: bytes) -> dict[str, Any]:
-    label, separator, tail = payload.partition(b"\x00")
+    label, separator, tail = payload.partition(b"\\x00")
     if not separator:
         raise ValueError("FrameLabel payload is not null-terminated")
     try:
@@ -27,15 +27,70 @@ def _decode_frame_label(payload: bytes) -> dict[str, Any]:
     return {"label": value, "trailing_bytes_hex": tail.hex()}
 
 
-def _preserve_do_action(payload: bytes) -> dict[str, Any]:
-    # Preserve the complete AVM1 action stream. Do not infer frame targets until
-    # the ActionRecord boundaries and UI16 operands are independently decoded.
-    if not payload:
-        raise ValueError("DoAction payload must not be empty")
+def _decode_avm1_action_records(payload: bytes) -> list[dict[str, Any]]:
+    """Decode AVM1 ActionRecord boundaries and the ActionGotoFrame operand.
+
+    AVM1 long actions (opcode >= 0x80) carry a little-endian UI16 payload
+    length. ActionGotoFrame (0x81) carries a zero-based UI16 frame index.
+    ActionEnd (0x00) terminates the stream. Unknown actions are preserved.
+    """
+    records: list[dict[str, Any]] = []
+    offset = 0
+    ended = False
+    while offset < len(payload):
+        start = offset
+        opcode = payload[offset]
+        offset += 1
+        if opcode == 0:
+            records.append({
+                "opcode": opcode,
+                "name": "ActionEnd",
+                "source_offset": start,
+                "payload_length": 0,
+                "payload_hex": "",
+            })
+            ended = True
+            if offset != len(payload):
+                raise ValueError("bytes follow AVM1 ActionEnd")
+            break
+
+        if opcode >= 0x80:
+            if offset + 2 > len(payload):
+                raise ValueError("truncated AVM1 long-action length")
+            length = int.from_bytes(payload[offset:offset + 2], "little")
+            offset += 2
+        else:
+            length = 0
+        end = offset + length
+        if end > len(payload):
+            raise ValueError("AVM1 ActionRecord payload exceeds DoAction boundary")
+        data = payload[offset:end]
+        record: dict[str, Any] = {
+            "opcode": opcode,
+            "name": "ActionGotoFrame" if opcode == 0x81 else f"Action_{opcode:02X}",
+            "source_offset": start,
+            "payload_length": length,
+            "payload_hex": data.hex(),
+        }
+        if opcode == 0x81:
+            if length != 2:
+                raise ValueError("ActionGotoFrame payload must be exactly UI16")
+            record["target_frame_index_zero_based"] = int.from_bytes(data, "little")
+        records.append(record)
+        offset = end
+
+    if not ended:
+        raise ValueError("AVM1 DoAction stream is missing ActionEnd")
+    return records
+
+
+def _decode_do_action(payload: bytes) -> dict[str, Any]:
+    records = _decode_avm1_action_records(payload)
     return {
         "payload_hex": payload.hex(),
         "payload_length": len(payload),
-        "semantic_decode": "not_attempted",
+        "semantic_decode": "bounded_avm1_action_record_decode",
+        "records": records,
     }
 
 
@@ -49,7 +104,7 @@ def build_sprite_timeline_audit(swf_bytes: bytes, character_id: int) -> dict[str
     snapshots = reducer.apply_tags(sprite["tags"])
 
     frame_labels = []
-    goto_frame_actions = []
+    do_action_records = []
     for tag in sprite["tags"]:
         payload = bytes.fromhex(tag["payload_hex"])
         if tag["code"] == 43:
@@ -59,10 +114,10 @@ def build_sprite_timeline_audit(swf_bytes: bytes, character_id: int) -> dict[str
                 **_decode_frame_label(payload),
             })
         elif tag["code"] == 12:
-            goto_frame_actions.append({
+            do_action_records.append({
                 "source_frame_index": tag["frame_index"],
                 "tag_offset_uncompressed": tag["offset"],
-                **_preserve_do_action(payload),
+                **_decode_do_action(payload),
             })
 
     inventory = Counter(str(tag["code"]) for tag in sprite["tags"])
@@ -80,8 +135,9 @@ def build_sprite_timeline_audit(swf_bytes: bytes, character_id: int) -> dict[str
         "schema_version": 1,
         "report_kind": "swf_define_sprite_display_list_audit",
         "acceptance_boundary": (
-            "Structural reducer snapshots only; DoAction bytes are preserved but not decoded; no AVM1 execution, nested-sprite "
-            "playback, renderer output, or visual equivalence is asserted."
+            "Structural reducer snapshots plus bounded AVM1 ActionRecord decoding; "
+            "AVM1 actions are not executed; no nested-sprite playback, renderer output, "
+            "or visual equivalence is asserted."
         ),
         "source": {
             "sha256": hashlib.sha256(swf_bytes).hexdigest(),
@@ -101,7 +157,7 @@ def build_sprite_timeline_audit(swf_bytes: bytes, character_id: int) -> dict[str
             "snapshot_count": len(snapshots),
         },
         "frame_labels": frame_labels,
-        "do_action_records": goto_frame_actions,
+        "do_action_records": do_action_records,
         "tag_inventory": {
             "counts_by_code": dict(sorted(inventory.items(), key=lambda item: int(item[0]))),
             "records": [
@@ -131,7 +187,7 @@ def main() -> None:
     report = build_sprite_timeline_audit(args.swf.read_bytes(), args.character_id)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(
-        json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\\n",
         encoding="utf-8",
     )
 
