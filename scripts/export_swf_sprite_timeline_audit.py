@@ -17,7 +17,7 @@ from scripts.swf_display_list import DisplayList
 
 
 def _decode_frame_label(payload: bytes) -> dict[str, Any]:
-    label, separator, tail = payload.partition(b"\\x00")
+    label, separator, tail = payload.partition(b"\x00")
     if not separator:
         raise ValueError("FrameLabel payload is not null-terminated")
     try:
@@ -187,7 +187,7 @@ def main() -> None:
     report = build_sprite_timeline_audit(args.swf.read_bytes(), args.character_id)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(
-        json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\\n",
+        json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
 
