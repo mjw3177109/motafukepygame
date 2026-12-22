@@ -139,27 +139,44 @@ def parse_swf(data: bytes) -> dict[str, Any]:
     top_tags, _ = _parse_tag_stream(uncompressed, rect_end + 4, len(uncompressed), nested=False)
 
     sprites = []
-    for tag in top_tags:
-        if tag["code"] != 39:  # DefineSprite
-            continue
-        payload_start = tag["payload_offset"]
-        payload_end = payload_start + tag["length"]
-        if tag["length"] < 4:
-            raise SwfFormatError("DefineSprite payload is shorter than its header")
-        character_id = _read_u16(uncompressed, payload_start)
-        declared_frames = _read_u16(uncompressed, payload_start + 2)
-        nested_tags, nested_end = _parse_tag_stream(
-            uncompressed, payload_start + 4, payload_end, nested=True
-        )
-        if nested_end != payload_end:
-            raise SwfFormatError("bytes remain after DefineSprite End tag")
-        sprites.append({
-            "character_id": character_id,
-            "declared_frame_count": declared_frames,
-            "observed_showframe_count": sum(t["code"] == 1 for t in nested_tags),
-            "tag_offset": tag["offset"],
-            "tags": nested_tags,
-        })
+    seen_character_ids: set[int] = set()
+
+    def collect_sprites(tags: list[dict[str, Any]], *, parent_id: int | None,
+                        parent_path: tuple[int, ...], depth: int) -> None:
+        if depth > 64:
+            raise SwfFormatError("DefineSprite nesting exceeds maximum depth 64")
+        for tag in tags:
+            if tag["code"] != 39:
+                continue
+            payload_start = tag["payload_offset"]
+            payload_end = payload_start + tag["length"]
+            if tag["length"] < 4:
+                raise SwfFormatError("DefineSprite payload is shorter than its header")
+            character_id = _read_u16(uncompressed, payload_start)
+            if character_id == 0 or character_id in seen_character_ids:
+                raise SwfFormatError(f"invalid or duplicate DefineSprite CharacterID {character_id}")
+            seen_character_ids.add(character_id)
+            declared_frames = _read_u16(uncompressed, payload_start + 2)
+            nested_tags, nested_end = _parse_tag_stream(
+                uncompressed, payload_start + 4, payload_end, nested=True
+            )
+            if nested_end != payload_end:
+                raise SwfFormatError("bytes remain after DefineSprite End tag")
+            path = parent_path + (character_id,)
+            sprites.append({
+                "character_id": character_id,
+                "parent_character_id": parent_id,
+                "nesting_depth": depth,
+                "path": list(path),
+                "declared_frame_count": declared_frames,
+                "observed_showframe_count": sum(t["code"] == 1 for t in nested_tags),
+                "tag_offset": tag["offset"],
+                "tags": nested_tags,
+            })
+            collect_sprites(nested_tags, parent_id=character_id,
+                            parent_path=path, depth=depth + 1)
+
+    collect_sprites(top_tags, parent_id=None, parent_path=(), depth=0)
 
     return {
         "signature": signature.decode("ascii"),
