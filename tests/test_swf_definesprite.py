@@ -21,7 +21,7 @@ def fixture(signature=b"FWS", *, malformed=False):
     action_bytes = b"\x96\x02\x00\x01\x02"  # opaque DoAction payload
     nested = place_object2 + tag(12, action_bytes) + tag(1) + tag(1) + tag(0)
     sprite = struct.pack("<HH", 491, 2) + nested
-    body = movie_header + tag(39, sprite) + tag(0)
+    body = movie_header + tag(39, sprite) + tag(1) + tag(0)
     full = b"FWS" + bytes([10]) + struct.pack("<I", 8 + len(body)) + body
     if malformed:
         full = full[:-1]
@@ -83,6 +83,15 @@ class DefineSpriteParserTests(unittest.TestCase):
         data = data[:4] + struct.pack("<I", len(data)) + data[8:]
         with self.assertRaisesRegex(SwfFormatError, "bytes remain after top-level End tag"):
             parse_swf(data)
+
+    def test_rejects_top_level_frame_count_mismatch(self):
+        data = bytearray(fixture())
+        # RECT is two bytes; FIXED8 frame rate follows it, then UI16 FrameCount.
+        struct.pack_into("<H", data, 12, 2)
+        with self.assertRaisesRegex(
+            SwfFormatError, "declared SWF frame count 2 does not match 1 top-level ShowFrame tags"
+        ):
+            parse_swf(bytes(data))
 
     def test_rejects_unsupported_lzma_signature(self):
         data = bytearray(fixture())
