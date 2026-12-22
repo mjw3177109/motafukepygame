@@ -30,6 +30,12 @@ class DisplayListTests(unittest.TestCase):
         self.assertEqual(dl.snapshots[1][3], {"character_id": 491, "name": "hero"})
         self.assertNotIn("name", dl.snapshots[0][3])
 
+    def test_non_move_place_replaces_occupied_depth_with_fresh_defaults(self):
+        dl = DisplayList()
+        dl.apply_tag(place(3, 491, name="old"))
+        dl.apply_tag(place(3, 777))
+        self.assertEqual(dl.objects[3], {"character_id": 777})
+
     def test_remove_object_requires_matching_character_and_depth(self):
         dl = DisplayList()
         dl.apply_tag(place(2, 491))
