@@ -68,6 +68,16 @@ class DefineSpriteParserTests(unittest.TestCase):
         self.assertEqual(result["signature"], "CWS")
         self.assertEqual(result["sprites"][0]["character_id"], 491)
 
+    def test_rejects_trailing_bytes_after_cws_zlib_stream(self):
+        data = fixture(b"CWS") + b"\\x00"
+        with self.assertRaisesRegex(SwfFormatError, "bytes remain after CWS zlib stream"):
+            parse_swf(data)
+
+    def test_rejects_incomplete_cws_zlib_stream(self):
+        data = fixture(b"CWS")[:-1]
+        with self.assertRaisesRegex(SwfFormatError, "incomplete CWS zlib stream"):
+            parse_swf(data)
+
     def test_rejects_truncated_tag_payload(self):
         with self.assertRaises(SwfFormatError):
             parse_swf(fixture(malformed=True))
