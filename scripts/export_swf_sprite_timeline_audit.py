@@ -28,8 +28,8 @@ def _decode_frame_label(payload: bytes) -> dict[str, Any]:
 
 
 def _decode_goto_frame_action(payload: bytes) -> dict[str, Any]:
-    # Narrow, fail-closed subset: ActionGotoFrame(UI16) followed by ActionEnd.
-    if len(payload) != 6 or payload[0] != 0x81 or payload[1] != 2 or payload[5] != 0:
+    # Narrow, fail-closed subset: ActionGotoFrame(UI16), ActionEnd, and one zero pad byte.
+    if len(payload) != 6 or payload[0] != 0x81 or payload[1] != 2 or payload[4:6] != b"\x00\x00":
         raise ValueError("DoAction is outside the supported GotoFrame + End subset")
     return {"target_frame_index": int.from_bytes(payload[2:4], "little")}
 
