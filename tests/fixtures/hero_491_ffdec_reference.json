@@ -86,22 +86,26 @@
     {
       "source_frame": 17,
       "action": "gotoAndStop(1);",
-      "script_path": "resources/scripts/DefineSprite_491_mt_99/frame_17/DoAction.as"
+      "script_path": "resources/scripts/DefineSprite_491_mt_99/frame_17/DoAction.as",
+      "target_frame_one_based": 1
     },
     {
       "source_frame": 36,
       "action": "gotoAndStop(18);",
-      "script_path": "resources/scripts/DefineSprite_491_mt_99/frame_36/DoAction.as"
+      "script_path": "resources/scripts/DefineSprite_491_mt_99/frame_36/DoAction.as",
+      "target_frame_one_based": 18
     },
     {
       "source_frame": 55,
       "action": "gotoAndStop(37);",
-      "script_path": "resources/scripts/DefineSprite_491_mt_99/frame_55/DoAction.as"
+      "script_path": "resources/scripts/DefineSprite_491_mt_99/frame_55/DoAction.as",
+      "target_frame_one_based": 37
     },
     {
       "source_frame": 74,
       "action": "gotoAndStop(56);",
-      "script_path": "resources/scripts/DefineSprite_491_mt_99/frame_74/DoAction.as"
+      "script_path": "resources/scripts/DefineSprite_491_mt_99/frame_74/DoAction.as",
+      "target_frame_one_based": 56
     }
   ],
   "acceptance_boundary": "FFDec-exported raster and ActionScript reference only. Not proof of current reducer rendering, AVM1 execution, or gameplay parity."
