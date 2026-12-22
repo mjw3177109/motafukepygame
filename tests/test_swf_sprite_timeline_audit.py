@@ -61,6 +61,23 @@ class Hero491TimelineAuditTests(unittest.TestCase):
         ]
         self.assertEqual(expanded, list(range(1, 75)))
         self.assertEqual(len(reference["identical_frame_runs"]), 12)
+        observed_symbol_runs = []
+        for frame in report["frames"]:
+            self.assertEqual(len(frame["objects"]), 1)
+            symbol = frame["objects"][0]["character_id"]
+            frame_number = frame["frame_index"] + 1
+            if not observed_symbol_runs or observed_symbol_runs[-1]["character_id"] != symbol:
+                observed_symbol_runs.append({
+                    "start": frame_number, "end": frame_number, "character_id": symbol
+                })
+            else:
+                observed_symbol_runs[-1]["end"] = frame_number
+        self.assertEqual(observed_symbol_runs, reference["display_list_child_character_runs"])
+        self.assertEqual(
+            [(x["start"], x["end"]) for x in observed_symbol_runs],
+            [(x["start"], x["end"]) for x in reference["identical_frame_runs"]],
+        )
+
 
         action_frames = [item["source_frame"] - 1 for item in reference["frame_actions"]]
         observed_action_frames = [
