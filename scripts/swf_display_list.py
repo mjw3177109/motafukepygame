@@ -139,6 +139,9 @@ class DisplayList:
             if payload:
                 raise DisplayListError("ShowFrame must have an empty payload")
             self.snapshots.append(copy.deepcopy(self.objects))
+        elif code in (4, 70):
+            tag_name = "PlaceObject" if code == 4 else "PlaceObject3"
+            raise DisplayListError(f"{tag_name} is not supported by this reducer")
 
     def apply_tags(self, tags: list[dict[str, Any]]) -> list[dict[int, dict[str, Any]]]:
         for tag in tags:
