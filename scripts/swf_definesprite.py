@@ -94,8 +94,9 @@ def _parse_tag_stream(data: bytes, start: int, limit: int, *, nested: bool) -> t
             offset = next_offset
             break
         offset = next_offset
-    if nested and not ended:
-        raise SwfFormatError("DefineSprite stream has no End tag")
+    if not ended:
+        stream_name = "DefineSprite" if nested else "SWF"
+        raise SwfFormatError(f"{stream_name} tag stream has no End tag")
     return records, offset
 
 
@@ -136,7 +137,9 @@ def parse_swf(data: bytes) -> dict[str, Any]:
         raise SwfFormatError("truncated SWF movie header")
     frame_rate_raw = _read_u16(uncompressed, rect_end)
     frame_count = _read_u16(uncompressed, rect_end + 2)
-    top_tags, _ = _parse_tag_stream(uncompressed, rect_end + 4, len(uncompressed), nested=False)
+    top_tags, top_end = _parse_tag_stream(uncompressed, rect_end + 4, len(uncompressed), nested=False)
+    if top_end != len(uncompressed):
+        raise SwfFormatError("bytes remain after top-level End tag")
 
     sprites = []
     seen_character_ids: set[int] = set()
