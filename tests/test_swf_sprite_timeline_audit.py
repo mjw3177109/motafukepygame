@@ -26,7 +26,7 @@ class Avm1ActionRecordTests(unittest.TestCase):
 
     def test_rejects_goto_frame_with_wrong_operand_length(self):
         with self.assertRaisesRegex(ValueError, "exactly UI16"):
-            _decode_avm1_action_records(bytes.fromhex("8101010000"))
+            _decode_avm1_action_records(bytes.fromhex("8101000000"))
 
     def test_requires_action_end_and_rejects_trailing_bytes(self):
         with self.assertRaisesRegex(ValueError, "ActionEnd"):
