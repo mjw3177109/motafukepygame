@@ -68,6 +68,8 @@ def build_sprite_timeline_audit(swf_bytes: bytes, character_id: int) -> dict[str
                     "tag_offset_uncompressed": tag["offset"],
                     "payload_offset_uncompressed": tag["payload_offset"],
                     "payload_length": tag["length"],
+                    "payload_sha256": hashlib.sha256(bytes.fromhex(tag["payload_hex"])).hexdigest(),
+                    "payload_hex": tag["payload_hex"],
                     "frame_index": tag["frame_index"],
                 }
                 for tag in sprite["tags"]
