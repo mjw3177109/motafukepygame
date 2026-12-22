@@ -56,6 +56,16 @@ class DisplayListTests(unittest.TestCase):
         with self.assertRaises(DisplayListError):
             dl.apply_tag(tag(26, b"\x01" + struct.pack("<H", 9)))
 
+    def test_rejects_legacy_and_place_object3_without_mutating_state(self):
+        dl = DisplayList()
+        dl.apply_tag(place(2, 491))
+        before = {depth: dict(item) for depth, item in dl.objects.items()}
+        for code in (4, 70):
+            with self.subTest(code=code):
+                with self.assertRaises(DisplayListError):
+                    dl.apply_tag(tag(code, b"\\x00"))
+                self.assertEqual(dl.objects, before)
+
     def test_rejects_clip_actions_instead_of_guessing(self):
         payload = b"\x82" + struct.pack("<HH", 1, 491) + b"\x00"
         with self.assertRaises(DisplayListError):
