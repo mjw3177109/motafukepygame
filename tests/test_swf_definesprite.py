@@ -21,7 +21,7 @@ def fixture(signature=b"FWS", *, malformed=False):
     action_bytes = b"\x96\x02\x00\x01\x02"  # opaque DoAction payload
     nested = place_object2 + tag(12, action_bytes) + tag(1) + tag(1) + tag(0)
     sprite = struct.pack("<HH", 491, 2) + nested
-    body = movie_header + tag(39, sprite) + tag(0)
+    body = movie_header + tag(39, sprite) + tag(1) + tag(0)
     full = b"FWS" + bytes([10]) + struct.pack("<I", 8 + len(body)) + body
     if malformed:
         full = full[:-1]
@@ -68,9 +68,51 @@ class DefineSpriteParserTests(unittest.TestCase):
         self.assertEqual(result["signature"], "CWS")
         self.assertEqual(result["sprites"][0]["character_id"], 491)
 
+    def test_rejects_trailing_bytes_after_cws_zlib_stream(self):
+        data = fixture(b"CWS") + b"\x00"
+        with self.assertRaisesRegex(SwfFormatError, "bytes remain after CWS zlib stream"):
+            parse_swf(data)
+
+    def test_rejects_incomplete_cws_zlib_stream(self):
+        data = fixture(b"CWS")[:-1]
+        with self.assertRaisesRegex(SwfFormatError, "incomplete CWS zlib stream"):
+            parse_swf(data)
+
     def test_rejects_truncated_tag_payload(self):
         with self.assertRaises(SwfFormatError):
             parse_swf(fixture(malformed=True))
+
+    def test_rejects_top_level_tag_stream_without_end_tag(self):
+        data = fixture()[:-2]  # remove the complete top-level End record
+        data = data[:4] + struct.pack("<I", len(data)) + data[8:]
+        with self.assertRaisesRegex(SwfFormatError, "SWF tag stream has no End tag"):
+            parse_swf(data)
+
+    def test_rejects_bytes_after_top_level_end_tag(self):
+        data = fixture() + b"\x00\x00"
+        data = data[:4] + struct.pack("<I", len(data)) + data[8:]
+        with self.assertRaisesRegex(SwfFormatError, "bytes remain after top-level End tag"):
+            parse_swf(data)
+
+    def test_rejects_top_level_frame_count_mismatch(self):
+        data = bytearray(fixture())
+        # RECT is two bytes; FIXED8 frame rate follows it, then UI16 FrameCount.
+        struct.pack_into("<H", data, 12, 2)
+        with self.assertRaisesRegex(
+            SwfFormatError, "declared SWF frame count 2 does not match 1 top-level ShowFrame tags"
+        ):
+            parse_swf(bytes(data))
+
+    def test_rejects_define_sprite_frame_count_mismatch(self):
+        data = bytearray(fixture())
+        # FWS header (8) + RECT (2) + rate/count (4) + tag header (2);
+        # DefineSprite's UI16 FrameCount follows its UI16 CharacterID.
+        struct.pack_into("<H", data, 18, 3)
+        with self.assertRaisesRegex(
+            SwfFormatError,
+            "DefineSprite CharacterID 491 declares 3 frames but contains 2 ShowFrame tags",
+        ):
+            parse_swf(bytes(data))
 
     def test_rejects_unsupported_lzma_signature(self):
         data = bytearray(fixture())
@@ -195,7 +237,7 @@ class DefineSpriteParserTests(unittest.TestCase):
         inner = struct.pack("<HH", 777, 1) + tag(1) + tag(0)
         outer_timeline = tag(39, inner) + tag(1) + tag(0)
         outer = struct.pack("<HH", 491, 1) + outer_timeline
-        body = bytes.fromhex("0800") + struct.pack("<HH", 24 * 256, 1) + tag(39, outer) + tag(0)
+        body = bytes.fromhex("0800") + struct.pack("<HH", 24 * 256, 1) + tag(39, outer) + tag(1) + tag(0)
         data = b"FWS" + bytes([10]) + struct.pack("<I", 8 + len(body)) + body
 
         sprites = parse_swf(data)["sprites"]
@@ -207,6 +249,14 @@ class DefineSpriteParserTests(unittest.TestCase):
         self.assertEqual(by_id[777]["nesting_depth"], 1)
         self.assertEqual(by_id[777]["path"], [491, 777])
         self.assertEqual(by_id[777]["observed_showframe_count"], 1)
+
+
+    def test_rejects_nonempty_top_level_end_tag_payload(self):
+        data = fixture()[:-2] + tag(0, b"\x00")
+        data = data[:4] + struct.pack("<I", len(data)) + data[8:]
+        with self.assertRaisesRegex(SwfFormatError, "End must have an empty payload"):
+            parse_swf(data)
+
 
 if __name__ == "__main__":
     unittest.main()

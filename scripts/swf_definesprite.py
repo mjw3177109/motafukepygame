@@ -94,8 +94,9 @@ def _parse_tag_stream(data: bytes, start: int, limit: int, *, nested: bool) -> t
             offset = next_offset
             break
         offset = next_offset
-    if nested and not ended:
-        raise SwfFormatError("DefineSprite stream has no End tag")
+    if not ended:
+        stream_name = "DefineSprite" if nested else "SWF"
+        raise SwfFormatError(f"{stream_name} tag stream has no End tag")
     return records, offset
 
 
@@ -118,9 +119,16 @@ def parse_swf(data: bytes) -> dict[str, Any]:
         uncompressed = data
     elif signature == b"CWS":
         try:
-            uncompressed = data[:8] + zlib.decompress(data[8:])
+            decompressor = zlib.decompressobj()
+            body = decompressor.decompress(data[8:])
+            body += decompressor.flush()
         except zlib.error as exc:
             raise SwfFormatError("invalid CWS zlib stream") from exc
+        if not decompressor.eof:
+            raise SwfFormatError("incomplete CWS zlib stream")
+        if decompressor.unused_data or decompressor.unconsumed_tail:
+            raise SwfFormatError("bytes remain after CWS zlib stream")
+        uncompressed = data[:8] + body
     elif signature == b"ZWS":
         raise SwfFormatError("LZMA-compressed ZWS is not supported by this parser")
     else:
@@ -136,7 +144,15 @@ def parse_swf(data: bytes) -> dict[str, Any]:
         raise SwfFormatError("truncated SWF movie header")
     frame_rate_raw = _read_u16(uncompressed, rect_end)
     frame_count = _read_u16(uncompressed, rect_end + 2)
-    top_tags, _ = _parse_tag_stream(uncompressed, rect_end + 4, len(uncompressed), nested=False)
+    top_tags, top_end = _parse_tag_stream(uncompressed, rect_end + 4, len(uncompressed), nested=False)
+    if top_end != len(uncompressed):
+        raise SwfFormatError("bytes remain after top-level End tag")
+    observed_top_level_frames = sum(tag["code"] == 1 for tag in top_tags)
+    if observed_top_level_frames != frame_count:
+        raise SwfFormatError(
+            f"declared SWF frame count {frame_count} does not match "
+            f"{observed_top_level_frames} top-level ShowFrame tags"
+        )
 
     sprites = []
     seen_character_ids: set[int] = set()
@@ -162,6 +178,12 @@ def parse_swf(data: bytes) -> dict[str, Any]:
             )
             if nested_end != payload_end:
                 raise SwfFormatError("bytes remain after DefineSprite End tag")
+            observed_frames = sum(item["code"] == 1 for item in nested_tags)
+            if observed_frames != declared_frames:
+                raise SwfFormatError(
+                    f"DefineSprite CharacterID {character_id} declares "
+                    f"{declared_frames} frames but contains {observed_frames} ShowFrame tags"
+                )
             path = parent_path + (character_id,)
             sprites.append({
                 "character_id": character_id,
