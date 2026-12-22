@@ -27,11 +27,16 @@ def _decode_frame_label(payload: bytes) -> dict[str, Any]:
     return {"label": value, "trailing_bytes_hex": tail.hex()}
 
 
-def _decode_goto_frame_action(payload: bytes) -> dict[str, Any]:
-    # Narrow, fail-closed subset: ActionGotoFrame(UI16), ActionEnd, and one zero pad byte.
-    if len(payload) != 6 or payload[0] != 0x81 or payload[1] != 2 or payload[4:6] != b"\x00\x00":
-        raise ValueError("DoAction is outside the supported GotoFrame + End subset")
-    return {"target_frame_index": int.from_bytes(payload[2:4], "little")}
+def _preserve_do_action(payload: bytes) -> dict[str, Any]:
+    # Preserve the complete AVM1 action stream. Do not infer frame targets until
+    # the ActionRecord boundaries and UI16 operands are independently decoded.
+    if not payload:
+        raise ValueError("DoAction payload must not be empty")
+    return {
+        "payload_hex": payload.hex(),
+        "payload_length": len(payload),
+        "semantic_decode": "not_attempted",
+    }
 
 
 def build_sprite_timeline_audit(swf_bytes: bytes, character_id: int) -> dict[str, Any]:
@@ -57,7 +62,7 @@ def build_sprite_timeline_audit(swf_bytes: bytes, character_id: int) -> dict[str
             goto_frame_actions.append({
                 "source_frame_index": tag["frame_index"],
                 "tag_offset_uncompressed": tag["offset"],
-                **_decode_goto_frame_action(payload),
+                **_preserve_do_action(payload),
             })
 
     inventory = Counter(str(tag["code"]) for tag in sprite["tags"])
@@ -75,7 +80,7 @@ def build_sprite_timeline_audit(swf_bytes: bytes, character_id: int) -> dict[str
         "schema_version": 1,
         "report_kind": "swf_define_sprite_display_list_audit",
         "acceptance_boundary": (
-            "Structural reducer snapshots only; no AVM1 execution, nested-sprite "
+            "Structural reducer snapshots only; DoAction bytes are preserved but not decoded; no AVM1 execution, nested-sprite "
             "playback, renderer output, or visual equivalence is asserted."
         ),
         "source": {
@@ -96,7 +101,7 @@ def build_sprite_timeline_audit(swf_bytes: bytes, character_id: int) -> dict[str
             "snapshot_count": len(snapshots),
         },
         "frame_labels": frame_labels,
-        "goto_frame_actions": goto_frame_actions,
+        "do_action_records": goto_frame_actions,
         "tag_inventory": {
             "counts_by_code": dict(sorted(inventory.items(), key=lambda item: int(item[0]))),
             "records": [
