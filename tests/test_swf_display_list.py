@@ -78,5 +78,27 @@ class DisplayListTests(unittest.TestCase):
             decode_place_object2_full(b"\x02\x01\x00\x01\x00\xff")
 
 
+    def test_original_hero_491_timeline_produces_all_declared_frame_snapshots(self):
+        from pathlib import Path
+        from scripts.swf_definesprite import parse_swf
+
+        source = Path(__file__).resolve().parents[1] / "game.swf"
+        parsed = parse_swf(source.read_bytes())
+        hero = next(
+            sprite for sprite in parsed["sprites"]
+            if sprite["character_id"] == 491
+        )
+        self.assertEqual(hero["declared_frame_count"], 74)
+        self.assertEqual(hero["observed_showframe_count"], 74)
+
+        display_list = DisplayList()
+        snapshots = display_list.apply_tags(hero["tags"])
+
+        self.assertEqual(len(snapshots), 74)
+        self.assertEqual(len(display_list.snapshots), 74)
+        self.assertTrue(all(isinstance(frame, dict) for frame in snapshots))
+        self.assertTrue(all(depth > 0 for frame in snapshots for depth in frame))
+
+
 if __name__ == "__main__":
     unittest.main()
