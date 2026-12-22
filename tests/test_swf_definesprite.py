@@ -127,6 +127,11 @@ class DefineSpriteParserTests(unittest.TestCase):
                 with self.assertRaises(SwfFormatError):
                     decode_remove_object2(payload)
 
+    def test_rejects_zero_remove_object2_depth(self):
+        from scripts.swf_definesprite import decode_remove_object2
+        with self.assertRaisesRegex(SwfFormatError, "Depth must be non-zero"):
+            decode_remove_object2(bytes.fromhex("0000"))
+
     def test_original_swf_remove_object2_records_have_valid_depth_payloads(self):
         from pathlib import Path
         from scripts.swf_definesprite import decode_remove_object2
