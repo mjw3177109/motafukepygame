@@ -1,0 +1,41 @@
+name: SWF Hero Timeline Audit
+on:
+  pull_request:
+    paths:
+      - "scripts/export_swf_sprite_timeline_audit.py"
+      - "scripts/swf_display_list.py"
+      - "scripts/swf_definesprite.py"
+      - "scripts/swf_remove_object.py"
+      - "tests/test_swf_sprite_timeline_audit.py"
+      - ".github/workflows/swf-hero-timeline-audit.yml"
+  push:
+    branches:
+      - "audit/mota112-hero491-frame-snapshot-report-20261222"
+    paths:
+      - "scripts/export_swf_sprite_timeline_audit.py"
+      - "scripts/swf_display_list.py"
+      - "scripts/swf_definesprite.py"
+      - "scripts/swf_remove_object.py"
+      - "tests/test_swf_sprite_timeline_audit.py"
+      - ".github/workflows/swf-hero-timeline-audit.yml"
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run original SWF timeline audit regressions
+        run: python -m unittest discover -s tests -p 'test_swf_sprite_timeline_audit.py' -v
+      - name: Export Hero 491 structural audit
+        run: |
+          python -m scripts.export_swf_sprite_timeline_audit --swf game.swf --character-id 491 --output build/hero-491-timeline-audit.json
+          python -c "import json; d=json.load(open('build/hero-491-timeline-audit.json', encoding='utf-8')); assert d['sprite']['snapshot_count'] == 74; print('Hero 491 audit:', d['sprite']['snapshot_count'], 'snapshots')"
+      - name: Upload structural audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: hero-491-timeline-structural-audit
+          path: build/hero-491-timeline-audit.json
+          if-no-files-found: error
+          retention-days: 14
