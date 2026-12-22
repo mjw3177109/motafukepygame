@@ -72,6 +72,18 @@ class DefineSpriteParserTests(unittest.TestCase):
         with self.assertRaises(SwfFormatError):
             parse_swf(fixture(malformed=True))
 
+    def test_rejects_top_level_tag_stream_without_end_tag(self):
+        data = fixture()[:-2]  # remove the complete top-level End record
+        data = data[:4] + struct.pack("<I", len(data)) + data[8:]
+        with self.assertRaisesRegex(SwfFormatError, "SWF tag stream has no End tag"):
+            parse_swf(data)
+
+    def test_rejects_bytes_after_top_level_end_tag(self):
+        data = fixture() + b"\\x00\\x00"
+        data = data[:4] + struct.pack("<I", len(data)) + data[8:]
+        with self.assertRaisesRegex(SwfFormatError, "bytes remain after top-level End tag"):
+            parse_swf(data)
+
     def test_rejects_unsupported_lzma_signature(self):
         data = bytearray(fixture())
         data[:3] = b"ZWS"
