@@ -1,0 +1,82 @@
+import struct
+import unittest
+
+from scripts.swf_display_list import DisplayList, DisplayListError, decode_place_object2_full
+
+
+def tag(code, payload=b""):
+    return {"code": code, "payload_hex": payload.hex()}
+
+
+def place(depth, character_id, *, move=False, name=None):
+    flags = (0x01 if move else 0) | 0x02
+    payload = bytes([flags]) + struct.pack("<HH", depth, character_id)
+    if name is not None:
+        flags |= 0x20
+        payload = bytes([flags]) + struct.pack("<HH", depth, character_id) + name.encode() + b"\x00"
+    return tag(26, payload)
+
+
+class DisplayListTests(unittest.TestCase):
+    def test_place_showframe_move_and_snapshot_are_independent(self):
+        dl = DisplayList()
+        dl.apply_tags([
+            place(3, 491),
+            tag(1),
+            place(3, 491, move=True, name="hero"),
+            tag(1),
+        ])
+        self.assertEqual(dl.snapshots[0][3], {"character_id": 491})
+        self.assertEqual(dl.snapshots[1][3], {"character_id": 491, "name": "hero"})
+        self.assertNotIn("name", dl.snapshots[0][3])
+
+    def test_non_move_place_replaces_occupied_depth_with_fresh_defaults(self):
+        dl = DisplayList()
+        dl.apply_tag(place(3, 491, name="old"))
+        dl.apply_tag(place(3, 777))
+        self.assertEqual(dl.objects[3], {"character_id": 777})
+
+    def test_remove_object_requires_matching_character_and_depth(self):
+        dl = DisplayList()
+        dl.apply_tag(place(2, 491))
+        with self.assertRaises(DisplayListError):
+            dl.apply_tag(tag(5, struct.pack("<HH", 492, 2)))
+        self.assertEqual(dl.objects[2]["character_id"], 491)
+        dl.apply_tag(tag(5, struct.pack("<HH", 491, 2)))
+        self.assertNotIn(2, dl.objects)
+
+    def test_remove_object2_removes_by_depth(self):
+        dl = DisplayList()
+        dl.apply_tag(place(4, 777))
+        dl.apply_tag(tag(28, struct.pack("<H", 4)))
+        self.assertEqual(dl.objects, {})
+
+    def test_move_cannot_create_an_object_at_empty_depth(self):
+        dl = DisplayList()
+        with self.assertRaises(DisplayListError):
+            dl.apply_tag(tag(26, b"\x01" + struct.pack("<H", 9)))
+
+    def test_rejects_legacy_and_place_object3_without_mutating_state(self):
+        dl = DisplayList()
+        dl.apply_tag(place(2, 491))
+        before = {depth: dict(item) for depth, item in dl.objects.items()}
+        for code in (4, 70):
+            with self.subTest(code=code):
+                with self.assertRaises(DisplayListError):
+                    dl.apply_tag(tag(code, b"\\x00"))
+                self.assertEqual(dl.objects, before)
+
+    def test_rejects_clip_actions_instead_of_guessing(self):
+        payload = b"\x82" + struct.pack("<HH", 1, 491) + b"\x00"
+        with self.assertRaises(DisplayListError):
+            decode_place_object2_full(payload)
+
+    def test_rejects_zero_depth_and_unexpected_tail(self):
+        with self.assertRaises(DisplayListError):
+            decode_place_object2_full(b"\x02\x00\x00\x01\x00")
+        with self.assertRaises(DisplayListError):
+            decode_place_object2_full(b"\x02\x01\x00\x01\x00\xff")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,30 @@
+name: SWF DefineSprite parser
+on:
+  pull_request:
+    paths:
+      - "scripts/swf_definesprite.py"
+      - "scripts/swf_remove_object.py"
+      - "tests/test_swf_definesprite.py"
+      - "tests/test_swf_remove_object.py"
+      - ".github/workflows/swf-definesprite-parser.yml"
+  push:
+    branches:
+      - "feature/mota112-swf-definesprite-parser-v1"
+    paths:
+      - "scripts/swf_definesprite.py"
+      - "scripts/swf_remove_object.py"
+      - "tests/test_swf_definesprite.py"
+      - "tests/test_swf_remove_object.py"
+      - ".github/workflows/swf-definesprite-parser.yml"
+jobs:
+  parser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run SWF parser regressions
+        run: |
+          python -m unittest discover -s tests -p 'test_swf_definesprite.py' -v
+          python -m unittest discover -s tests -p 'test_swf_remove_object.py' -v
