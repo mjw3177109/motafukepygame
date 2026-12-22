@@ -95,7 +95,9 @@ def build_sprite_timeline_audit(swf_bytes: bytes, character_id: int) -> dict[str
             "observed_showframe_count": sprite["observed_showframe_count"],
             "snapshot_count": len(snapshots),
         },
-        "frame_labels": frame_labels,\n        "goto_frame_actions": goto_frame_actions,\n        "tag_inventory": {
+        "frame_labels": frame_labels,
+        "goto_frame_actions": goto_frame_actions,
+        "tag_inventory": {
             "counts_by_code": dict(sorted(inventory.items(), key=lambda item: int(item[0]))),
             "records": [
                 {
