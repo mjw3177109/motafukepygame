@@ -93,6 +93,17 @@ class DefineSpriteParserTests(unittest.TestCase):
         ):
             parse_swf(bytes(data))
 
+    def test_rejects_define_sprite_frame_count_mismatch(self):
+        data = bytearray(fixture())
+        # FWS header (8) + RECT (2) + rate/count (4) + tag header (2);
+        # DefineSprite's UI16 FrameCount follows its UI16 CharacterID.
+        struct.pack_into("<H", data, 18, 3)
+        with self.assertRaisesRegex(
+            SwfFormatError,
+            "DefineSprite CharacterID 491 declares 3 frames but contains 2 ShowFrame tags",
+        ):
+            parse_swf(bytes(data))
+
     def test_rejects_unsupported_lzma_signature(self):
         data = bytearray(fixture())
         data[:3] = b"ZWS"
