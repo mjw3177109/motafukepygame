@@ -70,6 +70,22 @@ class Hero491TimelineAuditTests(unittest.TestCase):
         ]
         self.assertEqual(observed_action_frames, action_frames)
         self.assertEqual(
+            [item["label"] for item in report["frame_labels"]],
+            ["one", "three", "five", "seven"],
+        )
+        self.assertEqual(
+            [item["source_frame_index"] for item in report["frame_labels"]],
+            [0, 17, 36, 55],
+        )
+        self.assertEqual(
+            [item["source_frame_index"] for item in report["goto_frame_actions"]],
+            action_frames,
+        )
+        self.assertEqual(
+            [item["target_frame_index"] + 1 for item in report["goto_frame_actions"]],
+            [item["target_frame_one_based"] for item in reference["frame_actions"]],
+        )
+        self.assertEqual(
             [item["action"] for item in reference["frame_actions"]],
             ["gotoAndStop(1);", "gotoAndStop(18);", "gotoAndStop(37);", "gotoAndStop(56);"],
         )
