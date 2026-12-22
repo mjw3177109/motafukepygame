@@ -171,6 +171,12 @@ def parse_swf(data: bytes) -> dict[str, Any]:
             )
             if nested_end != payload_end:
                 raise SwfFormatError("bytes remain after DefineSprite End tag")
+            observed_frames = sum(item["code"] == 1 for item in nested_tags)
+            if observed_frames != declared_frames:
+                raise SwfFormatError(
+                    f"DefineSprite CharacterID {character_id} declares "
+                    f"{declared_frames} frames but contains {observed_frames} ShowFrame tags"
+                )
             path = parent_path + (character_id,)
             sprites.append({
                 "character_id": character_id,
