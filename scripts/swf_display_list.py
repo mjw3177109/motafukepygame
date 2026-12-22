@@ -64,7 +64,7 @@ def decode_place_object2_full(payload: bytes) -> dict[str, Any]:
         result["ratio"] = _read_u16(payload, cursor)
         cursor += 2
     if result["has_name"]:
-        end = payload.find(b"\\x00", cursor)
+        end = payload.find(b"\x00", cursor)
         if end < 0:
             raise DisplayListError("PlaceObject2 Name is not null-terminated")
         try:
