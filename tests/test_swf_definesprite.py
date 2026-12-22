@@ -216,7 +216,7 @@ class DefineSpriteParserTests(unittest.TestCase):
         inner = struct.pack("<HH", 777, 1) + tag(1) + tag(0)
         outer_timeline = tag(39, inner) + tag(1) + tag(0)
         outer = struct.pack("<HH", 491, 1) + outer_timeline
-        body = bytes.fromhex("0800") + struct.pack("<HH", 24 * 256, 1) + tag(39, outer) + tag(0)
+        body = bytes.fromhex("0800") + struct.pack("<HH", 24 * 256, 1) + tag(39, outer) + tag(1) + tag(0)
         data = b"FWS" + bytes([10]) + struct.pack("<I", 8 + len(body)) + body
 
         sprites = parse_swf(data)["sprites"]
