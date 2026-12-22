@@ -1,3 +1,4 @@
+import json
 import unittest
 from pathlib import Path
 
@@ -43,6 +44,35 @@ class Hero491TimelineAuditTests(unittest.TestCase):
             for frame in report["frames"]
             for obj in frame["objects"]
         ))
+
+    def test_ffdec_reference_covers_all_frames_and_pins_action_keyframes(self):
+        root = Path(__file__).resolve().parents[1]
+        reference = json.loads(
+            (root / "tests/fixtures/hero_491_ffdec_reference.json").read_text(encoding="utf-8")
+        )
+        report = build_sprite_timeline_audit((root / "game.swf").read_bytes(), 491)
+
+        self.assertEqual(reference["provenance"]["source_sha256"], report["source"]["sha256"])
+        self.assertEqual(reference["sprite"]["frame_count"], 74)
+        expanded = [
+            frame
+            for run in reference["identical_frame_runs"]
+            for frame in range(run["start"], run["end"] + 1)
+        ]
+        self.assertEqual(expanded, list(range(1, 75)))
+        self.assertEqual(len(reference["identical_frame_runs"]), 12)
+
+        action_frames = [item["source_frame"] - 1 for item in reference["frame_actions"]]
+        observed_action_frames = [
+            item["frame_index"]
+            for item in report["tag_inventory"]["records"]
+            if item["code"] == 12
+        ]
+        self.assertEqual(observed_action_frames, action_frames)
+        self.assertEqual(
+            [item["action"] for item in reference["frame_actions"]],
+            ["gotoAndStop(1);", "gotoAndStop(18);", "gotoAndStop(37);", "gotoAndStop(56);"],
+        )
 
     def test_unknown_character_id_fails_instead_of_emitting_empty_report(self):
         source = Path(__file__).resolve().parents[1] / "game.swf"
