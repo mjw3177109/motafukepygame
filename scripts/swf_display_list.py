@@ -98,8 +98,6 @@ class DisplayList:
         current = self.objects.get(depth)
         if item["move"] and current is None:
             raise DisplayListError(f"Move references empty Depth {depth}")
-        if not item["move"] and current is not None:
-            raise DisplayListError(f"PlaceObject2 attempts to occupy Depth {depth}")
         if item["has_character"]:
             updated = {"character_id": item["character_id"]}
             if item["move"] and current is not None:
