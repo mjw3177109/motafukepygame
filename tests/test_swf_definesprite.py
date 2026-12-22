@@ -250,5 +250,13 @@ class DefineSpriteParserTests(unittest.TestCase):
         self.assertEqual(by_id[777]["path"], [491, 777])
         self.assertEqual(by_id[777]["observed_showframe_count"], 1)
 
+
+    def test_rejects_nonempty_top_level_end_tag_payload(self):
+        data = fixture()[:-2] + tag(0, b"\\x00")
+        data = data[:4] + struct.pack("<I", len(data)) + data[8:]
+        with self.assertRaisesRegex(SwfFormatError, "End must have an empty payload"):
+            parse_swf(data)
+
+
 if __name__ == "__main__":
     unittest.main()
