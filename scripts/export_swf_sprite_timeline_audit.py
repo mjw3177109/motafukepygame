@@ -16,6 +16,24 @@ from scripts.swf_definesprite import parse_swf
 from scripts.swf_display_list import DisplayList
 
 
+def _decode_frame_label(payload: bytes) -> dict[str, Any]:
+    label, separator, tail = payload.partition(b"\\x00")
+    if not separator:
+        raise ValueError("FrameLabel payload is not null-terminated")
+    try:
+        value = label.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ValueError("FrameLabel is not valid UTF-8") from exc
+    return {"label": value, "trailing_bytes_hex": tail.hex()}
+
+
+def _decode_goto_frame_action(payload: bytes) -> dict[str, Any]:
+    # Narrow, fail-closed subset: ActionGotoFrame(UI16) followed by ActionEnd.
+    if len(payload) != 6 or payload[0] != 0x81 or payload[1] != 2 or payload[5] != 0:
+        raise ValueError("DoAction is outside the supported GotoFrame + End subset")
+    return {"target_frame_index": int.from_bytes(payload[2:4], "little")}
+
+
 def build_sprite_timeline_audit(swf_bytes: bytes, character_id: int) -> dict[str, Any]:
     parsed = parse_swf(swf_bytes)
     matches = [s for s in parsed["sprites"] if s["character_id"] == character_id]
@@ -24,6 +42,23 @@ def build_sprite_timeline_audit(swf_bytes: bytes, character_id: int) -> dict[str
     sprite = matches[0]
     reducer = DisplayList()
     snapshots = reducer.apply_tags(sprite["tags"])
+
+    frame_labels = []
+    goto_frame_actions = []
+    for tag in sprite["tags"]:
+        payload = bytes.fromhex(tag["payload_hex"])
+        if tag["code"] == 43:
+            frame_labels.append({
+                "source_frame_index": tag["frame_index"],
+                "tag_offset_uncompressed": tag["offset"],
+                **_decode_frame_label(payload),
+            })
+        elif tag["code"] == 12:
+            goto_frame_actions.append({
+                "source_frame_index": tag["frame_index"],
+                "tag_offset_uncompressed": tag["offset"],
+                **_decode_goto_frame_action(payload),
+            })
 
     inventory = Counter(str(tag["code"]) for tag in sprite["tags"])
     frames = []
@@ -60,7 +95,7 @@ def build_sprite_timeline_audit(swf_bytes: bytes, character_id: int) -> dict[str
             "observed_showframe_count": sprite["observed_showframe_count"],
             "snapshot_count": len(snapshots),
         },
-        "tag_inventory": {
+        "frame_labels": frame_labels,\n        "goto_frame_actions": goto_frame_actions,\n        "tag_inventory": {
             "counts_by_code": dict(sorted(inventory.items(), key=lambda item: int(item[0]))),
             "records": [
                 {
