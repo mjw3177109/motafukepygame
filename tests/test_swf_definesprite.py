@@ -191,5 +191,22 @@ class DefineSpriteParserTests(unittest.TestCase):
             decode_cxformwithalpha(b"")
 
 
+    def test_recursively_indexes_nested_define_sprites_with_parent_path(self):
+        inner = struct.pack("<HH", 777, 1) + tag(1) + tag(0)
+        outer_timeline = tag(39, inner) + tag(1) + tag(0)
+        outer = struct.pack("<HH", 491, 1) + outer_timeline
+        body = bytes.fromhex("0800") + struct.pack("<HH", 24 * 256, 1) + tag(39, outer) + tag(0)
+        data = b"FWS" + bytes([10]) + struct.pack("<I", 8 + len(body)) + body
+
+        sprites = parse_swf(data)["sprites"]
+        by_id = {sprite["character_id"]: sprite for sprite in sprites}
+        self.assertEqual(set(by_id), {491, 777})
+        self.assertIsNone(by_id[491]["parent_character_id"])
+        self.assertEqual(by_id[491]["path"], [491])
+        self.assertEqual(by_id[777]["parent_character_id"], 491)
+        self.assertEqual(by_id[777]["nesting_depth"], 1)
+        self.assertEqual(by_id[777]["path"], [491, 777])
+        self.assertEqual(by_id[777]["observed_showframe_count"], 1)
+
 if __name__ == "__main__":
     unittest.main()
