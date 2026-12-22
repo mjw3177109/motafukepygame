@@ -13,7 +13,7 @@ def place(depth, character_id, *, move=False, name=None):
     payload = bytes([flags]) + struct.pack("<HH", depth, character_id)
     if name is not None:
         flags |= 0x20
-        payload = bytes([flags]) + struct.pack("<HH", depth, character_id) + name.encode() + b"\\x00"
+        payload = bytes([flags]) + struct.pack("<HH", depth, character_id) + name.encode() + b"\x00"
     return tag(26, payload)
 
 
@@ -48,18 +48,18 @@ class DisplayListTests(unittest.TestCase):
     def test_move_cannot_create_an_object_at_empty_depth(self):
         dl = DisplayList()
         with self.assertRaises(DisplayListError):
-            dl.apply_tag(tag(26, b"\\x01" + struct.pack("<H", 9)))
+            dl.apply_tag(tag(26, b"\x01" + struct.pack("<H", 9)))
 
     def test_rejects_clip_actions_instead_of_guessing(self):
-        payload = b"\\x82" + struct.pack("<HH", 1, 491) + b"\\x00"
+        payload = b"\x82" + struct.pack("<HH", 1, 491) + b"\x00"
         with self.assertRaises(DisplayListError):
             decode_place_object2_full(payload)
 
     def test_rejects_zero_depth_and_unexpected_tail(self):
         with self.assertRaises(DisplayListError):
-            decode_place_object2_full(b"\\x02\\x00\\x00\\x01\\x00")
+            decode_place_object2_full(b"\x02\x00\x00\x01\x00")
         with self.assertRaises(DisplayListError):
-            decode_place_object2_full(b"\\x02\\x01\\x00\\x01\\x00\\xff")
+            decode_place_object2_full(b"\x02\x01\x00\x01\x00\xff")
 
 
 if __name__ == "__main__":
