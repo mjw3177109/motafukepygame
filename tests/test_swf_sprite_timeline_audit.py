@@ -2,7 +2,37 @@ import json
 import unittest
 from pathlib import Path
 
-from scripts.export_swf_sprite_timeline_audit import build_sprite_timeline_audit
+from scripts.export_swf_sprite_timeline_audit import (
+    _decode_avm1_action_records,
+    build_sprite_timeline_audit,
+)
+
+
+class Avm1ActionRecordTests(unittest.TestCase):
+    def test_decodes_goto_frame_ui16_and_action_end(self):
+        records = _decode_avm1_action_records(bytes.fromhex("810200110000"))
+        self.assertEqual(records[0]["opcode"], 0x81)
+        self.assertEqual(records[0]["name"], "ActionGotoFrame")
+        self.assertEqual(records[0]["target_frame_index_zero_based"], 17)
+        self.assertEqual(records[1]["name"], "ActionEnd")
+
+    def test_rejects_truncated_long_action_header(self):
+        with self.assertRaisesRegex(ValueError, "length"):
+            _decode_avm1_action_records(bytes.fromhex("8102"))
+
+    def test_rejects_truncated_long_action_payload(self):
+        with self.assertRaisesRegex(ValueError, "boundary"):
+            _decode_avm1_action_records(bytes.fromhex("81020011"))
+
+    def test_rejects_goto_frame_with_wrong_operand_length(self):
+        with self.assertRaisesRegex(ValueError, "exactly UI16"):
+            _decode_avm1_action_records(bytes.fromhex("8101010000"))
+
+    def test_requires_action_end_and_rejects_trailing_bytes(self):
+        with self.assertRaisesRegex(ValueError, "ActionEnd"):
+            _decode_avm1_action_records(bytes.fromhex("8102001100"))
+        with self.assertRaisesRegex(ValueError, "follow"):
+            _decode_avm1_action_records(bytes.fromhex("0000"))
 
 
 class Hero491TimelineAuditTests(unittest.TestCase):
@@ -78,7 +108,6 @@ class Hero491TimelineAuditTests(unittest.TestCase):
             [(x["start"], x["end"]) for x in reference["identical_frame_runs"]],
         )
 
-
         action_frames = [item["source_frame"] - 1 for item in reference["frame_actions"]]
         observed_action_frames = [
             item["frame_index"]
@@ -98,8 +127,17 @@ class Hero491TimelineAuditTests(unittest.TestCase):
             [item["source_frame_index"] for item in report["do_action_records"]],
             action_frames,
         )
+        self.assertEqual(
+            [
+                record["target_frame_index_zero_based"]
+                for action in report["do_action_records"]
+                for record in action["records"]
+                if record["opcode"] == 0x81
+            ],
+            [item["target_frame_one_based"] - 1 for item in reference["frame_actions"]],
+        )
         self.assertTrue(all(
-            item["semantic_decode"] == "not_attempted"
+            item["semantic_decode"] == "bounded_avm1_action_record_decode"
             and item["payload_length"] > 0
             and len(item["payload_hex"]) == item["payload_length"] * 2
             for item in report["do_action_records"]
