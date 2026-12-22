@@ -79,7 +79,7 @@ class DefineSpriteParserTests(unittest.TestCase):
             parse_swf(data)
 
     def test_rejects_bytes_after_top_level_end_tag(self):
-        data = fixture() + b"\\x00\\x00"
+        data = fixture() + b"\x00\x00"
         data = data[:4] + struct.pack("<I", len(data)) + data[8:]
         with self.assertRaisesRegex(SwfFormatError, "bytes remain after top-level End tag"):
             parse_swf(data)
