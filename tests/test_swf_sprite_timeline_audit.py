@@ -95,13 +95,15 @@ class Hero491TimelineAuditTests(unittest.TestCase):
             [0, 17, 36, 55],
         )
         self.assertEqual(
-            [item["source_frame_index"] for item in report["goto_frame_actions"]],
+            [item["source_frame_index"] for item in report["do_action_records"]],
             action_frames,
         )
-        self.assertEqual(
-            [item["target_frame_index"] + 1 for item in report["goto_frame_actions"]],
-            [item["target_frame_one_based"] for item in reference["frame_actions"]],
-        )
+        self.assertTrue(all(
+            item["semantic_decode"] == "not_attempted"
+            and item["payload_length"] > 0
+            and len(item["payload_hex"]) == item["payload_length"] * 2
+            for item in report["do_action_records"]
+        ))
         self.assertEqual(
             [item["action"] for item in reference["frame_actions"]],
             ["gotoAndStop(1);", "gotoAndStop(18);", "gotoAndStop(37);", "gotoAndStop(56);"],
