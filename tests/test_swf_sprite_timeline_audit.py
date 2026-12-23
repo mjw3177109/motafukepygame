@@ -84,6 +84,12 @@ class Hero491TimelineAuditTests(unittest.TestCase):
 
         self.assertEqual(reference["provenance"]["source_sha256"], report["source"]["sha256"])
         self.assertEqual(reference["sprite"]["frame_count"], 74)
+        self.assertEqual(reference["provenance"]["artifact_entry_count"], 13975)
+        self.assertEqual(reference["provenance"]["verified_hero_sprite_png_count"], 74)
+        self.assertEqual(reference["provenance"]["verified_identical_frame_run_hashes"], 12)
+        self.assertEqual(len(reference["provenance"]["artifact_zip_sha256"]), 64)
+        self.assertEqual(len(reference["identical_frame_runs"]), 12)
+        self.assertTrue(all(len(run["sha256"]) == 64 for run in reference["identical_frame_runs"]))
         expanded = [
             frame
             for run in reference["identical_frame_runs"]
