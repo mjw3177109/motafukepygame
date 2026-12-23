@@ -28,6 +28,15 @@ test("down uses original movement slice and erases old spawn marker",()=>{
   assert.equal(result.state.grid[9][5],0);
 });
 
+test("boundary step does not mutate state",()=>{
+  const session=new Floor00Session(payload);
+  session.step(4);
+  const before=session.snapshot(), result=session.step(4);
+  assert.equal(result.event,"boundary");
+  assert.deepEqual(result.state,before);
+  assert.deepEqual(session.snapshot(),before);
+});
+
 test("reset restores source spawn",()=>{
   const session=new Floor00Session(payload);
   session.step(4);
