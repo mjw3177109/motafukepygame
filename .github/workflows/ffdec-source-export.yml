@@ -67,7 +67,7 @@ jobs:
           test -s artifacts/ffdec-artifact/artifact-path-map.json
       - name: Build Sprite frame inventory from actual export
         run: |
-          python scripts/ffdec/build_sprite_inventory.py artifacts/ffdec-artifact artifacts/ffdec-artifact/sprite-inventory.json
+          python scripts/ffdec/build_sprite_inventory.py artifacts/ffdec-artifact artifacts/ffdec-artifact/sprite-inventory.json --run-id "$GITHUB_RUN_ID"
           test -s artifacts/ffdec-artifact/sprite-inventory.json
       - name: Build Floor 00 asset candidates from SWF tags and Sprite inventory
         run: |
