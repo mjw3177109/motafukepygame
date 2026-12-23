@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 
 from scripts.swf_render_math import (
     IDENTITY, compose_affine, matrix_to_affine_px,
@@ -53,6 +54,50 @@ class SwfRenderMathTests(unittest.TestCase):
     def test_rejects_wrong_affine_arity(self):
         with self.assertRaisesRegex(ValueError, "six"):
             compose_affine((1, 0, 0, 1, 0), IDENTITY)
+
+    def test_real_swf_contains_asymmetric_skew_matrix_and_mapping_matches_spec(self):
+        from scripts.swf_definesprite import parse_swf, decode_place_object2_matrix
+
+        source = Path(__file__).resolve().parents[1] / "game.swf"
+        parsed = parse_swf(source.read_bytes())
+        candidate = None
+        for sprite in parsed["sprites"]:
+            for tag in sprite["tags"]:
+                if tag.get("code") != 26:
+                    continue
+                payload = bytes.fromhex(tag.get("payload_hex", ""))
+                decoded = decode_place_object2_matrix(payload)
+                matrix = decoded.get("matrix")
+                if matrix is None:
+                    continue
+                if matrix["rotate_skew_0_fixed"] != matrix["rotate_skew_1_fixed"]:
+                    candidate = matrix
+                    break
+            if candidate is not None:
+                break
+
+        self.assertIsNotNone(
+            candidate,
+            "original game.swf must contain a PlaceObject2 MATRIX with distinct skew fields",
+        )
+        affine = matrix_to_affine_px(candidate)
+        self.assertEqual(affine[1], candidate["rotate_skew_0_fixed"] / 65536)
+        self.assertEqual(affine[2], candidate["rotate_skew_1_fixed"] / 65536)
+
+        x, y = 7.0, -3.0
+        expected_x = (
+            x * candidate["scale_x_fixed"] / 65536
+            + y * candidate["rotate_skew_1_fixed"] / 65536
+            + candidate["translate_x_twips"] / 20
+        )
+        expected_y = (
+            x * candidate["rotate_skew_0_fixed"] / 65536
+            + y * candidate["scale_y_fixed"] / 65536
+            + candidate["translate_y_twips"] / 20
+        )
+        actual_x = affine[0] * x + affine[2] * y + affine[4]
+        actual_y = affine[1] * x + affine[3] * y + affine[5]
+        self.assertEqual((actual_x, actual_y), (expected_x, expected_y))
 
 
 if __name__ == "__main__":
