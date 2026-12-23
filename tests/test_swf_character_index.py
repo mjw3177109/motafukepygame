@@ -32,6 +32,15 @@ class CharacterIndexTests(unittest.TestCase):
         self.assertEqual(len(result["unresolved_references"]), 1)
         self.assertEqual(result["unresolved_references"][0]["character_id"], 999)
 
+    def test_indexes_define_video_stream_character_id(self):
+        result = build_character_index({"top_level_tags": [{
+            "code": 60, "payload_hex": "2a00010040002000000002",
+            "offset": 100, "payload_offset": 102, "length": 11,
+        }], "sprites": []})
+        self.assertEqual(result["definition_count"], 1)
+        self.assertEqual(result["definitions"]["42"]["tag_name"], "DefineVideoStream")
+        self.assertEqual(result["definitions"]["42"]["source_offset"], 100)
+
     def test_rejects_zero_character_id_definition(self):
         with self.assertRaisesRegex(CharacterIndexError, "CharacterID 0"):
             build_character_index({"top_level_tags": [{
