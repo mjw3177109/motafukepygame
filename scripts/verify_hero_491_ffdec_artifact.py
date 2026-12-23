@@ -49,7 +49,10 @@ def verify_hero_491_artifact(root: Path, manifest_path: Path) -> dict:
                 raise ValueError(f"overlapping manifest frame {frame}")
             expected_frames[frame] = digest
 
-    frame_paths = sorted(expected_dir_path for expected_dir_path in (root / expected_dir).glob("*.png"))
+    frame_paths = list((root / expected_dir).glob("*.png"))
+    if any(not path.stem.isdigit() for path in frame_paths):
+        raise ValueError("Hero frame inventory contains a non-numeric PNG filename")
+    frame_paths.sort(key=lambda path: int(path.stem))
     actual_numbers = []
     verified_bytes = 0
     for path in frame_paths:
