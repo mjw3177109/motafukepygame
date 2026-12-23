@@ -7,11 +7,14 @@
     "source_sha256": "04b317b7fd9d32c5b083c993e99a3eea527f392e5fc938d23928e953bb638db9",
     "ffdec_jar_path": "FFDec/ffdec.jar",
     "ffdec_jar_sha256": "8ff00390b440e996ed61d2102c465b214a71a9a975012537096cd9369ac13d61",
-    "workflow_run_id": 50635446401,
-    "artifact_id": 17370811174,
+    "workflow_run_id": 51264360310,
+    "artifact_id": 17634259422,
     "artifact_name": "mota112-original-swf-ffdec-export",
-    "artifact_zip_sha256": "fdaac79c40171c57007cbb07004ae63b9fb9a72cc1ef9769140dff9e34ad6632",
-    "artifact_entry_count": 13971
+    "artifact_zip_sha256": "721e0524128a7b6fa33a54746f7f4f25e6d89968f7e05e553d06a67121df1076",
+    "artifact_entry_count": 13975,
+    "verified_hero_sprite_png_count": 74,
+    "verified_identical_frame_run_hashes": 12,
+    "artifact_comparison_note": "Downloaded and independently SHA-256 checked on 2026-12-23. All 74 resources/sprites/DefineSprite_491_mt_99/<frame>.png files exist, are 32x32 PNGs, and the 12 representative frame-run hashes match this manifest."
   },
   "sprite": {
     "character_id": 491,
