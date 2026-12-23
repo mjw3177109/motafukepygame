@@ -11,7 +11,7 @@ def tag(code, payload=b""):
 
 
 def minimal_swf(tags):
-    body = b"\\x08\\x00" + struct.pack("<HH", 24 * 256, 1) + tags + tag(1) + tag(0)
+    body = b"\x08\x00" + struct.pack("<HH", 24 * 256, 1) + tags + tag(1) + tag(0)
     return b"FWS" + bytes([10]) + struct.pack("<I", 8 + len(body)) + body
 
 
@@ -27,7 +27,7 @@ class CharacterIndexTests(unittest.TestCase):
 
     def test_detects_unresolved_place_object2_character_reference(self):
         from scripts.swf_definesprite import parse_swf
-        place = tag(26, b"\\x02" + struct.pack("<HH", 3, 999))
+        place = tag(26, b"\x02" + struct.pack("<HH", 3, 999))
         result = build_character_index(parse_swf(minimal_swf(place)))
         self.assertEqual(len(result["unresolved_references"]), 1)
         self.assertEqual(result["unresolved_references"][0]["character_id"], 999)
