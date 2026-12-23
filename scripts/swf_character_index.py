@@ -1,7 +1,8 @@
 """Source-offset-preserving CharacterID index for bounded SWF tag streams.
 
-This indexes definitions and PlaceObject2 references; it does not rasterize
-shapes, decode bitmap payloads, or execute AVM1.
+This indexes supported definition tags and PlaceObject2 references. Other
+placement tags are returned as source-located unsupported records; this module
+does not rasterize shapes, decode bitmap payloads, or execute AVM1.
 """
 from __future__ import annotations
 
@@ -11,7 +12,6 @@ from typing import Any
 from scripts.swf_definesprite import decode_place_object2
 
 
-# Tags whose payload begins with a UI16 CharacterID, per SWF tag layouts.
 DEFINITION_TAGS = {
     2: "DefineShape", 6: "DefineBits", 7: "DefineButton",
     10: "DefineFont", 11: "DefineText", 14: "DefineSound",
@@ -20,9 +20,14 @@ DEFINITION_TAGS = {
     34: "DefineButton2", 35: "DefineBitsJPEG3",
     36: "DefineBitsLossless2", 37: "DefineEditText",
     39: "DefineSprite", 46: "DefineMorphShape",
-    48: "DefineFont2", 60: "DefineVideoStream", 75: "DefineFont3", 83: "DefineShape4",
-    84: "DefineMorphShape2", 87: "DefineBinaryData",
+    48: "DefineFont2", 60: "DefineVideoStream", 75: "DefineFont3",
+    83: "DefineShape4", 84: "DefineMorphShape2", 87: "DefineBinaryData",
     90: "DefineBitsJPEG4", 91: "DefineFont4",
+}
+
+UNSUPPORTED_PLACEMENT_TAGS = {
+    4: "PlaceObject",
+    70: "PlaceObject3",
 }
 
 
@@ -31,7 +36,7 @@ class CharacterIndexError(ValueError):
 
 
 def build_character_index(parsed: dict[str, Any]) -> dict[str, Any]:
-    """Index supported definition IDs and PlaceObject2 uses across all timelines."""
+    """Index definitions and PlaceObject2 uses; locate unsupported placements."""
     groups: list[tuple[tuple[int, ...], list[dict[str, Any]]]] = [
         ((), parsed.get("top_level_tags", []))
     ]
@@ -42,11 +47,12 @@ def build_character_index(parsed: dict[str, Any]) -> dict[str, Any]:
 
     definitions: dict[int, list[dict[str, Any]]] = defaultdict(list)
     references: list[dict[str, Any]] = []
+    unsupported: list[dict[str, Any]] = []
     for timeline_path, tags in groups:
         for tag in tags:
             code = tag.get("code")
-            payload = bytes.fromhex(tag.get("payload_hex", ""))
             if code in DEFINITION_TAGS:
+                payload = bytes.fromhex(tag.get("payload_hex", ""))
                 if len(payload) < 2:
                     raise CharacterIndexError(
                         f"{DEFINITION_TAGS[code]} at {tag.get('offset')} has no CharacterID"
@@ -65,8 +71,8 @@ def build_character_index(parsed: dict[str, Any]) -> dict[str, Any]:
                     "payload_length": tag.get("length"),
                     "timeline_path": list(timeline_path),
                 })
-            elif code == 26:  # PlaceObject2; other placement tags remain explicit gaps.
-                item = decode_place_object2(payload)
+            elif code == 26:
+                item = decode_place_object2(bytes.fromhex(tag.get("payload_hex", "")))
                 if item["has_character"]:
                     references.append({
                         "character_id": item["character_id"],
@@ -74,6 +80,15 @@ def build_character_index(parsed: dict[str, Any]) -> dict[str, Any]:
                         "source_offset": tag.get("offset"),
                         "timeline_path": list(timeline_path),
                     })
+            elif code in UNSUPPORTED_PLACEMENT_TAGS:
+                unsupported.append({
+                    "tag_code": code,
+                    "tag_name": UNSUPPORTED_PLACEMENT_TAGS[code],
+                    "source_offset": tag.get("offset"),
+                    "payload_offset": tag.get("payload_offset"),
+                    "payload_length": tag.get("length"),
+                    "timeline_path": list(timeline_path),
+                })
 
     duplicates = {
         character_id: entries
@@ -96,9 +111,5 @@ def build_character_index(parsed: dict[str, Any]) -> dict[str, Any]:
         },
         "references": references,
         "unresolved_references": unresolved,
-        "unsupported_placement_tags": sorted({
-            tag.get("code")
-            for _, tags in groups for tag in tags
-            if tag.get("code") in (4, 70)
-        }),
+        "unsupported_placement_tags": unsupported,
     }
