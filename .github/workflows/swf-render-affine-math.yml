@@ -1,0 +1,24 @@
+name: SWF renderer affine math
+on:
+  pull_request:
+    paths:
+      - "scripts/swf_render_math.py"
+      - "tests/test_swf_render_math.py"
+      - ".github/workflows/swf-render-affine-math.yml"
+  push:
+    branches:
+      - "feature/mota112-render-affine-math-v1"
+    paths:
+      - "scripts/swf_render_math.py"
+      - "tests/test_swf_render_math.py"
+      - ".github/workflows/swf-render-affine-math.yml"
+jobs:
+  affine-math:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run SWF affine math regressions
+        run: python -m unittest discover -s tests -p 'test_swf_render_math.py' -v
