@@ -103,6 +103,25 @@ class Hero491TimelineAuditTests(unittest.TestCase):
             else:
                 observed_symbol_runs[-1]["end"] = frame_number
         self.assertEqual(observed_symbol_runs, reference["display_list_child_character_runs"])
+
+        # The source Hero container places exactly one child symbol at Depth 1.
+        # Pin its identity transform so both renderers can use the same origin.
+        for frame in report["frames"]:
+            obj = frame["objects"][0]
+            self.assertEqual(obj["depth"], 1)
+            self.assertEqual(
+                obj["matrix"],
+                {
+                    "scale_x_fixed": 65536,
+                    "scale_y_fixed": 65536,
+                    "rotate_skew_0_fixed": 0,
+                    "rotate_skew_1_fixed": 0,
+                    "translate_x_twips": 0,
+                    "translate_y_twips": 0,
+                    "bytes_consumed": 1,
+                },
+                msg=f"Hero 491 frame {frame['frame_index'] + 1} must retain identity placement",
+            )
         self.assertEqual(
             [(x["start"], x["end"]) for x in observed_symbol_runs],
             [(x["start"], x["end"]) for x in reference["identical_frame_runs"]],
