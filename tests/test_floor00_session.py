@@ -30,6 +30,14 @@ class Floor00SessionTests(unittest.TestCase):
         self.assertEqual((result["state"]["row"], result["state"]["col"]), (10, 5))
         self.assertEqual(result["state"]["grid"][9][5], 0)
 
+    def test_boundary_step_does_not_mutate_state(self):
+        self.session.step(4)
+        before = self.session.snapshot()
+        result = self.session.step(4)
+        self.assertEqual(result["event"], "boundary")
+        self.assertEqual(result["state"], before)
+        self.assertEqual(self.session.snapshot(), before)
+
     def test_reset_restores_source_spawn(self):
         self.session.step(4)
         state = self.session.reset()
