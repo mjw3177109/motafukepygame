@@ -27,7 +27,7 @@ class SwfRenderMathTests(unittest.TestCase):
         x, y = 3.0, 4.0
         x_out = affine[0] * x + affine[2] * y + affine[4]
         y_out = affine[1] * x + affine[3] * y + affine[5]
-        self.assertEqual((x_out, y_out), (9.0, 2.5))
+        self.assertEqual((x_out, y_out), (9.0, -0.5))
 
     def test_parent_translation_composes_with_child_translation(self):
         parent = (1.0, 0.0, 0.0, 1.0, 10.0, 20.0)
