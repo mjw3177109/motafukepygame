@@ -11,7 +11,7 @@ def tag(code, payload=b""):
 
 
 def minimal_swf(tags):
-    body = b"\x08\x00" + struct.pack("<HH", 24 * 256, 1) + tags + tag(1) + tag(0)
+    body = b"\\x08\\x00" + struct.pack("<HH", 24 * 256, 1) + tags + tag(1) + tag(0)
     return b"FWS" + bytes([10]) + struct.pack("<I", 8 + len(body)) + body
 
 
@@ -27,7 +27,7 @@ class CharacterIndexTests(unittest.TestCase):
 
     def test_detects_unresolved_place_object2_character_reference(self):
         from scripts.swf_definesprite import parse_swf
-        place = tag(26, b"\x02" + struct.pack("<HH", 3, 999))
+        place = tag(26, b"\\x02" + struct.pack("<HH", 3, 999))
         result = build_character_index(parse_swf(minimal_swf(place)))
         self.assertEqual(len(result["unresolved_references"]), 1)
         self.assertEqual(result["unresolved_references"][0]["character_id"], 999)
@@ -40,6 +40,29 @@ class CharacterIndexTests(unittest.TestCase):
         self.assertEqual(result["definition_count"], 1)
         self.assertEqual(result["definitions"]["42"]["tag_name"], "DefineVideoStream")
         self.assertEqual(result["definitions"]["42"]["source_offset"], 100)
+
+    def test_reports_unsupported_placement_tags_with_source_locations(self):
+        parsed = {
+            "top_level_tags": [
+                {"code": 4, "payload_hex": "000000", "offset": 120,
+                 "payload_offset": 122, "length": 3},
+                {"code": 70, "payload_hex": "00000000", "offset": 130,
+                 "payload_offset": 136, "length": 4},
+            ],
+            "sprites": [{
+                "path": [491],
+                "tags": [{"code": 4, "payload_hex": "000000", "offset": 900,
+                          "payload_offset": 902, "length": 3}],
+            }],
+        }
+        records = build_character_index(parsed)["unsupported_placement_tags"]
+        self.assertEqual(
+            [(item["tag_name"], item["source_offset"], item["timeline_path"])
+             for item in records],
+            [("PlaceObject", 120, []), ("PlaceObject3", 130, []),
+             ("PlaceObject", 900, [491])],
+        )
+        self.assertEqual(records[1]["payload_offset"], 136)
 
     def test_rejects_zero_character_id_definition(self):
         with self.assertRaisesRegex(CharacterIndexError, "CharacterID 0"):
