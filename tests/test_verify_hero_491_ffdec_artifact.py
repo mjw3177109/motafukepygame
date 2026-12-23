@@ -76,6 +76,17 @@ class Hero491ArtifactVerifierTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "dimensions"):
                 verify_hero_491_artifact(root, manifest)
 
+
+    def test_rejects_changed_png_bytes_with_same_dimensions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest, sprite_dir = self.build_fixture(root)
+            changed = bytearray((sprite_dir / "2.png").read_bytes())
+            changed[25] ^= 0x01
+            (sprite_dir / "2.png").write_bytes(changed)
+            with self.assertRaisesRegex(ValueError, "frame SHA-256 mismatch"):
+                verify_hero_491_artifact(root, manifest)
+
     def test_rejects_wrong_source_fingerprint(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
