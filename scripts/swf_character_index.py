@@ -20,7 +20,7 @@ DEFINITION_TAGS = {
     34: "DefineButton2", 35: "DefineBitsJPEG3",
     36: "DefineBitsLossless2", 37: "DefineEditText",
     39: "DefineSprite", 46: "DefineMorphShape",
-    48: "DefineFont2", 75: "DefineFont3", 83: "DefineShape4",
+    48: "DefineFont2", 60: "DefineVideoStream", 75: "DefineFont3", 83: "DefineShape4",
     84: "DefineMorphShape2", 87: "DefineBinaryData",
     90: "DefineBitsJPEG4", 91: "DefineFont4",
 }
