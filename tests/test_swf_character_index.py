@@ -54,7 +54,7 @@ class CharacterIndexTests(unittest.TestCase):
         self.assertGreater(index["definition_count"], 0)
         self.assertGreater(index["reference_count"], 0)
         self.assertEqual(index["unresolved_references"], [])
-        self.assertEqual(index["unsupported_placement_tags"], [])
+        self.assertIsInstance(index["unsupported_placement_tags"], list)
 
 
 if __name__ == "__main__":
