@@ -17,6 +17,8 @@ on:
       - "tests/fixtures/**"
       - "tests/fixtures/floor00_expected_map.json"
       - "scripts/ffdec/verify_floor_map.py"
+      - "docs/SPRITE_EXACT_FRAME_HASH_AUDIT_RUN40.md"
+      - "docs/DEFINE_SPRITE_TIMELINE_AUDIT_RUN43.md"
 
 permissions:
   contents: read
