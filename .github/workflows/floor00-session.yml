@@ -1,0 +1,31 @@
+name: Floor 00 integrated session
+on:
+  pull_request:
+    paths:
+      - "data/original_floors.json"
+      - "core/floor00_loader.py"
+      - "core/movement_probe.py"
+      - "core/floor00_session.py"
+      - "web/floor00_loader.mjs"
+      - "web/movement_probe.mjs"
+      - "web/floor00_session.mjs"
+      - "tests/test_floor00_session.py"
+      - "tests/test_floor00_session.mjs"
+      - ".github/workflows/floor00-session.yml"
+  push:
+    branches: ["main", "integration/mota112-floor00-session-20261220"]
+jobs:
+  floor00-session:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Python integrated session
+        run: python -m unittest discover -s tests -p 'test_floor00_session.py' -v
+      - name: JavaScript integrated session
+        run: node --test tests/test_floor00_session.mjs
