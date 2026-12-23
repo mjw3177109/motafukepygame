@@ -1,0 +1,24 @@
+name: SWF CharacterID registry
+on:
+  pull_request:
+    paths:
+      - "scripts/swf_character_index.py"
+      - "tests/test_swf_character_index.py"
+      - ".github/workflows/swf-character-index.yml"
+  push:
+    branches:
+      - "feature/mota112-character-id-registry-v1"
+    paths:
+      - "scripts/swf_character_index.py"
+      - "tests/test_swf_character_index.py"
+      - ".github/workflows/swf-character-index.yml"
+jobs:
+  character-index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run source-backed CharacterID regressions
+        run: python -m unittest discover -s tests -p 'test_swf_character_index.py' -v
