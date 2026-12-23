@@ -14,13 +14,20 @@ class SwfRenderMathTests(unittest.TestCase):
         }
         self.assertEqual(matrix_to_affine_px(decoded), IDENTITY)
 
-    def test_signed_twips_and_fixed_coefficients_convert_to_pixels(self):
+    def test_signed_twips_and_fixed_coefficients_use_swf_axis_order(self):
         decoded = {
             "scale_x_fixed": 131072, "scale_y_fixed": 32768,
             "rotate_skew_0_fixed": -32768, "rotate_skew_1_fixed": 16384,
             "translate_x_twips": 40, "translate_y_twips": -20,
         }
-        self.assertEqual(matrix_to_affine_px(decoded), (2.0, -0.5, 0.25, 0.5, 2.0, -1.0))
+        affine = matrix_to_affine_px(decoded)
+        self.assertEqual(affine, (2.0, -0.5, 0.25, 0.5, 2.0, -1.0))
+        # SWF equations: x'=x*ScaleX+y*RotateSkew1+tx;
+        # y'=x*RotateSkew0+y*ScaleY+ty.
+        x, y = 3.0, 4.0
+        x_out = affine[0] * x + affine[2] * y + affine[4]
+        y_out = affine[1] * x + affine[3] * y + affine[5]
+        self.assertEqual((x_out, y_out), (9.0, 2.5))
 
     def test_parent_translation_composes_with_child_translation(self):
         parent = (1.0, 0.0, 0.0, 1.0, 10.0, 20.0)
