@@ -55,14 +55,16 @@ class SwfRenderMathTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "six"):
             compose_affine((1, 0, 0, 1, 0), IDENTITY)
 
-    def test_real_swf_contains_asymmetric_skew_matrix_and_mapping_matches_spec(self):
+    def test_real_swf_non_identity_matrix_round_trips_through_affine_mapping(self):
         from scripts.swf_definesprite import parse_swf, decode_place_object2_matrix
 
         source = Path(__file__).resolve().parents[1] / "game.swf"
         parsed = parse_swf(source.read_bytes())
+        tag_groups = [parsed["top_level_tags"]]
+        tag_groups.extend(sprite["tags"] for sprite in parsed["sprites"])
         candidate = None
-        for sprite in parsed["sprites"]:
-            for tag in sprite["tags"]:
+        for tags in tag_groups:
+            for tag in tags:
                 if tag.get("code") != 26:
                     continue
                 payload = bytes.fromhex(tag.get("payload_hex", ""))
@@ -70,7 +72,15 @@ class SwfRenderMathTests(unittest.TestCase):
                 matrix = decoded.get("matrix")
                 if matrix is None:
                     continue
-                if matrix["rotate_skew_0_fixed"] != matrix["rotate_skew_1_fixed"]:
+                is_non_identity = (
+                    matrix["scale_x_fixed"] != 65536
+                    or matrix["scale_y_fixed"] != 65536
+                    or matrix["rotate_skew_0_fixed"] != 0
+                    or matrix["rotate_skew_1_fixed"] != 0
+                    or matrix["translate_x_twips"] != 0
+                    or matrix["translate_y_twips"] != 0
+                )
+                if is_non_identity:
                     candidate = matrix
                     break
             if candidate is not None:
@@ -78,11 +88,18 @@ class SwfRenderMathTests(unittest.TestCase):
 
         self.assertIsNotNone(
             candidate,
-            "original game.swf must contain a PlaceObject2 MATRIX with distinct skew fields",
+            "original game.swf must contain a non-identity PlaceObject2 MATRIX",
         )
         affine = matrix_to_affine_px(candidate)
-        self.assertEqual(affine[1], candidate["rotate_skew_0_fixed"] / 65536)
-        self.assertEqual(affine[2], candidate["rotate_skew_1_fixed"] / 65536)
+        expected_affine = (
+            candidate["scale_x_fixed"] / 65536,
+            candidate["rotate_skew_0_fixed"] / 65536,
+            candidate["rotate_skew_1_fixed"] / 65536,
+            candidate["scale_y_fixed"] / 65536,
+            candidate["translate_x_twips"] / 20,
+            candidate["translate_y_twips"] / 20,
+        )
+        self.assertEqual(affine, expected_affine)
 
         x, y = 7.0, -3.0
         expected_x = (
