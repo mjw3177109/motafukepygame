@@ -1,7 +1,10 @@
 """Small, deterministic affine helpers for the SWF renderer.
 
 SWF MATRIX coefficients are signed FIXED16 values and translations are in
-TWIPS (20 twips per stage pixel). Matrices use the convention:
+TWIPS (20 twips per stage pixel). SWF defines:
+    x' = x*ScaleX + y*RotateSkew1 + tx
+    y' = x*RotateSkew0 + y*ScaleY + ty
+The affine tuple convention here is (a, b, c, d, tx, ty), with:
     x' = a*x + c*y + tx
     y' = b*x + d*y + ty
 This module does not parse tags, rasterize shapes, or execute AVM1.
@@ -29,6 +32,8 @@ def matrix_to_affine_px(matrix: Mapping[str, int]) -> Affine:
     if any(isinstance(value, bool) or not isinstance(value, int) for value in values):
         raise ValueError("SWF MATRIX fields must be integers")
     sx, sy, r0, r1, tx, ty = values
+    # SWF spec: RotateSkew0 is matrix b (y' from x);
+    # RotateSkew1 is matrix c (x' from y).
     return (
         sx / FIXED16,
         r0 / FIXED16,
