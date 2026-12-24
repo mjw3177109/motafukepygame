@@ -127,7 +127,7 @@ class CharacterIndexTests(unittest.TestCase):
         from scripts.swf_definesprite import SwfFormatError
         from scripts.swf_place_object import decode_place_object
         with self.assertRaisesRegex(SwfFormatError, "unexplained trailing bytes"):
-            decode_place_object(struct.pack("<HH", 41, 3) + bytes([0, 0]))
+            decode_place_object(struct.pack("<HH", 41, 3) + bytes([0, 0, 0]))
 
     def test_place_object_rejects_zero_depth(self):
         from scripts.swf_definesprite import SwfFormatError
