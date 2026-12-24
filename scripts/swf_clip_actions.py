@@ -34,7 +34,6 @@ def parse_clip_actions(data: bytes, *, swf_version: int) -> dict[str, Any]:
     if swf_version < 5:
         raise ClipActionsFormatError("ClipActions requires SWF version 5 or later")
     flag_width = 2 if swf_version <= 5 else 4
-    end_width = flag_width
 
     reserved = _read_uint(data, 0, 2, "ClipActions Reserved")
     if reserved != 0:
@@ -46,7 +45,7 @@ def parse_clip_actions(data: bytes, *, swf_version: int) -> dict[str, Any]:
     records: list[dict[str, Any]] = []
     observed_flags = 0
     while True:
-        flags = _read_uint(data, cursor, flag_width, "ClipActionRecord EventFlags")
+        flags = _read_uint(data, cursor, flag_width, "ClipActionRecord EventFlags / ClipActionEndFlag")
         cursor += flag_width
         if flags == 0:
             break
@@ -83,10 +82,6 @@ def parse_clip_actions(data: bytes, *, swf_version: int) -> dict[str, Any]:
     if all_flags != observed_flags:
         raise ClipActionsFormatError("AllEventFlags does not match ClipActionRecord flags")
 
-    end_flag = _read_uint(data, cursor, end_width, "ClipActionEndFlag")
-    cursor += end_width
-    if end_flag != 0:
-        raise ClipActionsFormatError("ClipActionEndFlag must be zero")
     if cursor != len(data):
         raise ClipActionsFormatError("trailing bytes after ClipActionEndFlag")
 
