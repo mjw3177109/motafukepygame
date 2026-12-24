@@ -59,7 +59,7 @@ class ClipActionsTests(unittest.TestCase):
             parse_clip_actions(payload, swf_version=6)
 
     def test_rejects_record_overrun(self):
-        payload = u16(0) + u32(1) + u32(1) + u32(9) + b"\x04" + u32(0) + u32(0)
+        payload = u16(0) + u32(1) + u32(1) + u32(100) + b"\x04" + u32(0) + u32(0)
         with self.assertRaisesRegex(ClipActionsFormatError, "exceeds ClipActions boundary"):
             parse_clip_actions(payload, swf_version=6)
 
