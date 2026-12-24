@@ -31,8 +31,7 @@ class PlaceObject2FieldTests(unittest.TestCase):
         clip_actions = (
             b"\x00\x00" + b"\x01\x00\x00\x00" +
             b"\x01\x00\x00\x00" + b"\x02\x00\x00\x00" +
-            b"\x04\x00" + b"\x00\x00\x00\x00" +
-            b"\x00\x00\x00\x00"
+            b"\x04\x00" + b"\x00\x00\x00\x00"
         )
         payload = bytes([0x80]) + b"\x03\x00" + clip_actions
         result = decode_place_object2_fields(payload, swf_version=6)
