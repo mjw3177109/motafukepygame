@@ -138,7 +138,7 @@ class CharacterIndexTests(unittest.TestCase):
         from scripts.swf_definesprite import SwfFormatError
         from scripts.swf_place_object import decode_place_object
         # HasAddTerms=1, HasMultTerms=0, Nbits=15: 45 channel bits are absent.
-        payload = struct.pack("<HH", 41, 3) + bytes([0, 0x9E])
+        payload = struct.pack("<HH", 41, 3) + bytes([0, 0xBC])
         with self.assertRaisesRegex(SwfFormatError, "truncated bit-packed field"):
             decode_place_object(payload)
     def test_place_object_rejects_unexplained_trailing_bytes(self):
