@@ -1,0 +1,28 @@
+name: SWF SVG asset renderer
+on:
+  pull_request:
+    paths:
+      - "scripts/swf_svg_asset_renderer.py"
+      - "tests/test_swf_svg_asset_renderer.py"
+      - "tests/fixtures/swf_shapes/**"
+      - "requirements-renderer.txt"
+      - ".github/workflows/swf-svg-asset-renderer.yml"
+  push:
+    branches:
+      - "feature/mota112-svg-shape-asset-rasterizer-20261224"
+    paths:
+      - "scripts/swf_svg_asset_renderer.py"
+      - "tests/test_swf_svg_asset_renderer.py"
+      - "tests/fixtures/swf_shapes/**"
+      - "requirements-renderer.txt"
+      - ".github/workflows/swf-svg-asset-renderer.yml"
+jobs:
+  svg-asset-renderer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-renderer.txt
+      - run: python -m unittest discover -s tests -p 'test_swf_svg_asset_renderer.py' -v
