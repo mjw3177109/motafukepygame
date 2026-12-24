@@ -5,7 +5,6 @@ from scripts.swf_definesprite import SwfFormatError, parse_swf
 from scripts.swf_place_object2 import decode_place_object2_fields
 from test_swf_clip_actions import ClipActionsTests  # Reuse the focused parser cases in this existing PR gate.
 
-
 class PlaceObject2FieldTests(unittest.TestCase):
     def test_decodes_ratio_name_and_clip_depth_in_specified_order(self):
         # HasCharacter | HasRatio | HasName | HasClipDepth
@@ -28,7 +27,7 @@ class PlaceObject2FieldTests(unittest.TestCase):
         self.assertEqual(result["ratio"], 9)
 
     def test_decodes_clip_actions_container_and_preserves_action_bytes(self):
-        # SWF 6: Reserved, AllEventFlags=Load, one Load record, zero record sentinel, zero end flag.
+        # SWF 6: Reserved, AllEventFlags=Load, one Load record, zero ClipActionEndFlag sentinel.
         clip_actions = (
             b"\x00\x00" + b"\x01\x00\x00\x00" +
             b"\x01\x00\x00\x00" + b"\x02\x00\x00\x00" +
@@ -63,7 +62,6 @@ class PlaceObject2FieldTests(unittest.TestCase):
         with self.assertRaisesRegex(SwfFormatError, "Depth must be non-zero"):
             decode_place_object2_fields(bytes([0x00]) + b"\x00\x00")
 
-
 class OriginalSwfPlaceObject2Tests(unittest.TestCase):
     def test_all_original_swf_placeobject2_tags_are_bounded_and_decodable(self):
         root = Path(__file__).resolve().parents[1]
@@ -87,7 +85,6 @@ class OriginalSwfPlaceObject2Tests(unittest.TestCase):
                 except Exception as exc:
                     self.fail(f"source_offset={source_offset} payload_hex={payload.hex()} error={exc}")
                 self.assertEqual(decoded["bytes_consumed"], len(payload))
-
 
 if __name__ == "__main__":
     unittest.main()
