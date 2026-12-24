@@ -18,7 +18,7 @@ from scripts.swf_definesprite import (
 
 def decode_place_object2_fields(payload: bytes, *, swf_version: int = 10) -> dict[str, Any]:
     """Decode PlaceObject2 fields in SWF order without silently dropping bytes."""
-    if swf_version < 1 or swf_version > 50:
+    if swf_version < 1:
         raise SwfFormatError("invalid SWF version for PlaceObject2 string decoding")
 
     header = decode_place_object2(payload)
@@ -44,7 +44,7 @@ def decode_place_object2_fields(payload: bytes, *, swf_version: int = 10) -> dic
 
     name = None
     if header["has_name"]:
-        terminator = payload.find(b"\\x00", cursor)
+        terminator = payload.find(b"\x00", cursor)
         if terminator < 0:
             raise SwfFormatError("PlaceObject2 Name is missing its null terminator")
         raw_name = payload[cursor:terminator]
