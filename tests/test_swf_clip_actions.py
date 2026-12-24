@@ -2,14 +2,11 @@ import unittest
 
 from scripts.swf_clip_actions import ClipActionsFormatError, parse_clip_actions
 
-
 def u16(value):
     return value.to_bytes(2, "little")
 
-
 def u32(value):
     return value.to_bytes(4, "little")
-
 
 class ClipActionsTests(unittest.TestCase):
     def test_parses_swf6_event_record_and_end_markers(self):
@@ -70,7 +67,7 @@ class ClipActionsTests(unittest.TestCase):
 
     def test_rejects_truncated_record_header_after_nonzero_flags(self):
         payload = u16(0) + u32(1) + u32(1) + u32(1) + b"\x04" + u32(1)
-        with self.assertRaisesRegex(ClipActionsFormatError, "truncated ActionRecordSize"):
+        with self.assertRaisesRegex(ClipActionsFormatError, "truncated ClipActionRecord ActionRecordSize"):
             parse_clip_actions(payload, swf_version=6)
 
     def test_rejects_keypress_record_without_keycode_and_actions(self):
@@ -82,7 +79,6 @@ class ClipActionsTests(unittest.TestCase):
     def test_rejects_clip_actions_before_swf5(self):
         with self.assertRaisesRegex(ClipActionsFormatError, "requires SWF version 5"):
             parse_clip_actions(b"", swf_version=4)
-
 
 if __name__ == "__main__":
     unittest.main()
