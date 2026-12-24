@@ -3,6 +3,7 @@ from pathlib import Path
 
 from scripts.swf_definesprite import SwfFormatError, parse_swf
 from scripts.swf_place_object2 import decode_place_object2_fields
+from test_swf_clip_actions import ClipActionsTests  # Reuse the focused parser cases in this existing PR gate.
 
 
 class PlaceObject2FieldTests(unittest.TestCase):
