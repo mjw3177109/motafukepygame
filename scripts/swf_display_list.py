@@ -16,13 +16,14 @@ from scripts.swf_definesprite import (
     decode_matrix,
 )
 from scripts.swf_remove_object import decode_remove_object, RemoveObjectFormatError
+from scripts.swf_clip_actions import parse_clip_actions, ClipActionsFormatError
 
 
 class DisplayListError(ValueError):
     """Invalid or unsupported display-list transition."""
 
 
-def decode_place_object2_full(payload: bytes) -> dict[str, Any]:
+def decode_place_object2_full(payload: bytes, *, swf_version: int = 10) -> dict[str, Any]:
     if len(payload) < 3:
         raise DisplayListError("PlaceObject2 payload is shorter than flags and depth")
     flags = payload[0]
@@ -78,7 +79,13 @@ def decode_place_object2_full(payload: bytes) -> dict[str, Any]:
         if result["clip_depth"] <= depth:
             raise DisplayListError("ClipDepth must be greater than Depth")
     if result["has_clip_actions"]:
-        raise DisplayListError("PlaceObject2 ClipActions are not supported")
+        try:
+            result["clip_actions"] = parse_clip_actions(
+                payload[cursor:], swf_version=swf_version
+            )
+        except ClipActionsFormatError as exc:
+            raise DisplayListError(f"invalid PlaceObject2 ClipActions: {exc}") from exc
+        cursor += result["clip_actions"]["bytes_consumed"]
     if cursor != len(payload):
         raise DisplayListError("unexpected trailing PlaceObject2 payload bytes")
     if not result["move"] and not result["has_character"]:
@@ -89,7 +96,10 @@ def decode_place_object2_full(payload: bytes) -> dict[str, Any]:
 class DisplayList:
     """Applies the supported display-list tags and captures ShowFrame snapshots."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, swf_version: int = 10) -> None:
+        if not isinstance(swf_version, int) or swf_version < 1:
+            raise DisplayListError("SWF version must be a positive integer")
+        self.swf_version = swf_version
         self.objects: dict[int, dict[str, Any]] = {}
         self.snapshots: list[dict[int, dict[str, Any]]] = []
 
@@ -105,7 +115,7 @@ class DisplayList:
                 updated["character_id"] = item["character_id"]
         else:
             updated = copy.deepcopy(current)
-        for key in ("matrix", "color_transform", "ratio", "name", "clip_depth"):
+        for key in ("matrix", "color_transform", "ratio", "name", "clip_depth", "clip_actions"):
             if key in item:
                 updated[key] = copy.deepcopy(item[key])
         self.objects[depth] = updated
@@ -117,7 +127,7 @@ class DisplayList:
         except ValueError as exc:
             raise DisplayListError("tag payload_hex is malformed") from exc
         if code == 26:
-            self._place(decode_place_object2_full(payload))
+            self._place(decode_place_object2_full(payload, swf_version=self.swf_version))
         elif code == 5:
             try:
                 item = decode_remove_object(payload)
