@@ -82,7 +82,10 @@ class OriginalSwfPlaceObject2Tests(unittest.TestCase):
         self.assertGreater(len(samples), 0, "original game.swf must contain PlaceObject2 samples")
         for source_offset, payload in samples:
             with self.subTest(source_offset=source_offset):
-                decoded = decode_place_object2_fields(payload, swf_version=parsed["version"])
+                try:
+                    decoded = decode_place_object2_fields(payload, swf_version=parsed["version"])
+                except Exception as exc:
+                    self.fail(f"source_offset={source_offset} payload_hex={payload.hex()} error={exc}")
                 self.assertEqual(decoded["bytes_consumed"], len(payload))
 
 
