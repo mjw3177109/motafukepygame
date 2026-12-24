@@ -100,5 +100,56 @@ class DisplayListTests(unittest.TestCase):
         self.assertTrue(all(depth > 0 for frame in snapshots for depth in frame))
 
 
+    def test_original_hero_491_frame_boundaries_match_ffdec_snapshot_audit(self):
+        """Pin the raw-SWF display-list character changes at audited frame boundaries.
+
+        These are structural placements only; this does not execute the AVM1
+        goto-frame actions or claim nested-sprite/rendering parity.
+        """
+        from pathlib import Path
+        from scripts.swf_definesprite import parse_swf
+
+        source = Path(__file__).resolve().parents[1] / "game.swf"
+        parsed = parse_swf(source.read_bytes())
+        hero = next(
+            sprite for sprite in parsed["sprites"]
+            if sprite["character_id"] == 491
+        )
+        display_list = DisplayList()
+        snapshots = display_list.apply_tags(hero["tags"])
+
+        # (zero-based frame index, expected CharacterID at depth 1)
+        audited_boundaries = (
+            (0, 468),
+            (1, 470),
+            (9, 472),
+            (17, 474),
+            (18, 476),
+            (28, 478),
+            (36, 480),
+            (37, 482),
+            (47, 484),
+            (55, 486),
+            (56, 488),
+            (66, 490),
+            (73, 490),
+        )
+        self.assertEqual(len(snapshots), 74)
+        for frame_index, character_id in audited_boundaries:
+            with self.subTest(frame_index=frame_index):
+                self.assertEqual(
+                    snapshots[frame_index],
+                    {1: {"character_id": character_id, "matrix": {
+                        "scale_x_fixed": 65536,
+                        "scale_y_fixed": 65536,
+                        "rotate_skew_0_fixed": 0,
+                        "rotate_skew_1_fixed": 0,
+                        "translate_x_twips": 0,
+                        "translate_y_twips": 0,
+                        "bytes_consumed": 1,
+                    }}},
+                )
+
+
 if __name__ == "__main__":
     unittest.main()
