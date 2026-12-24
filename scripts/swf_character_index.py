@@ -80,6 +80,7 @@ def build_character_index(parsed: dict[str, Any]) -> dict[str, Any]:
                     "matrix": item["matrix"],
                     "source_offset": tag.get("offset"),
                     "payload_offset": tag.get("payload_offset"),
+                    "payload_length": tag.get("length"),
                     "timeline_path": list(timeline_path),
                 })
             elif code == 26:
@@ -91,6 +92,7 @@ def build_character_index(parsed: dict[str, Any]) -> dict[str, Any]:
                         "tag_code": 26,
                         "source_offset": tag.get("offset"),
                         "payload_offset": tag.get("payload_offset"),
+                        "payload_length": tag.get("length"),
                         "timeline_path": list(timeline_path),
                     })
             elif code in UNSUPPORTED_PLACEMENT_TAGS:
