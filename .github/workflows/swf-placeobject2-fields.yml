@@ -1,0 +1,17 @@
+name: SWF PlaceObject2 optional fields
+on:
+  pull_request:
+    paths:
+      - "scripts/swf_place_object2.py"
+      - "tests/test_swf_place_object2.py"
+      - ".github/workflows/swf-placeobject2-fields.yml"
+jobs:
+  placeobject2-fields:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run PlaceObject2 field regressions
+        run: python -m unittest discover -s tests -p 'test_swf_place_object2.py' -v
