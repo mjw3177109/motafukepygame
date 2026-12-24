@@ -9,7 +9,7 @@ from test_swf_clip_actions import ClipActionsTests  # Reuse the focused parser c
 class PlaceObject2FieldTests(unittest.TestCase):
     def test_decodes_ratio_name_and_clip_depth_in_specified_order(self):
         # HasCharacter | HasRatio | HasName | HasClipDepth
-        payload = bytes([0x72]) + b"\\x03\\x00" + b"\\x29\\x00" + b"\\x34\\x12" + b"hero\\x00" + b"\\x08\\x00"
+        payload = bytes([0x72]) + b"\x03\x00" + b"\x29\x00" + b"\x34\x12" + b"hero\x00" + b"\x08\x00"
         result = decode_place_object2_fields(payload)
         self.assertEqual(result["character_id"], 41)
         self.assertEqual(result["depth"], 3)
@@ -21,7 +21,7 @@ class PlaceObject2FieldTests(unittest.TestCase):
 
     def test_decodes_matrix_and_cxform_before_optional_fields(self):
         # HasMatrix | HasColorTransform | HasRatio; identity MATRIX/CXFORM.
-        payload = bytes([0x1C]) + b"\\x03\\x00" + b"\\x00" + b"\\x00" + b"\\x09\\x00"
+        payload = bytes([0x1C]) + b"\x03\x00" + b"\x00" + b"\x00" + b"\x09\x00"
         result = decode_place_object2_fields(payload)
         self.assertEqual(result["matrix"]["scale_x_fixed"], 65536)
         self.assertEqual(result["color_transform"]["multipliers_fixed8"], [256, 256, 256, 256])
@@ -30,12 +30,12 @@ class PlaceObject2FieldTests(unittest.TestCase):
     def test_decodes_clip_actions_container_and_preserves_action_bytes(self):
         # SWF 6: Reserved, AllEventFlags=Load, one Load record, zero record sentinel, zero end flag.
         clip_actions = (
-            b"\\x00\\x00" + b"\\x01\\x00\\x00\\x00" +
-            b"\\x01\\x00\\x00\\x00" + b"\\x02\\x00\\x00\\x00" +
-            b"\\x04\\x00" + b"\\x00\\x00\\x00\\x00" +
-            b"\\x00\\x00\\x00\\x00"
+            b"\x00\x00" + b"\x01\x00\x00\x00" +
+            b"\x01\x00\x00\x00" + b"\x02\x00\x00\x00" +
+            b"\x04\x00" + b"\x00\x00\x00\x00" +
+            b"\x00\x00\x00\x00"
         )
-        payload = bytes([0x80]) + b"\\x03\\x00" + clip_actions
+        payload = bytes([0x80]) + b"\x03\x00" + clip_actions
         result = decode_place_object2_fields(payload, swf_version=6)
         self.assertEqual(result["clip_actions_raw_hex"], clip_actions.hex())
         self.assertEqual(result["clip_actions"]["all_event_flags"], 1)
@@ -45,23 +45,23 @@ class PlaceObject2FieldTests(unittest.TestCase):
 
     def test_rejects_truncated_ratio(self):
         with self.assertRaisesRegex(SwfFormatError, "truncated UI16"):
-            decode_place_object2_fields(bytes([0x10]) + b"\\x03\\x00" + b"\\x01")
+            decode_place_object2_fields(bytes([0x10]) + b"\x03\x00" + b"\x01")
 
     def test_rejects_name_without_null_terminator(self):
         with self.assertRaisesRegex(SwfFormatError, "null terminator"):
-            decode_place_object2_fields(bytes([0x20]) + b"\\x03\\x00" + b"unterminated")
+            decode_place_object2_fields(bytes([0x20]) + b"\x03\x00" + b"unterminated")
 
     def test_rejects_truncated_clip_depth(self):
         with self.assertRaisesRegex(SwfFormatError, "truncated UI16"):
-            decode_place_object2_fields(bytes([0x40]) + b"\\x03\\x00" + b"\\x01")
+            decode_place_object2_fields(bytes([0x40]) + b"\x03\x00" + b"\x01")
 
     def test_rejects_unexplained_trailing_bytes(self):
         with self.assertRaisesRegex(SwfFormatError, "unexplained trailing bytes"):
-            decode_place_object2_fields(bytes([0x00]) + b"\\x03\\x00" + b"\\x00")
+            decode_place_object2_fields(bytes([0x00]) + b"\x03\x00" + b"\x00")
 
     def test_rejects_zero_depth(self):
         with self.assertRaisesRegex(SwfFormatError, "Depth must be non-zero"):
-            decode_place_object2_fields(bytes([0x00]) + b"\\x00\\x00")
+            decode_place_object2_fields(bytes([0x00]) + b"\x00\x00")
 
 
 class OriginalSwfPlaceObject2Tests(unittest.TestCase):
