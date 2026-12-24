@@ -123,6 +123,24 @@ class CharacterIndexTests(unittest.TestCase):
         self.assertEqual(decoded["color_transform"]["bytes_consumed"], len(cxform))
         self.assertEqual(decoded["remaining_payload_hex"], "")
 
+    def test_place_object_cxform_without_terms_uses_identity_defaults(self):
+        from scripts.swf_place_object import decode_place_object
+        payload = struct.pack("<HH", 41, 3) + bytes([0, 0])
+        decoded = decode_place_object(payload)
+        transform = decoded["color_transform"]
+        self.assertFalse(transform["has_add_terms"])
+        self.assertFalse(transform["has_mult_terms"])
+        self.assertEqual(transform["multipliers_fixed8"], [256, 256, 256])
+        self.assertEqual(transform["additive_terms"], [0, 0, 0])
+        self.assertEqual(transform["bytes_consumed"], 1)
+
+    def test_place_object_rejects_truncated_cxform_terms(self):
+        from scripts.swf_definesprite import SwfFormatError
+        from scripts.swf_place_object import decode_place_object
+        # HasAddTerms=1, HasMultTerms=0, Nbits=15: 45 channel bits are absent.
+        payload = struct.pack("<HH", 41, 3) + bytes([0, 0x9E])
+        with self.assertRaisesRegex(SwfFormatError, "truncated bit-packed field"):
+            decode_place_object(payload)
     def test_place_object_rejects_unexplained_trailing_bytes(self):
         from scripts.swf_definesprite import SwfFormatError
         from scripts.swf_place_object import decode_place_object
