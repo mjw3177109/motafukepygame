@@ -31,6 +31,7 @@ class CharacterIndexTests(unittest.TestCase):
         result = build_character_index(parse_swf(minimal_swf(place)))
         self.assertEqual(len(result["unresolved_references"]), 1)
         self.assertEqual(result["unresolved_references"][0]["character_id"], 999)
+        self.assertEqual(result["references"], [])
 
     def test_indexes_define_video_stream_character_id(self):
         result = build_character_index({"top_level_tags": [{
@@ -95,6 +96,7 @@ class CharacterIndexTests(unittest.TestCase):
         self.assertEqual(reference["character_id"], 41)
         self.assertEqual(reference["depth"], 3)
         self.assertEqual(reference["tag_code"], 4)
+        self.assertEqual(reference["payload_length"], 5)
         self.assertEqual(reference["matrix"]["scale_x_fixed"], 65536)
         self.assertEqual(reference["matrix"]["translate_x_twips"], 0)
         self.assertEqual(result["unresolved_references"], [])
