@@ -4,7 +4,6 @@ This module preserves AVM1 action bytes; it does not execute them.
 """
 from __future__ import annotations
 
-import struct
 from typing import Any
 
 
@@ -20,6 +19,14 @@ def _read_uint(data: bytes, offset: int, width: int, label: str) -> int:
     if end > len(data):
         raise ClipActionsFormatError(f"truncated {label}")
     return int.from_bytes(data[offset:end], "little")
+
+
+def _validate_event_flags(flags: int, *, swf_version: int, label: str) -> None:
+    # SWF 5 defines bits 0..8. SWF 6 extends the defined set through
+    # KeyPress (bit 17); Construct (bit 18) is accepted by v6+ players.
+    defined_mask = 0x1FF if swf_version <= 5 else 0x7FFFF
+    if flags & ~defined_mask:
+        raise ClipActionsFormatError(f"{label} contains reserved event-flag bits")
 
 
 def parse_clip_actions(data: bytes, *, swf_version: int) -> dict[str, Any]:
@@ -40,6 +47,7 @@ def parse_clip_actions(data: bytes, *, swf_version: int) -> dict[str, Any]:
         raise ClipActionsFormatError("ClipActions Reserved must be zero")
     cursor = 2
     all_flags = _read_uint(data, cursor, flag_width, "AllEventFlags")
+    _validate_event_flags(all_flags, swf_version=swf_version, label="AllEventFlags")
     cursor += flag_width
 
     records: list[dict[str, Any]] = []
@@ -49,6 +57,7 @@ def parse_clip_actions(data: bytes, *, swf_version: int) -> dict[str, Any]:
         cursor += flag_width
         if flags == 0:
             break
+        _validate_event_flags(flags, swf_version=swf_version, label="ClipActionRecord EventFlags")
 
         size = _read_uint(data, cursor, 4, "ClipActionRecord ActionRecordSize")
         cursor += 4
