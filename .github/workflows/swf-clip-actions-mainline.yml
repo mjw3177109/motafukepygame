@@ -1,0 +1,24 @@
+name: SWF ClipActions mainline parser
+on:
+  pull_request:
+    paths:
+      - "scripts/swf_clip_actions.py"
+      - "tests/test_swf_clip_actions.py"
+      - ".github/workflows/swf-clip-actions-mainline.yml"
+  push:
+    branches:
+      - "integration/mota112-mainline-clipactions-parser-20261224"
+    paths:
+      - "scripts/swf_clip_actions.py"
+      - "tests/test_swf_clip_actions.py"
+      - ".github/workflows/swf-clip-actions-mainline.yml"
+jobs:
+  clip-actions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run mainline ClipActions regressions
+        run: python -m unittest discover -s tests -p 'test_swf_clip_actions.py' -v
