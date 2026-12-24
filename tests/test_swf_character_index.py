@@ -44,25 +44,22 @@ class CharacterIndexTests(unittest.TestCase):
     def test_reports_unsupported_placement_tags_with_source_locations(self):
         parsed = {
             "top_level_tags": [
-                {"code": 4, "payload_hex": "000000", "offset": 120,
-                 "payload_offset": 122, "length": 3},
                 {"code": 70, "payload_hex": "00000000", "offset": 130,
                  "payload_offset": 136, "length": 4},
             ],
             "sprites": [{
                 "path": [491],
-                "tags": [{"code": 4, "payload_hex": "000000", "offset": 900,
-                          "payload_offset": 902, "length": 3}],
+                "tags": [{"code": 70, "payload_hex": "00000000", "offset": 900,
+                          "payload_offset": 906, "length": 4}],
             }],
         }
         records = build_character_index(parsed)["unsupported_placement_tags"]
         self.assertEqual(
             [(item["tag_name"], item["source_offset"], item["timeline_path"])
              for item in records],
-            [("PlaceObject", 120, []), ("PlaceObject3", 130, []),
-             ("PlaceObject", 900, [491])],
+            [("PlaceObject3", 130, []), ("PlaceObject3", 900, [491])],
         )
-        self.assertEqual(records[1]["payload_offset"], 136)
+        self.assertEqual(records[0]["payload_offset"], 136)
 
     def test_rejects_zero_character_id_definition(self):
         with self.assertRaisesRegex(CharacterIndexError, "CharacterID 0"):
@@ -87,6 +84,26 @@ class CharacterIndexTests(unittest.TestCase):
         self.assertGreater(index["reference_count"], 0)
         self.assertEqual(index["unresolved_references"], [])
         self.assertIsInstance(index["unsupported_placement_tags"], list)
+
+    def test_decodes_place_object_character_depth_and_matrix_reference(self):
+        from scripts.swf_definesprite import parse_swf
+        shape = tag(2, struct.pack("<H", 41) + b"shape")
+        placement = tag(4, struct.pack("<HH", 41, 3) + bytes([0]))
+        result = build_character_index(parse_swf(minimal_swf(shape + placement)))
+        self.assertEqual(result["reference_count"], 1)
+        reference = result["references"][0]
+        self.assertEqual(reference["character_id"], 41)
+        self.assertEqual(reference["depth"], 3)
+        self.assertEqual(reference["tag_code"], 4)
+        self.assertEqual(reference["matrix"]["scale_x_fixed"], 65536)
+        self.assertEqual(reference["matrix"]["translate_x_twips"], 0)
+        self.assertEqual(result["unresolved_references"], [])
+
+    def test_place_object_rejects_zero_depth(self):
+        from scripts.swf_definesprite import SwfFormatError
+        from scripts.swf_place_object import decode_place_object
+        with self.assertRaisesRegex(SwfFormatError, "Depth must be non-zero"):
+            decode_place_object(struct.pack("<HH", 41, 0) + bytes([0]))
 
 
 if __name__ == "__main__":
