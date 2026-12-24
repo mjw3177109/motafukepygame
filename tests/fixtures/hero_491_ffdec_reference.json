@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "reference_kind": "ffdec_exported_sprite_frame_manifest",
+  "provenance": {
+    "repository": "mjw3177109/motafukepygame",
+    "source_file": "game.swf",
+    "source_sha256": "04b317b7fd9d32c5b083c993e99a3eea527f392e5fc938d23928e953bb638db9",
+    "ffdec_jar_path": "FFDec/ffdec.jar",
+    "ffdec_jar_sha256": "8ff00390b440e996ed61d2102c465b214a71a9a975012537096cd9369ac13d61",
+    "workflow_run_id": 51264360310,
+    "artifact_id": 17634259422,
+    "artifact_name": "mota112-original-swf-ffdec-export",
+    "artifact_zip_sha256": "721e0524128a7b6fa33a54746f7f4f25e6d89968f7e05e553d06a67121df1076",
+    "artifact_entry_count": 13975,
+    "verified_hero_sprite_png_count": 74,
+    "verified_identical_frame_run_hashes": 12,
+    "artifact_comparison_note": "Downloaded and independently SHA-256 checked on 2026-12-23. All 74 resources/sprites/DefineSprite_491_mt_99/<frame>.png files exist, are 32x32 PNGs, and the 12 representative frame-run hashes match this manifest."
+  },
+  "sprite": {
+    "character_id": 491,
+    "alias": "mt_99",
+    "frame_count": 74,
+    "frame_width_px": 32,
+    "frame_height_px": 32
+  },
+  "identical_frame_runs": [
+    {
+      "start": 1,
+      "end": 1,
+      "sha256": "a0e93deffed5b708bb828da52212fde5c9fb0e695d5e01617c78f72e8cf9cf55"
+    },
+    {
+      "start": 2,
+      "end": 9,
+      "sha256": "b9a73274f572799f1c6595c6b6b8c4d11f7089b5a80a2b21c1749a8338fbb03f"
+    },
+    {
+      "start": 10,
+      "end": 17,
+      "sha256": "a16dd60a0501eb9e0499ad5179c9cd7234e03bf2f573e12afb86733cb7b2d9c0"
+    },
+    {
+      "start": 18,
+      "end": 18,
+      "sha256": "6b19175bac905bc58bf962033a1bfa3f687b3b0d2cfaa100a78c8c5dfe8c4512"
+    },
+    {
+      "start": 19,
+      "end": 28,
+      "sha256": "35dc7c28b382db153455dddea9f5046cbaa5632e694a5a3b3415643138186485"
+    },
+    {
+      "start": 29,
+      "end": 36,
+      "sha256": "62cb260788c45c6586d8bbc5b153d2d2e35b2b6a663a1123c557c29c26c4bdcb"
+    },
+    {
+      "start": 37,
+      "end": 37,
+      "sha256": "7f6e1040801c2276a51a54763d479af7e007c77fe9a3ee17dac468d6db8b05b5"
+    },
+    {
+      "start": 38,
+      "end": 47,
+      "sha256": "0e3b88d0736afdf56c9129100de70f8870a0d90e62ec3ebe3ea413004729b954"
+    },
+    {
+      "start": 48,
+      "end": 55,
+      "sha256": "4c11890120e5444581045abd977eb1ff520f83918e998bf898ce83ea246628f3"
+    },
+    {
+      "start": 56,
+      "end": 56,
+      "sha256": "37cd4d9a55dfe66c04839934e379c6adb8bab4d5c3d1504ec7d5e96f48299b46"
+    },
+    {
+      "start": 57,
+      "end": 66,
+      "sha256": "ed93c1b9c61fc6ea17a48ba687f0e5da78abd68477a5f3b196afd0360c8a5ac7"
+    },
+    {
+      "start": 67,
+      "end": 74,
+      "sha256": "3f2a3c19e3df30db14b8e3d0f8ca538357f0e6e54330d917dbb46c8a620d6180"
+    }
+  ],
+  "frame_actions": [
+    {
+      "source_frame": 17,
+      "action": "gotoAndStop(1);",
+      "script_path": "resources/scripts/DefineSprite_491_mt_99/frame_17/DoAction.as",
+      "target_frame_one_based": 1
+    },
+    {
+      "source_frame": 36,
+      "action": "gotoAndStop(18);",
+      "script_path": "resources/scripts/DefineSprite_491_mt_99/frame_36/DoAction.as",
+      "target_frame_one_based": 18
+    },
+    {
+      "source_frame": 55,
+      "action": "gotoAndStop(37);",
+      "script_path": "resources/scripts/DefineSprite_491_mt_99/frame_55/DoAction.as",
+      "target_frame_one_based": 37
+    },
+    {
+      "source_frame": 74,
+      "action": "gotoAndStop(56);",
+      "script_path": "resources/scripts/DefineSprite_491_mt_99/frame_74/DoAction.as",
+      "target_frame_one_based": 56
+    }
+  ],
+  "acceptance_boundary": "FFDec-exported raster and ActionScript reference only. Not proof of current reducer rendering, AVM1 execution, or gameplay parity.",
+  "display_list_child_character_runs": [
+    {
+      "start": 1,
+      "end": 1,
+      "character_id": 468
+    },
+    {
+      "start": 2,
+      "end": 9,
+      "character_id": 470
+    },
+    {
+      "start": 10,
+      "end": 17,
+      "character_id": 472
+    },
+    {
+      "start": 18,
+      "end": 18,
+      "character_id": 474
+    },
+    {
+      "start": 19,
+      "end": 28,
+      "character_id": 476
+    },
+    {
+      "start": 29,
+      "end": 36,
+      "character_id": 478
+    },
+    {
+      "start": 37,
+      "end": 37,
+      "character_id": 480
+    },
+    {
+      "start": 38,
+      "end": 47,
+      "character_id": 482
+    },
+    {
+      "start": 48,
+      "end": 55,
+      "character_id": 484
+    },
+    {
+      "start": 56,
+      "end": 56,
+      "character_id": 486
+    },
+    {
+      "start": 57,
+      "end": 66,
+      "character_id": 488
+    },
+    {
+      "start": 67,
+      "end": 74,
+      "character_id": 490
+    }
+  ],
+  "display_list_mapping_note": "Candidate frame-to-child-symbol mapping derived from the bounded SWF reducer; it is aligned by frame index with FFDec raster runs but is not a visual rendering proof."
+}
