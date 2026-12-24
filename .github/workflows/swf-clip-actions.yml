@@ -1,0 +1,21 @@
+name: SWF ClipActions parser
+on:
+  pull_request:
+    paths:
+      - "scripts/swf_clip_actions.py"
+      - "scripts/swf_place_object2.py"
+      - "tests/test_swf_clip_actions.py"
+      - "tests/test_swf_place_object2.py"
+      - ".github/workflows/swf-clip-actions.yml"
+jobs:
+  clip-actions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Run ClipActions parser regressions
+        run: python -m unittest discover -s tests -p 'test_swf_clip_actions.py' -v
+      - name: Run PlaceObject2 and original SWF regressions
+        run: python -m unittest discover -s tests -p 'test_swf_place_object2.py' -v
