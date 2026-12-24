@@ -64,12 +64,12 @@ class ClipActionsTests(unittest.TestCase):
             parse_clip_actions(payload, swf_version=6)
 
     def test_rejects_truncated_end_flag(self):
-        payload = u16(0) + u32(1) + u32(1) + u32(1) + b"\\x04"
+        payload = u16(0) + u32(1) + u32(1) + u32(1) + b"\x04"
         with self.assertRaisesRegex(ClipActionsFormatError, "ClipActionRecord EventFlags / ClipActionEndFlag"):
             parse_clip_actions(payload, swf_version=6)
 
     def test_rejects_truncated_record_header_after_nonzero_flags(self):
-        payload = u16(0) + u32(1) + u32(1) + u32(1) + b"\\x04" + u32(1)
+        payload = u16(0) + u32(1) + u32(1) + u32(1) + b"\x04" + u32(1)
         with self.assertRaisesRegex(ClipActionsFormatError, "truncated ActionRecordSize"):
             parse_clip_actions(payload, swf_version=6)
 
