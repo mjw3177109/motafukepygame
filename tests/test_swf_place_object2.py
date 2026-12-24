@@ -1,6 +1,7 @@
 import unittest
+from pathlib import Path
 
-from scripts.swf_definesprite import SwfFormatError
+from scripts.swf_definesprite import SwfFormatError, parse_swf
 from scripts.swf_place_object2 import decode_place_object2_fields
 
 
@@ -50,6 +51,28 @@ class PlaceObject2FieldTests(unittest.TestCase):
     def test_rejects_zero_depth(self):
         with self.assertRaisesRegex(SwfFormatError, "Depth must be non-zero"):
             decode_place_object2_fields(bytes([0x00]) + b"\x00\x00")
+
+
+class OriginalSwfPlaceObject2Tests(unittest.TestCase):
+    def test_all_original_swf_placeobject2_tags_are_bounded_and_decodable(self):
+        root = Path(__file__).resolve().parents[1]
+        swf_path = root / "game.swf"
+        self.assertTrue(swf_path.is_file(), "original game.swf must be present in repository checkout")
+        parsed = parse_swf(swf_path.read_bytes())
+        tag_sets = [parsed["top_level_tags"]]
+        tag_sets.extend(sprite["tags"] for sprite in parsed["sprites"])
+
+        samples = []
+        for tags in tag_sets:
+            for tag in tags:
+                if tag["code"] == 26:
+                    samples.append((tag["offset"], bytes.fromhex(tag["payload_hex"])))
+
+        self.assertGreater(len(samples), 0, "original game.swf must contain PlaceObject2 samples")
+        for source_offset, payload in samples:
+            with self.subTest(source_offset=source_offset):
+                decoded = decode_place_object2_fields(payload, swf_version=parsed["version"])
+                self.assertEqual(decoded["bytes_consumed"], len(payload))
 
 
 if __name__ == "__main__":
