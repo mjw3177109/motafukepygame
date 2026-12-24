@@ -66,10 +66,27 @@ class DisplayListTests(unittest.TestCase):
                     dl.apply_tag(tag(code, b"\\x00"))
                 self.assertEqual(dl.objects, before)
 
-    def test_rejects_clip_actions_instead_of_guessing(self):
-        payload = b"\x82" + struct.pack("<HH", 1, 491) + b"\x00"
-        with self.assertRaises(DisplayListError):
-            decode_place_object2_full(payload)
+    def test_decodes_and_preserves_clip_actions_on_place_object2(self):
+        clip_actions = (
+            struct.pack("<H", 0) + struct.pack("<I", 1)
+            + struct.pack("<I", 1) + struct.pack("<I", 2)
+            + bytes([4, 0]) + struct.pack("<I", 0)
+        )
+        payload = bytes([0x82]) + struct.pack("<HH", 1, 491) + clip_actions
+        decoded = decode_place_object2_full(payload, swf_version=10)
+        self.assertEqual(decoded["clip_actions"]["records"][0]["actions_hex"], "0400")
+        self.assertFalse(decoded["clip_actions"]["actions_executed"])
+
+        display_list = DisplayList(swf_version=10)
+        display_list.apply_tag(tag(26, payload))
+        self.assertEqual(display_list.objects[1]["clip_actions"]["all_event_flags"], 1)
+
+    def test_rejects_malformed_clip_actions_without_mutating_display_list(self):
+        payload = bytes([0x82]) + struct.pack("<HH", 1, 491) + b"\x00"
+        display_list = DisplayList(swf_version=10)
+        with self.assertRaisesRegex(DisplayListError, "invalid PlaceObject2 ClipActions"):
+            display_list.apply_tag(tag(26, payload))
+        self.assertEqual(display_list.objects, {})
 
     def test_rejects_zero_depth_and_unexpected_tail(self):
         with self.assertRaises(DisplayListError):
