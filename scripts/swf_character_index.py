@@ -10,6 +10,7 @@ from collections import defaultdict
 from typing import Any
 
 from scripts.swf_definesprite import decode_place_object2
+from scripts.swf_place_object import decode_place_object
 
 
 DEFINITION_TAGS = {
@@ -26,7 +27,6 @@ DEFINITION_TAGS = {
 }
 
 UNSUPPORTED_PLACEMENT_TAGS = {
-    4: "PlaceObject",
     70: "PlaceObject3",
 }
 
@@ -71,13 +71,26 @@ def build_character_index(parsed: dict[str, Any]) -> dict[str, Any]:
                     "payload_length": tag.get("length"),
                     "timeline_path": list(timeline_path),
                 })
+            elif code == 4:
+                item = decode_place_object(bytes.fromhex(tag.get("payload_hex", "")))
+                references.append({
+                    "character_id": item["character_id"],
+                    "depth": item["depth"],
+                    "tag_code": 4,
+                    "matrix": item["matrix"],
+                    "source_offset": tag.get("offset"),
+                    "payload_offset": tag.get("payload_offset"),
+                    "timeline_path": list(timeline_path),
+                })
             elif code == 26:
                 item = decode_place_object2(bytes.fromhex(tag.get("payload_hex", "")))
                 if item["has_character"]:
                     references.append({
                         "character_id": item["character_id"],
                         "depth": item["depth"],
+                        "tag_code": 26,
                         "source_offset": tag.get("offset"),
+                        "payload_offset": tag.get("payload_offset"),
                         "timeline_path": list(timeline_path),
                     })
             elif code in UNSUPPORTED_PLACEMENT_TAGS:
