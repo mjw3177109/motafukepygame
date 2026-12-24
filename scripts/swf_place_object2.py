@@ -44,7 +44,7 @@ def decode_place_object2_fields(payload: bytes, *, swf_version: int = 10) -> dic
 
     name = None
     if header["has_name"]:
-        terminator = payload.find(b"\\x00", cursor)
+        terminator = payload.find(b"\x00", cursor)
         if terminator < 0:
             raise SwfFormatError("PlaceObject2 Name is missing its null terminator")
         raw_name = payload[cursor:terminator]
