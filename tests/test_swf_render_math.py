@@ -117,5 +117,28 @@ class SwfRenderMathTests(unittest.TestCase):
         self.assertEqual((actual_x, actual_y), (expected_x, expected_y))
 
 
+    def test_original_hero_491_first_frame_matrix_flows_into_pixel_affine(self):
+        from scripts.swf_definesprite import parse_swf
+        from scripts.swf_display_list import DisplayList
+
+        source = Path(__file__).resolve().parents[1] / "game.swf"
+        parsed = parse_swf(source.read_bytes())
+        hero = next(
+            sprite for sprite in parsed["sprites"]
+            if sprite["character_id"] == 491
+        )
+        snapshots = DisplayList().apply_tags(hero["tags"])
+        self.assertEqual(len(snapshots), 74)
+        self.assertIn(1, snapshots[0])
+        first_placement = snapshots[0][1]
+        self.assertEqual(first_placement["character_id"], 468)
+        self.assertIn("matrix", first_placement)
+        self.assertEqual(
+            matrix_to_affine_px(first_placement["matrix"]),
+            IDENTITY,
+            "Hero 491 frame 0 depth 1 must retain its audited identity MATRIX",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
