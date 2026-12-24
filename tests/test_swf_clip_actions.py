@@ -60,35 +60,35 @@ class ClipActionsTests(unittest.TestCase):
             parse_clip_actions(payload, swf_version=6)
 
     def test_rejects_reserved_bits_in_record_event_flags(self):
-        # A matching union must not make reserved per-record bits acceptable.
+        # AllEventFlags is valid; the individual record illegally sets reserved bit 19.
         flags = (1 << 19) | 1
-        payload = u16(0) + u32(flags) + u32(flags) + u32(2) + b"\x04\x00" + u32(0)
+        payload = u16(0) + u32(1) + u32(flags) + u32(2) + b"\\x04\\x00" + u32(0)
         with self.assertRaisesRegex(ClipActionsFormatError, "ClipActionRecord EventFlags contains reserved"):
             parse_clip_actions(payload, swf_version=6)
 
     def test_rejects_all_event_flags_mismatch(self):
-        payload = u16(0) + u32(1) + u32(2) + u32(1) + b"\x04" + u32(0)
+        payload = u16(0) + u32(1) + u32(2) + u32(1) + b"\\x04" + u32(0)
         with self.assertRaisesRegex(ClipActionsFormatError, "does not match"):
             parse_clip_actions(payload, swf_version=6)
 
     def test_rejects_record_overrun(self):
-        payload = u16(0) + u32(1) + u32(1) + u32(100) + b"\x04" + u32(0)
+        payload = u16(0) + u32(1) + u32(1) + u32(100) + b"\\x04" + u32(0)
         with self.assertRaisesRegex(ClipActionsFormatError, "exceeds ClipActions boundary"):
             parse_clip_actions(payload, swf_version=6)
 
     def test_rejects_truncated_end_flag(self):
-        payload = u16(0) + u32(1) + u32(1) + u32(1) + b"\x04"
+        payload = u16(0) + u32(1) + u32(1) + u32(1) + b"\\x04"
         with self.assertRaisesRegex(ClipActionsFormatError, "ClipActionRecord EventFlags / ClipActionEndFlag"):
             parse_clip_actions(payload, swf_version=6)
 
     def test_rejects_truncated_record_header_after_nonzero_flags(self):
-        payload = u16(0) + u32(1) + u32(1) + u32(1) + b"\x04" + u32(1)
+        payload = u16(0) + u32(1) + u32(1) + u32(1) + b"\\x04" + u32(1)
         with self.assertRaisesRegex(ClipActionsFormatError, "truncated ClipActionRecord ActionRecordSize"):
             parse_clip_actions(payload, swf_version=6)
 
     def test_rejects_keypress_record_without_keycode_and_actions(self):
         flags = 1 << 17
-        payload = u16(0) + u32(flags) + u32(flags) + u32(1) + b"\x41" + u32(0)
+        payload = u16(0) + u32(flags) + u32(flags) + u32(1) + b"\\x41" + u32(0)
         with self.assertRaisesRegex(ClipActionsFormatError, "requires KeyCode and Actions"):
             parse_clip_actions(payload, swf_version=6)
 
