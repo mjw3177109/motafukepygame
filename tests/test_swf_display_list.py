@@ -131,7 +131,7 @@ class OriginalSwfDisplayListDecoderTests(unittest.TestCase):
                         f"original SWF PlaceObject2 at offset {source_offset} "
                         f"failed ClipActions-aware decode: {exc}"
                     )
-                self.assertEqual(decoded.get("bytes_consumed", len(payload)), len(payload))
+                self.assertEqual(decoded["bytes_consumed"], len(payload))
                 self.assertEqual(decoded["has_clip_actions"], "clip_actions" in decoded)
 
         self.assertGreater(
