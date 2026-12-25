@@ -1,8 +1,22 @@
+import struct
 import unittest
+import zlib
 
 from scripts.compare_png_rgba import decode_rgba_png
 from scripts.render_png_diff_heatmap import build_diff_heatmap, encode_rgba_png
-from tests.test_compare_png_rgba import _png
+
+
+def _chunk(kind, payload):
+    return (struct.pack(">I", len(payload)) + kind + payload
+            + struct.pack(">I", zlib.crc32(kind + payload) & 0xFFFFFFFF))
+
+
+def _png(width, height, rgba):
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
+    rows = b"".join(b"\\x00" + rgba[y * width * 4:(y + 1) * width * 4]
+                    for y in range(height))
+    return (b"\\x89PNG\\r\\n\\x1a\\n" + _chunk(b"IHDR", ihdr)
+            + _chunk(b"IDAT", zlib.compress(rows)) + _chunk(b"IEND", b""))
 
 
 class DiffHeatmapTests(unittest.TestCase):
