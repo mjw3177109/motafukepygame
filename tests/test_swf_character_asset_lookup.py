@@ -21,7 +21,7 @@ class SwfCharacterAssetLookupTests(unittest.TestCase):
             loaded = load_character_svg(temp, 468, expected_sha256=PINNED_SHA256)
         self.assertEqual(loaded, source)
         png = render_svg_png(loaded, 32, 32)
-        self.assertEqual(png[:8], b"\\x89PNG\\r\\n\\x1a\\n")
+        self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
 
     def test_rejects_invalid_ids_and_unpinned_content(self):
         with tempfile.TemporaryDirectory() as temp:
