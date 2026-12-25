@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "purpose": "Pinned real-input regression fixtures for Hero 491 frame-0 FFDec-vs-renderer diagnostics.",
+  "dimensions": [
+    32,
+    32
+  ],
+  "reference": {
+    "path": "ffdec-frame-1.png",
+    "sha256": "a0e93deffed5b708bb828da52212fde5c9fb0e695d5e01617c78f72e8cf9cf55",
+    "origin": "FFDec export resources/sprites/DefineSprite_491_mt_99/1.png",
+    "workflow_run_id": 51264360310,
+    "artifact_id": 17634259422
+  },
+  "actual": {
+    "path": "renderer-frame-0.png",
+    "sha256": "5eb1dd4343e2c02e25289870badbef77e349299fe7939b78516097e401b60595",
+    "origin": "PR #100 hero491-frame0.png",
+    "workflow_run_id": 51753759278,
+    "artifact_id": 17836421114
+  },
+  "expected_diagnostic_baseline": {
+    "different_pixels": 630,
+    "note": "Pinned failing baseline, not a parity pass. Update only when a new renderer artifact is independently reviewed."
+  }
+}
