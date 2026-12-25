@@ -38,6 +38,17 @@ class NativeShapeParserTests(unittest.TestCase):
         records = parse_shape_definitions(swf.read_bytes(), character_id=468)
         self.assertTrue(records, "CharacterID 468 must resolve to a native DefineShape tag")
         self.assertTrue(all(item["fill_styles"] is not None for item in records))
+        # Cross-check against pinned FFDec CharacterID 468 SVG:
+        # patternTransform=matrix(1.0667,0,0,1.0667,-17.05,-17.05).
+        fill = records[0]["fill_styles"][0]
+        self.assertEqual(fill["type"], 0x40)  # repeating bitmap
+        self.assertEqual(fill["bitmap_character_id"], 415)
+        matrix = fill["matrix"]
+        self.assertEqual(matrix["scale_fixed16_raw"]["raw"], [1398100, 1398100])
+        self.assertEqual(matrix["translate"]["raw_twips"], [-341, -341])
+        self.assertEqual(matrix["byte_offset"], 233290)
+        self.assertAlmostEqual(matrix["scale_fixed16_raw"]["raw"][0] / 65536 / 20, 1.0667, places=4)
+        self.assertAlmostEqual(matrix["translate"]["raw_twips"][0] / 20, -17.05, places=2)
 
 
 if __name__ == "__main__":
