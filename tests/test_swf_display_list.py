@@ -97,3 +97,44 @@ class DisplayListTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OriginalSwfDisplayListDecoderTests(unittest.TestCase):
+    def test_all_original_swf_placeobject2_payloads_decode_with_clip_actions_aware_decoder(self):
+        from pathlib import Path
+        from scripts.swf_definesprite import parse_swf
+
+        root = Path(__file__).resolve().parents[1]
+        swf_path = root / "game.swf"
+        self.assertTrue(swf_path.is_file(), "original game.swf must be present in repository checkout")
+        parsed = parse_swf(swf_path.read_bytes())
+        tag_sets = [parsed["top_level_tags"]]
+        tag_sets.extend(sprite["tags"] for sprite in parsed["sprites"])
+
+        samples = []
+        clip_action_samples = 0
+        for tags in tag_sets:
+            for source_tag in tags:
+                if source_tag["code"] == 26:
+                    payload = bytes.fromhex(source_tag["payload_hex"])
+                    samples.append((source_tag["offset"], payload))
+                    if payload and payload[0] & 0x80:
+                        clip_action_samples += 1
+
+        self.assertGreater(len(samples), 0, "original game.swf must contain PlaceObject2 samples")
+        for source_offset, payload in samples:
+            with self.subTest(source_offset=source_offset):
+                try:
+                    decoded = decode_place_object2_full(payload, swf_version=parsed["version"])
+                except Exception as exc:
+                    self.fail(
+                        f"original SWF PlaceObject2 at offset {source_offset} "
+                        f"failed ClipActions-aware decode: {exc}"
+                    )
+                self.assertEqual(decoded.get("bytes_consumed", len(payload)), len(payload))
+                self.assertEqual(decoded["has_clip_actions"], "clip_actions" in decoded)
+
+        self.assertGreater(
+            clip_action_samples, 0,
+            "original game.swf should exercise at least one real HasClipActions record"
+        )
