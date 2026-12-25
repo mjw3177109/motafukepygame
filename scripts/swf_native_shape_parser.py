@@ -129,6 +129,8 @@ def _parse_shape_tag(tag_type: int, body: bytes, body_file_offset: int) -> dict:
             pos += size
         elif kind in (0x10, 0x12, 0x13):
             matrix, pos = _matrix(body, pos)
+            matrix["byte_offset"] += body_file_offset
+            matrix["end_byte_offset"] += body_file_offset
             item["matrix"] = matrix
             pos = _skip_gradient(body, pos, with_alpha, kind == 0x13)
         elif kind in (0x40, 0x41, 0x42, 0x43):
@@ -138,6 +140,8 @@ def _parse_shape_tag(tag_type: int, body: bytes, body_file_offset: int) -> dict:
             bitmap_id_offset = body_file_offset + pos
             pos += 2
             matrix, pos = _matrix(body, pos)
+            matrix["byte_offset"] += body_file_offset
+            matrix["end_byte_offset"] += body_file_offset
             item.update({
                 "bitmap_character_id": bitmap_id,
                 "bitmap_id_byte_offset": bitmap_id_offset,
