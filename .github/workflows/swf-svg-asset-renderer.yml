@@ -14,7 +14,9 @@ on:
       - "feature/mota112-svg-shape-asset-rasterizer-20261224"
     paths:
       - "scripts/swf_svg_asset_renderer.py"
+      - "scripts/swf_character_asset_lookup.py"
       - "tests/test_swf_svg_asset_renderer.py"
+      - "tests/test_swf_character_asset_lookup.py"
       - "tests/fixtures/swf_shapes/**"
       - "requirements-renderer.txt"
       - ".github/workflows/swf-svg-asset-renderer.yml"
