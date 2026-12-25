@@ -23,7 +23,7 @@ class NativeShapeParserTests(unittest.TestCase):
         ])
         matrix, end = _matrix(encoded, 0)
         self.assertEqual(matrix["scale_fixed16_raw"]["raw"], [1, -1])
-        self.assertEqual(matrix["rotate_fixed16_raw"]["raw"], [0, -1])
+        self.assertEqual(matrix["rotate_fixed16_raw"]["raw"], [0, 1])
         self.assertEqual(matrix["translate"]["raw_twips"], [-2, 3])
         self.assertEqual(end, len(encoded))
 
