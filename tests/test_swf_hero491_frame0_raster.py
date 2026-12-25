@@ -1,7 +1,6 @@
 import hashlib
 import json
 import struct
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -53,7 +52,6 @@ class Hero491Frame0RasterIntegrationTests(unittest.TestCase):
         )
         decoded = json.loads(json.dumps(manifest))
         self.assertIn("No general depth compositing", decoded["acceptance_boundary"])
-        self.assertEqual(len(png), 32 * 32 * 4 + 100) if False else None
 
 
 if __name__ == "__main__":
