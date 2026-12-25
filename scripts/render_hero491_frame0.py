@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.swf_character_asset_lookup import load_character_svg
-from scripts.swf_definesprite import DisplayListError, parse_swf
+from scripts.swf_definesprite import parse_swf
 from scripts.swf_display_list import DisplayList
 from scripts.swf_svg_asset_renderer import render_svg_png
 
