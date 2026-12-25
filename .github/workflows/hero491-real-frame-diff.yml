@@ -1,0 +1,55 @@
+name: Hero 491 real frame diff artifact
+on:
+  pull_request:
+    paths:
+      - "tests/fixtures/hero491-frame0/**"
+      - "scripts/compare_png_rgba.py"
+      - "scripts/render_png_diff_heatmap.py"
+      - ".github/workflows/hero491-real-frame-diff.yml"
+  push:
+    branches:
+      - "fix/mota112-hero491-real-heatmap-artifact-20261225"
+    paths:
+      - "tests/fixtures/hero491-frame0/**"
+      - "scripts/compare_png_rgba.py"
+      - "scripts/render_png_diff_heatmap.py"
+      - ".github/workflows/hero491-real-frame-diff.yml"
+permissions:
+  contents: read
+jobs:
+  real-frame-diff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Decode pinned original artifact PNGs
+        run: |
+          base64 -d tests/fixtures/hero491-frame0/ffdec-frame-1.png.b64 > /tmp/ffdec-frame-1.png
+          base64 -d tests/fixtures/hero491-frame0/renderer-frame-0.png.b64 > /tmp/renderer-frame-0.png
+          mkdir -p reports/hero491-frame0
+          cp /tmp/ffdec-frame-1.png reports/hero491-frame0/
+          cp /tmp/renderer-frame-0.png reports/hero491-frame0/
+      - name: Verify source SHA-256
+        run: |
+          cd /tmp
+          printf '%s  %s\n' \
+            "a0e93deffed5b708bb828da52212fde5c9fb0e695d5e01617c78f72e8cf9cf55" ffdec-frame-1.png \
+            "5eb1dd4343e2c02e25289870badbef77e349299fe7939b78516097e401b60595" renderer-frame-0.png \
+            | sha256sum -c -
+      - name: Run comparator and heatmap regression tests
+        run: |
+          python -m unittest discover -s tests -p 'test_compare_png_rgba.py' -v
+          python -m unittest discover -s tests -p 'test_png_diff_heatmap.py' -v
+      - name: Generate real Hero 491 diff report and heatmap
+        run: |
+          python -m scripts.compare_png_rgba /tmp/ffdec-frame-1.png /tmp/renderer-frame-0.png --json reports/hero491-frame0/diff-report.json
+          python -m scripts.render_png_diff_heatmap /tmp/ffdec-frame-1.png /tmp/renderer-frame-0.png --output reports/hero491-frame0/diff-heatmap.png
+          python -c "import json; d=json.load(open('reports/hero491-frame0/diff-report.json')); assert d['different_pixels']==630, d; print('Pinned baseline:', d['different_pixels'], 'different pixels; exact_equal=', d['exact_equal'])"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hero491-frame0-real-diff-report
+          path: reports/hero491-frame0/
+          if-no-files-found: error
+          retention-days: 30
