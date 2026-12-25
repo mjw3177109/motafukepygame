@@ -90,6 +90,7 @@ def decode_place_object2_full(payload: bytes, *, swf_version: int = 10) -> dict[
         raise DisplayListError("unexpected trailing PlaceObject2 payload bytes")
     if not result["move"] and not result["has_character"]:
         raise DisplayListError("PlaceObject2 without Move or Character is invalid")
+    result["bytes_consumed"] = cursor
     return result
 
 
