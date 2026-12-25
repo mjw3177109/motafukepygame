@@ -44,8 +44,8 @@ jobs:
           python -m unittest discover -s tests -p 'test_png_diff_heatmap.py' -v
       - name: Generate real Hero 491 diff report and heatmap
         run: |
-          python scripts/compare_png_rgba.py /tmp/ffdec-frame-1.png /tmp/renderer-frame-0.png --json reports/hero491-frame0/diff-report.json
-          python scripts/render_png_diff_heatmap.py /tmp/ffdec-frame-1.png /tmp/renderer-frame-0.png --output reports/hero491-frame0/diff-heatmap.png
+          python -m scripts.compare_png_rgba /tmp/ffdec-frame-1.png /tmp/renderer-frame-0.png --json reports/hero491-frame0/diff-report.json
+          python -m scripts.render_png_diff_heatmap /tmp/ffdec-frame-1.png /tmp/renderer-frame-0.png --output reports/hero491-frame0/diff-heatmap.png
           python -c "import json; d=json.load(open('reports/hero491-frame0/diff-report.json')); assert d['different_pixels']==630, d; print('Pinned baseline:', d['different_pixels'], 'different pixels; exact_equal=', d['exact_equal'])"
       - uses: actions/upload-artifact@v4
         with:
