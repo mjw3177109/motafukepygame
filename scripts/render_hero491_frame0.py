@@ -54,7 +54,7 @@ def render_hero491_frame0(
     if hero["observed_showframe_count"] != 74:
         raise ValueError("Hero 491 ShowFrame count differs from audited 74")
 
-    snapshots = DisplayList(swf_version=parsed["version"]).apply_tags(hero["tags"])
+    snapshots = DisplayList().apply_tags(hero["tags"])
     if len(snapshots) != 74:
         raise ValueError("Hero 491 reducer did not produce 74 frame snapshots")
 
