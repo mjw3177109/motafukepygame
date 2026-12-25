@@ -1,0 +1,27 @@
+name: Native SWF DefineShape parser
+on:
+  pull_request:
+    paths:
+      - "scripts/swf_native_shape_parser.py"
+      - "tests/test_swf_native_shape_parser.py"
+      - "game.swf"
+      - ".github/workflows/swf-native-shape-parser.yml"
+  push:
+    branches:
+      - "feature/mota112-native-shape-fill-parser-v1"
+    paths:
+      - "scripts/swf_native_shape_parser.py"
+      - "tests/test_swf_native_shape_parser.py"
+      - "game.swf"
+      - ".github/workflows/swf-native-shape-parser.yml"
+jobs:
+  native-shape-parser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -p 'test_swf_native_shape_parser.py' -v
+      - name: Emit original CharacterID 468 FillStyle and MATRIX evidence
+        run: python -c 'import json; from pathlib import Path; from scripts.swf_native_shape_parser import parse_shape_definitions; print(json.dumps(parse_shape_definitions(Path("game.swf").read_bytes(), 468), indent=2))'

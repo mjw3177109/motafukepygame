@@ -1,0 +1,55 @@
+import struct
+import unittest
+import zlib
+from pathlib import Path
+
+from scripts.swf_native_shape_parser import _matrix, parse_shape_definitions
+
+
+def pack_bits(fields):
+    bits = "".join(format(value, f"0{width}b") for value, width in fields)
+    bits += "0" * ((8 - len(bits) % 8) % 8)
+    return int(bits, 2).to_bytes(len(bits) // 8, "big")
+
+
+class NativeShapeParserTests(unittest.TestCase):
+    def test_decodes_raw_matrix_scale_rotate_and_twips(self):
+        # HasScale=1, N=2, scale=(1,-1); HasRotate=1, N=2,
+        # rotate=(0,1); translate N=3, twips=(-2,3).
+        encoded = pack_bits([
+            (1, 1), (2, 5), (1, 2), (3, 2),
+            (1, 1), (2, 5), (0, 2), (1, 2),
+            (3, 5), (6, 3), (3, 3),
+        ])
+        matrix, end = _matrix(encoded, 0)
+        self.assertEqual(matrix["scale_fixed16_raw"]["raw"], [1, -1])
+        self.assertEqual(matrix["rotate_fixed16_raw"]["raw"], [0, 1])
+        self.assertEqual(matrix["translate"]["raw_twips"], [-2, 3])
+        self.assertEqual(end, len(encoded))
+
+    def test_rejects_non_swf_and_truncated_matrix(self):
+        with self.assertRaisesRegex(ValueError, "expected FWS or CWS"):
+            parse_shape_definitions(b"not a swf")
+        with self.assertRaisesRegex(ValueError, "truncated"):
+            _matrix(b"\x80", 0)
+
+    def test_real_original_swf_contains_character_468_shape_definition(self):
+        swf = Path(__file__).parents[1] / "game.swf"
+        records = parse_shape_definitions(swf.read_bytes(), character_id=468)
+        self.assertTrue(records, "CharacterID 468 must resolve to a native DefineShape tag")
+        self.assertTrue(all(item["fill_styles"] is not None for item in records))
+        # Cross-check against pinned FFDec CharacterID 468 SVG:
+        # patternTransform=matrix(1.0667,0,0,1.0667,-17.05,-17.05).
+        fill = records[0]["fill_styles"][0]
+        self.assertEqual(fill["type"], 0x40)  # repeating bitmap
+        self.assertEqual(fill["bitmap_character_id"], 415)
+        matrix = fill["matrix"]
+        self.assertEqual(matrix["scale_fixed16_raw"]["raw"], [1398100, 1398100])
+        self.assertEqual(matrix["translate"]["raw_twips"], [-341, -341])
+        self.assertEqual(matrix["byte_offset"], 233290)
+        self.assertAlmostEqual(matrix["scale_fixed16_raw"]["raw"][0] / 65536 / 20, 1.0667, places=4)
+        self.assertAlmostEqual(matrix["translate"]["raw_twips"][0] / 20, -17.05, places=2)
+
+
+if __name__ == "__main__":
+    unittest.main()
