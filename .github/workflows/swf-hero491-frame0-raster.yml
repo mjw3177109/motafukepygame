@@ -1,0 +1,45 @@
+name: SWF Hero 491 frame-0 raster integration
+on:
+  pull_request:
+    paths:
+      - "game.swf"
+      - "scripts/swf_definesprite.py"
+      - "scripts/swf_display_list.py"
+      - "scripts/swf_character_asset_lookup.py"
+      - "scripts/swf_svg_asset_renderer.py"
+      - "scripts/render_hero491_frame0.py"
+      - "tests/test_swf_hero491_frame0_raster.py"
+      - "tests/fixtures/swf_shapes/**"
+      - "requirements-renderer.txt"
+      - ".github/workflows/swf-hero491-frame0-raster.yml"
+  push:
+    branches:
+      - "integration/mota112-hero491-frame0-raster-20261225"
+    paths:
+      - "game.swf"
+      - "scripts/swf_definesprite.py"
+      - "scripts/swf_display_list.py"
+      - "scripts/swf_character_asset_lookup.py"
+      - "scripts/swf_svg_asset_renderer.py"
+      - "scripts/render_hero491_frame0.py"
+      - "tests/test_swf_hero491_frame0_raster.py"
+      - "tests/fixtures/swf_shapes/**"
+      - "requirements-renderer.txt"
+      - ".github/workflows/swf-hero491-frame0-raster.yml"
+jobs:
+  hero491-frame0-raster:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-renderer.txt
+      - run: python -m unittest discover -s tests -p 'test_swf_hero491_frame0_raster.py' -v
+      - run: python scripts/render_hero491_frame0.py --output-dir artifacts/hero491-frame0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hero491-frame0-raster
+          path: artifacts/hero491-frame0/
+          if-no-files-found: error
+          retention-days: 14
