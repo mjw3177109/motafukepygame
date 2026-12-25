@@ -22,9 +22,9 @@ def encode_rgba_png(width: int, height: int, pixels: bytes) -> bytes:
     if width <= 0 or height <= 0 or len(pixels) != width * height * 4:
         raise ValueError("invalid RGBA image dimensions or byte length")
     ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
-    scanlines = b"".join(b"\\x00" + pixels[y * width * 4:(y + 1) * width * 4]
+    scanlines = b"".join(b"\x00" + pixels[y * width * 4:(y + 1) * width * 4]
                          for y in range(height))
-    return (b"\\x89PNG\\r\\n\\x1a\\n" + _chunk(b"IHDR", ihdr)
+    return (b"\x89PNG\r\n\x1a\n" + _chunk(b"IHDR", ihdr)
             + _chunk(b"IDAT", zlib.compress(scanlines, level=9))
             + _chunk(b"IEND", b""))
 
