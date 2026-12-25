@@ -1,0 +1,23 @@
+name: SWF PNG RGBA comparison utility
+on:
+  pull_request:
+    paths:
+      - "scripts/compare_png_rgba.py"
+      - "tests/test_compare_png_rgba.py"
+      - ".github/workflows/swf-png-rgba-compare.yml"
+  push:
+    branches:
+      - "fix/mota112-hero491-png-diff-report-20261225"
+    paths:
+      - "scripts/compare_png_rgba.py"
+      - "tests/test_compare_png_rgba.py"
+      - ".github/workflows/swf-png-rgba-compare.yml"
+jobs:
+  png-rgba-compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -p 'test_compare_png_rgba.py' -v
