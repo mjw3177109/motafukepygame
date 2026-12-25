@@ -175,6 +175,7 @@ def parse_shape_definitions(raw_swf: bytes, character_id: int | None = None) -> 
     _, pos = _rect(body, 0)
     pos += 4  # FrameRate + FrameCount
     records = []
+    saw_end_tag = False
     while pos + 2 <= len(body):
         header_offset = pos
         info = struct.unpack_from("<H", body, pos)[0]
@@ -188,12 +189,20 @@ def parse_shape_definitions(raw_swf: bytes, character_id: int | None = None) -> 
         end = pos + length
         if end > len(body):
             raise ValueError("SWF tag exceeds decompressed stream")
+        if tag_type == 0:
+            if length != 0:
+                raise ValueError("SWF End tag must have an empty body")
+            if end != len(body):
+                raise ValueError("unexpected bytes after SWF End tag")
+            saw_end_tag = True
+            pos = end
+            break
         if tag_type in (2, 22, 32, 83):
             record = _parse_shape_tag(tag_type, body[pos:end], pos + 8)
             record["tag_header_file_offset"] = header_offset + 8
             if character_id is None or record["character_id"] == character_id:
                 records.append(record)
         pos = end
-        if tag_type == 0:
-            break
+    if not saw_end_tag:
+        raise ValueError("missing top-level SWF End tag")
     return records
