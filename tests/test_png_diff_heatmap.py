@@ -13,9 +13,9 @@ def _chunk(kind, payload):
 
 def _png(width, height, rgba):
     ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
-    rows = b"".join(b"\\x00" + rgba[y * width * 4:(y + 1) * width * 4]
+    rows = b"".join(b"\x00" + rgba[y * width * 4:(y + 1) * width * 4]
                     for y in range(height))
-    return (b"\\x89PNG\\r\\n\\x1a\\n" + _chunk(b"IHDR", ihdr)
+    return (b"\x89PNG\r\n\x1a\n" + _chunk(b"IHDR", ihdr)
             + _chunk(b"IDAT", zlib.compress(rows)) + _chunk(b"IEND", b""))
 
 
@@ -44,7 +44,7 @@ class DiffHeatmapTests(unittest.TestCase):
 
     def test_encoder_rejects_wrong_byte_count(self):
         with self.assertRaisesRegex(ValueError, "byte length"):
-            encode_rgba_png(1, 1, b"\\x00")
+            encode_rgba_png(1, 1, b"\x00")
 
 
 if __name__ == "__main__":
