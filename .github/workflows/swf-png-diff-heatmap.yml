@@ -1,0 +1,23 @@
+name: SWF PNG diff heatmap
+on:
+  pull_request:
+    paths:
+      - "scripts/render_png_diff_heatmap.py"
+      - "tests/test_png_diff_heatmap.py"
+      - ".github/workflows/swf-png-diff-heatmap.yml"
+  push:
+    branches:
+      - "fix/mota112-hero491-diff-heatmap-20261225"
+    paths:
+      - "scripts/render_png_diff_heatmap.py"
+      - "tests/test_png_diff_heatmap.py"
+      - ".github/workflows/swf-png-diff-heatmap.yml"
+jobs:
+  diff-heatmap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -p 'test_png_diff_heatmap.py' -v
