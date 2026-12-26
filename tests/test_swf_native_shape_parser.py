@@ -32,7 +32,7 @@ class NativeShapeParserTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "expected FWS or CWS"):
             parse_shape_definitions(b"not a swf")
         with self.assertRaisesRegex(ValueError, "truncated"):
-            _matrix(b"\x80", 0)
+            _matrix(b"\\x80", 0)
 
     def test_requires_exact_top_level_end_tag(self):
         # RECT occupies 2 bytes; the frame header occupies 4.
@@ -41,7 +41,7 @@ class NativeShapeParserTests(unittest.TestCase):
         valid = (
             b"FWS" + bytes([6])
             + struct.pack("<I", 8 + len(pre_end_body) + 2)
-            + pre_end_body + b"\x00\x00"
+            + pre_end_body + b"\\x00\\x00"
         )
         self.assertEqual(parse_shape_definitions(valid), [])
 
@@ -53,7 +53,7 @@ class NativeShapeParserTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing top-level SWF End tag"):
             parse_shape_definitions(missing_end)
 
-        trailing = valid + b"\x00"
+        trailing = valid + b"\\x00"
         trailing = trailing[:4] + struct.pack("<I", len(trailing)) + trailing[8:]
         with self.assertRaisesRegex(ValueError, "unexpected bytes after SWF End tag"):
             parse_shape_definitions(trailing)
@@ -72,9 +72,15 @@ class NativeShapeParserTests(unittest.TestCase):
         body = zlib.decompress(raw[8:]) if raw[:3] == b"CWS" else raw[8:]
         start = item["shape_records_decompressed_offset"] - 8
         end = item["shape_records_decompressed_end_offset"] - 8
-        decoded = decode_shape_records(body[start:end], item["initial_fill_bits"], item["initial_line_bits"])
+        shape_records_bytes = body[start:end]
+        decoded = decode_shape_records(shape_records_bytes, item["initial_fill_bits"], item["initial_line_bits"])
         self.assertEqual(decoded["records"][-1]["type"], "end")
         self.assertGreater(len(decoded["records"]), 1)
+        self.assertEqual(
+            decoded["consumed_bytes"],
+            len(shape_records_bytes),
+            "ShapeRecords decoder must consume the complete DefineShape payload through its byte boundary",
+        )
         # Cross-check against pinned FFDec CharacterID 468 SVG:
         # patternTransform=matrix(1.0667,0,0,1.0667,-17.05,-17.05).
         fill = records[0]["fill_styles"][0]
