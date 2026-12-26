@@ -3,7 +3,7 @@ import unittest
 import zlib
 from pathlib import Path
 
-from scripts.swf_native_shape_parser import _matrix, parse_shape_definitions
+from scripts.swf_native_shape_parser import _matrix, _parse_shape_tag, parse_shape_definitions
 from scripts.swf_shape_records import decode_shape_records
 
 
@@ -57,6 +57,30 @@ class NativeShapeParserTests(unittest.TestCase):
         trailing = trailing[:4] + struct.pack("<I", len(trailing)) + trailing[8:]
         with self.assertRaisesRegex(ValueError, "unexpected bytes after SWF End tag"):
             parse_shape_definitions(trailing)
+
+    def test_parses_nonempty_rgb_linestyle_before_shape_record_widths(self):
+        # DefineShape (tag 2): CharacterID, zero RECT, empty FillStyleArray,
+        # one RGB LineStyle, then FillBits=1/LineBits=0 and EndShapeRecord.
+        rect = pack_bits([(1, 5), (0, 1), (0, 1), (0, 1), (0, 1)])
+        body = (
+            struct.pack("<H", 0x1234)
+            + rect
+            + bytes([0, 1])  # FillStyleArray count=0, LineStyleArray count=1
+            + struct.pack("<H", 20)
+            + bytes([0x12, 0x34, 0x56])
+            + bytes([0x10])  # initial FillBits=1, LineBits=0
+            + b"\\x00"  # EndShapeRecord
+        )
+        item = _parse_shape_tag(2, body, 100)
+        self.assertEqual(item["line_styles_count"], 1)
+        self.assertEqual(item["line_styles"], [{
+            "index": 0,
+            "width_twips": 20,
+            "color_bytes": "123456",
+        }])
+        self.assertEqual(item["initial_fill_bits"], 1)
+        self.assertEqual(item["initial_line_bits"], 0)
+        self.assertEqual(item["shape_records_body_offset"], 12)
 
     def test_real_original_swf_contains_character_468_shape_definition(self):
         swf = Path(__file__).parents[1] / "game.swf"
