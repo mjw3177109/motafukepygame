@@ -42,13 +42,31 @@ class ShapeGeometryTests(unittest.TestCase):
         self.assertEqual(result["segments"][1]["end_twips"], [-18, 37])
         self.assertEqual(result["segments"][1]["fill_style_1"], 7)
 
+    def test_rejects_boolean_float_and_string_coordinates(self):
+        for bad in (True, 1.5, "12"):
+            with self.subTest(value=bad):
+                with self.assertRaisesRegex(ValueError, "integer"):
+                    build_shape_path([
+                        {"type": "straight_edge", "delta": [bad, 0]},
+                        {"type": "end"},
+                    ])
+
+    def test_rejects_negative_or_boolean_style_indices(self):
+        for bad in (-1, True, 2.0):
+            with self.subTest(value=bad):
+                with self.assertRaises(ValueError):
+                    build_shape_path([
+                        {"type": "style_change", "fill_style_0": bad},
+                        {"type": "end"},
+                    ])
+
     def test_requires_end_record(self):
         with self.assertRaisesRegex(ValueError, "missing EndShapeRecord"):
             build_shape_path([{"type": "straight_edge", "delta": [1, 1]}])
 
     def test_rejects_unknown_record(self):
         with self.assertRaisesRegex(ValueError, "unsupported ShapeRecords"):
-            build_shape_path([{"type": "new_styles"} , {"type": "end"}])
+            build_shape_path([{"type": "new_styles"}, {"type": "end"}])
 
 
 if __name__ == "__main__":
