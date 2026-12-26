@@ -69,7 +69,7 @@ class NativeShapeParserTests(unittest.TestCase):
             + struct.pack("<H", 20)
             + bytes([0x12, 0x34, 0x56])
             + bytes([0x10])  # initial FillBits=1, LineBits=0
-            + b"\\x00"  # EndShapeRecord
+            + b"\x00"  # EndShapeRecord
         )
         item = _parse_shape_tag(2, body, 100)
         self.assertEqual(item["line_styles_count"], 1)
