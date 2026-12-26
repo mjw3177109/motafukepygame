@@ -32,7 +32,7 @@ class NativeShapeParserTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "expected FWS or CWS"):
             parse_shape_definitions(b"not a swf")
         with self.assertRaisesRegex(ValueError, "truncated"):
-            _matrix(b"\\x80", 0)
+            _matrix(b"\x80", 0)
 
     def test_requires_exact_top_level_end_tag(self):
         # RECT occupies 2 bytes; the frame header occupies 4.
@@ -41,7 +41,7 @@ class NativeShapeParserTests(unittest.TestCase):
         valid = (
             b"FWS" + bytes([6])
             + struct.pack("<I", 8 + len(pre_end_body) + 2)
-            + pre_end_body + b"\\x00\\x00"
+            + pre_end_body + b"\x00\x00"
         )
         self.assertEqual(parse_shape_definitions(valid), [])
 
@@ -53,7 +53,7 @@ class NativeShapeParserTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing top-level SWF End tag"):
             parse_shape_definitions(missing_end)
 
-        trailing = valid + b"\\x00"
+        trailing = valid + b"\x00"
         trailing = trailing[:4] + struct.pack("<I", len(trailing)) + trailing[8:]
         with self.assertRaisesRegex(ValueError, "unexpected bytes after SWF End tag"):
             parse_shape_definitions(trailing)
