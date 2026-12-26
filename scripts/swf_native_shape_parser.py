@@ -150,6 +150,43 @@ def _parse_shape_tag(tag_type: int, body: bytes, body_file_offset: int) -> dict:
         else:
             raise ValueError(f"unsupported FillStyle type 0x{kind:02x}")
         fills.append(item)
+
+    # DefineShape stores LineStyleArray immediately after FillStyleArray.
+    # The previous parser skipped this field and interpreted its count byte
+    # as NumFillBits/NumLineBits. CharacterID 468 has an empty LineStyleArray,
+    # which shifted ShapeRecords one byte early and made 0x00 look like End.
+    if pos >= len(body):
+        raise ValueError("missing LineStyleArray")
+    line_style_count = body[pos]
+    pos += 1
+    if line_style_count == 0xFF and tag_type in (22, 32, 83):
+        if pos + 2 > len(body):
+            raise ValueError("truncated extended LineStyle count")
+        line_style_count = struct.unpack_from("<H", body, pos)[0]
+        pos += 2
+    line_styles = []
+    for index in range(line_style_count):
+        if pos + 2 > len(body):
+            raise ValueError("truncated LineStyle width")
+        width = struct.unpack_from("<H", body, pos)[0]
+        pos += 2
+        if tag_type == 83:
+            # DefineShape4 uses the larger LineStyle2 structure; keep this
+            # unsupported rather than silently treating its flags as RGBA.
+            raise ValueError("non-empty DefineShape4 LineStyle2 is not supported")
+        color_size = 4 if with_alpha else 3
+        if pos + color_size > len(body):
+            raise ValueError("truncated LineStyle color")
+        color = body[pos:pos + color_size].hex()
+        pos += color_size
+        line_styles.append({"index": index, "width_twips": width, "color_bytes": color})
+
+    if pos >= len(body):
+        raise ValueError("missing ShapeRecords style bit widths")
+    style_widths = body[pos]
+    initial_fill_bits = style_widths >> 4
+    initial_line_bits = style_widths & 0x0F
+    pos += 1
     return {
         "character_id": character_id,
         "tag_type": tag_type,
@@ -158,7 +195,16 @@ def _parse_shape_tag(tag_type: int, body: bytes, body_file_offset: int) -> dict:
         "shape_bounds_twips": bounds,
         "edge_bounds_twips": edge_bounds,
         "fill_styles": fills,
-        "fill_styles_end_body_offset": pos,
+        "fill_styles_end_body_offset": pos - 2,
+        "line_styles": line_styles,
+        "line_styles_count": line_style_count,
+        "line_styles_end_body_offset": pos - 1,
+        "initial_fill_bits": initial_fill_bits,
+        "initial_line_bits": initial_line_bits,
+        "shape_records_body_offset": pos,
+        # Absolute offset in the decompressed SWF stream (not the physical CWS file).
+        "shape_records_decompressed_offset": body_file_offset + pos,
+        "shape_records_decompressed_end_offset": body_file_offset + len(body),
     }
 
 

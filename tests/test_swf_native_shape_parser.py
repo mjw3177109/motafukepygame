@@ -3,7 +3,8 @@ import unittest
 import zlib
 from pathlib import Path
 
-from scripts.swf_native_shape_parser import _matrix, parse_shape_definitions
+from scripts.swf_native_shape_parser import _matrix, _parse_shape_tag, parse_shape_definitions
+from scripts.swf_shape_records import decode_shape_records
 
 
 def pack_bits(fields):
@@ -57,11 +58,55 @@ class NativeShapeParserTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unexpected bytes after SWF End tag"):
             parse_shape_definitions(trailing)
 
+    def test_parses_nonempty_rgb_linestyle_before_shape_record_widths(self):
+        # DefineShape (tag 2): CharacterID, zero RECT, empty FillStyleArray,
+        # one RGB LineStyle, then FillBits=1/LineBits=0 and EndShapeRecord.
+        rect = pack_bits([(1, 5), (0, 1), (0, 1), (0, 1), (0, 1)])
+        body = (
+            struct.pack("<H", 0x1234)
+            + rect
+            + bytes([0, 1])  # FillStyleArray count=0, LineStyleArray count=1
+            + struct.pack("<H", 20)
+            + bytes([0x12, 0x34, 0x56])
+            + bytes([0x10])  # initial FillBits=1, LineBits=0
+            + b"\x00"  # EndShapeRecord
+        )
+        item = _parse_shape_tag(2, body, 100)
+        self.assertEqual(item["line_styles_count"], 1)
+        self.assertEqual(item["line_styles"], [{
+            "index": 0,
+            "width_twips": 20,
+            "color_bytes": "123456",
+        }])
+        self.assertEqual(item["initial_fill_bits"], 1)
+        self.assertEqual(item["initial_line_bits"], 0)
+        self.assertEqual(item["shape_records_body_offset"], 12)
+
     def test_real_original_swf_contains_character_468_shape_definition(self):
         swf = Path(__file__).parents[1] / "game.swf"
-        records = parse_shape_definitions(swf.read_bytes(), character_id=468)
+        raw = swf.read_bytes()
+        records = parse_shape_definitions(raw, character_id=468)
         self.assertTrue(records, "CharacterID 468 must resolve to a native DefineShape tag")
         self.assertTrue(all(item["fill_styles"] is not None for item in records))
+        item = records[0]
+        self.assertEqual(item["line_styles_count"], len(item["line_styles"]))
+        # The real CharacterID 468 has one active fill-style index bit and no line-style index bits.
+        self.assertEqual(item["initial_fill_bits"], 1)
+        self.assertEqual(item["initial_line_bits"], 0)
+        self.assertGreater(item["shape_records_decompressed_offset"], item["tag_body_file_offset"])
+        self.assertGreater(item["shape_records_decompressed_end_offset"], item["shape_records_decompressed_offset"])
+        body = zlib.decompress(raw[8:]) if raw[:3] == b"CWS" else raw[8:]
+        start = item["shape_records_decompressed_offset"] - 8
+        end = item["shape_records_decompressed_end_offset"] - 8
+        shape_records_bytes = body[start:end]
+        decoded = decode_shape_records(shape_records_bytes, item["initial_fill_bits"], item["initial_line_bits"])
+        self.assertEqual(decoded["records"][-1]["type"], "end")
+        self.assertGreater(len(decoded["records"]), 1)
+        self.assertEqual(
+            decoded["consumed_bytes"],
+            len(shape_records_bytes),
+            "ShapeRecords decoder must consume the complete DefineShape payload through its byte boundary",
+        )
         # Cross-check against pinned FFDec CharacterID 468 SVG:
         # patternTransform=matrix(1.0667,0,0,1.0667,-17.05,-17.05).
         fill = records[0]["fill_styles"][0]
