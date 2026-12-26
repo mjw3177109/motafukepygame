@@ -1,0 +1,55 @@
+"""End-to-end real-SWF check: CharacterID 468 -> TWIPS -> fill edges.
+
+This is a source integration test, not a rasterization or pixel-parity claim.
+"""
+import unittest
+import zlib
+from pathlib import Path
+
+from scripts.swf_native_shape_parser import parse_shape_definitions
+from scripts.swf_shape_records import decode_shape_records
+from scripts.swf_shape_geometry import build_shape_path
+from scripts.swf_fill_edge_orientation import build_fill_edge_sets
+
+
+class Character468FillPipelineTests(unittest.TestCase):
+    def test_real_character_468_reaches_oriented_fill_edge_sets(self):
+        raw = (Path(__file__).parents[1] / "game.swf").read_bytes()
+        self.assertEqual(raw[:3], b"CWS")
+        definitions = parse_shape_definitions(raw, character_id=468)
+        self.assertTrue(definitions, "real game.swf must contain CharacterID 468")
+        shape = definitions[0]
+
+        body = zlib.decompress(raw[8:])
+        start = shape["shape_records_decompressed_offset"] - 8
+        end = shape["shape_records_decompressed_end_offset"] - 8
+        source = body[start:end]
+        decoded = decode_shape_records(
+            source, shape["initial_fill_bits"], shape["initial_line_bits"]
+        )
+        self.assertEqual(decoded["records"][-1]["type"], "end")
+        self.assertEqual(decoded["consumed_bytes"], len(source))
+
+        path = build_shape_path(decoded["records"])
+        self.assertGreater(path["segment_count"], 0)
+        self.assertTrue(path["terminated"])
+
+        # ShapeRecords style indices are one-based; zero means no fill.
+        fill_count = len(shape["fill_styles"])
+        for segment in path["segments"]:
+            self.assertLessEqual(segment["fill_style_0"], fill_count)
+            self.assertLessEqual(segment["fill_style_1"], fill_count)
+
+        oriented = build_fill_edge_sets(path)
+        self.assertGreater(oriented["fill_count"], 0)
+        self.assertGreater(oriented["edge_count"], 0)
+        self.assertFalse(oriented["closed_contours_inferred"])
+        for edges in oriented["fills"].values():
+            for edge in edges:
+                self.assertEqual(type(edge["record_index"]), int)
+                self.assertEqual(len(edge["start_twips"]), 2)
+                self.assertEqual(len(edge["end_twips"]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
