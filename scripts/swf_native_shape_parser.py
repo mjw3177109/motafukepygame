@@ -164,10 +164,22 @@ def _parse_shape_tag(tag_type: int, body: bytes, body_file_offset: int) -> dict:
             raise ValueError("truncated extended LineStyle count")
         line_style_count = struct.unpack_from("<H", body, pos)[0]
         pos += 2
-    if line_style_count:
-        raise ValueError(
-            "non-empty LineStyleArray is not supported by this parser slice"
-        )
+    line_styles = []
+    for index in range(line_style_count):
+        if pos + 2 > len(body):
+            raise ValueError("truncated LineStyle width")
+        width = struct.unpack_from("<H", body, pos)[0]
+        pos += 2
+        if tag_type == 83:
+            # DefineShape4 uses the larger LineStyle2 structure; keep this
+            # unsupported rather than silently treating its flags as RGBA.
+            raise ValueError("non-empty DefineShape4 LineStyle2 is not supported")
+        color_size = 4 if with_alpha else 3
+        if pos + color_size > len(body):
+            raise ValueError("truncated LineStyle color")
+        color = body[pos:pos + color_size].hex()
+        pos += color_size
+        line_styles.append({"index": index, "width_twips": width, "color_bytes": color})
 
     if pos >= len(body):
         raise ValueError("missing ShapeRecords style bit widths")
@@ -184,6 +196,7 @@ def _parse_shape_tag(tag_type: int, body: bytes, body_file_offset: int) -> dict:
         "edge_bounds_twips": edge_bounds,
         "fill_styles": fills,
         "fill_styles_end_body_offset": pos - 2,
+        "line_styles": line_styles,
         "line_styles_count": line_style_count,
         "line_styles_end_body_offset": pos - 1,
         "initial_fill_bits": initial_fill_bits,
