@@ -150,6 +150,25 @@ def _parse_shape_tag(tag_type: int, body: bytes, body_file_offset: int) -> dict:
         else:
             raise ValueError(f"unsupported FillStyle type 0x{kind:02x}")
         fills.append(item)
+
+    # DefineShape stores LineStyleArray immediately after FillStyleArray.
+    # The previous parser skipped this field and interpreted its count byte
+    # as NumFillBits/NumLineBits. CharacterID 468 has an empty LineStyleArray,
+    # which shifted ShapeRecords one byte early and made 0x00 look like End.
+    if pos >= len(body):
+        raise ValueError("missing LineStyleArray")
+    line_style_count = body[pos]
+    pos += 1
+    if line_style_count == 0xFF and tag_type in (22, 32, 83):
+        if pos + 2 > len(body):
+            raise ValueError("truncated extended LineStyle count")
+        line_style_count = struct.unpack_from("<H", body, pos)[0]
+        pos += 2
+    if line_style_count:
+        raise ValueError(
+            "non-empty LineStyleArray is not supported by this parser slice"
+        )
+
     if pos >= len(body):
         raise ValueError("missing ShapeRecords style bit widths")
     style_widths = body[pos]
@@ -164,7 +183,9 @@ def _parse_shape_tag(tag_type: int, body: bytes, body_file_offset: int) -> dict:
         "shape_bounds_twips": bounds,
         "edge_bounds_twips": edge_bounds,
         "fill_styles": fills,
-        "fill_styles_end_body_offset": pos - 1,
+        "fill_styles_end_body_offset": pos - 2,
+        "line_styles_count": line_style_count,
+        "line_styles_end_body_offset": pos - 1,
         "initial_fill_bits": initial_fill_bits,
         "initial_line_bits": initial_line_bits,
         "shape_records_body_offset": pos,
