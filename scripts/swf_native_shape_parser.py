@@ -150,6 +150,12 @@ def _parse_shape_tag(tag_type: int, body: bytes, body_file_offset: int) -> dict:
         else:
             raise ValueError(f"unsupported FillStyle type 0x{kind:02x}")
         fills.append(item)
+    if pos >= len(body):
+        raise ValueError("missing ShapeRecords style bit widths")
+    style_widths = body[pos]
+    initial_fill_bits = style_widths >> 4
+    initial_line_bits = style_widths & 0x0F
+    pos += 1
     return {
         "character_id": character_id,
         "tag_type": tag_type,
@@ -158,7 +164,13 @@ def _parse_shape_tag(tag_type: int, body: bytes, body_file_offset: int) -> dict:
         "shape_bounds_twips": bounds,
         "edge_bounds_twips": edge_bounds,
         "fill_styles": fills,
-        "fill_styles_end_body_offset": pos,
+        "fill_styles_end_body_offset": pos - 1,
+        "initial_fill_bits": initial_fill_bits,
+        "initial_line_bits": initial_line_bits,
+        "shape_records_body_offset": pos,
+        # Absolute offset in the decompressed SWF stream (not the physical CWS file).
+        "shape_records_decompressed_offset": body_file_offset + pos,
+        "shape_records_decompressed_end_offset": body_file_offset + len(body),
     }
 
 
