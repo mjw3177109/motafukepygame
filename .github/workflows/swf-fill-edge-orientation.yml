@@ -1,0 +1,23 @@
+name: SWF fill edge orientation
+on:
+  pull_request:
+    paths:
+      - "scripts/swf_fill_edge_orientation.py"
+      - "tests/test_swf_fill_edge_orientation.py"
+      - ".github/workflows/swf-fill-edge-orientation.yml"
+  push:
+    branches:
+      - "feature/mota112-fill-edge-orientation-v1"
+    paths:
+      - "scripts/swf_fill_edge_orientation.py"
+      - "tests/test_swf_fill_edge_orientation.py"
+      - ".github/workflows/swf-fill-edge-orientation.yml"
+jobs:
+  fill-edge-orientation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -p 'test_swf_fill_edge_orientation.py' -v
