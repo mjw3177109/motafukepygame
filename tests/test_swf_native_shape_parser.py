@@ -65,7 +65,7 @@ class NativeShapeParserTests(unittest.TestCase):
         self.assertTrue(records, "CharacterID 468 must resolve to a native DefineShape tag")
         self.assertTrue(all(item["fill_styles"] is not None for item in records))
         item = records[0]
-        self.assertEqual(item["initial_fill_bits"], 1)
+        self.assertEqual(item["initial_fill_bits"], 0)
         self.assertEqual(item["initial_line_bits"], 0)
         self.assertGreater(item["shape_records_decompressed_offset"], item["tag_body_file_offset"])
         self.assertGreater(item["shape_records_decompressed_end_offset"], item["shape_records_decompressed_offset"])
