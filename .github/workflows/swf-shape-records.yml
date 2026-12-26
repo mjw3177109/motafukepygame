@@ -1,0 +1,23 @@
+name: Native SWF ShapeRecords decoder
+on:
+  pull_request:
+    paths:
+      - "scripts/swf_shape_records.py"
+      - "tests/test_swf_shape_records.py"
+      - ".github/workflows/swf-shape-records.yml"
+  push:
+    branches:
+      - "feature/mota112-shape-records-decoder-slice-v1"
+    paths:
+      - "scripts/swf_shape_records.py"
+      - "tests/test_swf_shape_records.py"
+      - ".github/workflows/swf-shape-records.yml"
+jobs:
+  shape-records:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -p 'test_swf_shape_records.py' -v
