@@ -20,6 +20,19 @@ class Character468FillPipelineTests(unittest.TestCase):
         self.assertTrue(definitions, "real game.swf must contain CharacterID 468")
         shape = definitions[0]
 
+        # Pin the real DefineShape FillStyle source values, not merely that a
+        # non-empty edge set was produced. These are raw SWF values from the
+        # independent native-parser regression and FFDec export audit.
+        self.assertEqual(shape["tag_type"], 2)  # DefineShape
+        self.assertGreater(len(shape["fill_styles"]), 0)
+        bitmap_fill = shape["fill_styles"][0]
+        self.assertEqual(bitmap_fill["type"], 0x40)  # repeating bitmap
+        self.assertEqual(bitmap_fill["bitmap_character_id"], 415)
+        matrix = bitmap_fill["matrix"]
+        self.assertEqual(matrix["scale_fixed16_raw"]["raw"], [1398100, 1398100])
+        self.assertEqual(matrix["translate"]["raw_twips"], [-341, -341])
+        self.assertEqual(matrix["byte_offset"], 233290)
+
         body = zlib.decompress(raw[8:])
         start = shape["shape_records_decompressed_offset"] - 8
         end = shape["shape_records_decompressed_end_offset"] - 8
