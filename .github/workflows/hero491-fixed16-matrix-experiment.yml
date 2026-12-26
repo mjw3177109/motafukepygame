@@ -1,0 +1,35 @@
+name: Hero 491 FIXED16 pattern matrix experiment
+on:
+  pull_request:
+    paths:
+      - "scripts/hero491_fixed16_matrix_experiment.py"
+      - "tests/test_hero491_fixed16_matrix_experiment.py"
+      - "tests/fixtures/swf_shapes/468.svg"
+      - "tests/fixtures/hero491-frame0/**"
+      - "scripts/compare_png_rgba.py"
+      - "scripts/swf_svg_asset_renderer.py"
+      - "requirements-renderer.txt"
+      - ".github/workflows/hero491-fixed16-matrix-experiment.yml"
+  push:
+    branches:
+      - "experiment/mota112-hero491-fixed16-pattern-matrix-20261226"
+    paths:
+      - "scripts/hero491_fixed16_matrix_experiment.py"
+      - "tests/test_hero491_fixed16_matrix_experiment.py"
+      - "tests/fixtures/swf_shapes/468.svg"
+      - "tests/fixtures/hero491-frame0/**"
+      - "scripts/compare_png_rgba.py"
+      - "scripts/swf_svg_asset_renderer.py"
+      - "requirements-renderer.txt"
+      - ".github/workflows/hero491-fixed16-matrix-experiment.yml"
+jobs:
+  fixed16-matrix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-renderer.txt
+      - run: python -m unittest tests.test_hero491_fixed16_matrix_experiment -v
+      - run: python -m scripts.hero491_fixed16_matrix_experiment
