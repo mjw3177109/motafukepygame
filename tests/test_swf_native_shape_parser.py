@@ -4,6 +4,7 @@ import zlib
 from pathlib import Path
 
 from scripts.swf_native_shape_parser import _matrix, parse_shape_definitions
+from scripts.swf_shape_records import decode_shape_records
 
 
 def pack_bits(fields):
@@ -59,9 +60,21 @@ class NativeShapeParserTests(unittest.TestCase):
 
     def test_real_original_swf_contains_character_468_shape_definition(self):
         swf = Path(__file__).parents[1] / "game.swf"
-        records = parse_shape_definitions(swf.read_bytes(), character_id=468)
+        raw = swf.read_bytes()
+        records = parse_shape_definitions(raw, character_id=468)
         self.assertTrue(records, "CharacterID 468 must resolve to a native DefineShape tag")
         self.assertTrue(all(item["fill_styles"] is not None for item in records))
+        item = records[0]
+        self.assertEqual(item["initial_fill_bits"], 1)
+        self.assertEqual(item["initial_line_bits"], 0)
+        self.assertGreater(item["shape_records_decompressed_offset"], item["tag_body_file_offset"])
+        self.assertGreater(item["shape_records_decompressed_end_offset"], item["shape_records_decompressed_offset"])
+        body = zlib.decompress(raw[8:]) if raw[:3] == b"CWS" else raw[8:]
+        start = item["shape_records_decompressed_offset"] - 8
+        end = item["shape_records_decompressed_end_offset"] - 8
+        decoded = decode_shape_records(body[start:end], item["initial_fill_bits"], item["initial_line_bits"])
+        self.assertEqual(decoded["records"][-1]["type"], "end")
+        self.assertGreater(len(decoded["records"]), 1)
         # Cross-check against pinned FFDec CharacterID 468 SVG:
         # patternTransform=matrix(1.0667,0,0,1.0667,-17.05,-17.05).
         fill = records[0]["fill_styles"][0]
