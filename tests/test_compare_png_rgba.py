@@ -1,5 +1,7 @@
+import base64
 import struct
 import unittest
+from pathlib import Path
 import zlib
 
 from scripts.compare_png_rgba import compare_rgba_pngs, decode_rgba_png
@@ -61,6 +63,44 @@ class ComparePngRgbaTests(unittest.TestCase):
         self.assertEqual(report["channel_deltas"]["a"]["max_abs_delta"], 127)
         self.assertEqual(report["alpha"]["reference_opaque_pixels"], 1)
         self.assertEqual(report["alpha"]["actual_partial_pixels"], 1)
+
+    def test_classifies_opaque_rgb_mismatch_separately_from_alpha_edges(self):
+        ref = _png(2, 1, bytes([10, 20, 30, 255, 0, 0, 0, 0]))
+        got = _png(2, 1, bytes([11, 20, 30, 255, 5, 0, 0, 64]))
+        report = compare_rgba_pngs(ref, got)
+        self.assertEqual(report["pixel_classes"], {
+            "equal": 0,
+            "opaque_to_opaque_rgb": 1,
+            "opaque_to_partial": 0,
+            "opaque_to_transparent": 0,
+            "partial_to_opaque": 0,
+            "partial_to_partial": 0,
+            "partial_to_transparent": 0,
+            "transparent_to_opaque": 0,
+            "transparent_to_partial": 1,
+        })
+
+    def test_pinned_hero491_artifacts_have_reproducible_pixel_classes(self):
+        fixture_dir = Path(__file__).resolve().parent / "fixtures" / "hero491-frame0"
+        reference = base64.b64decode(
+            (fixture_dir / "ffdec-frame-1.png.b64").read_text(encoding="ascii").strip()
+        )
+        actual = base64.b64decode(
+            (fixture_dir / "renderer-frame-0.png.b64").read_text(encoding="ascii").strip()
+        )
+        report = compare_rgba_pngs(reference, actual)
+        self.assertEqual(report["different_pixels"], 630)
+        self.assertEqual(report["pixel_classes"], {
+            "equal": 394,
+            "opaque_to_opaque_rgb": 465,
+            "opaque_to_partial": 97,
+            "opaque_to_transparent": 0,
+            "partial_to_opaque": 2,
+            "partial_to_partial": 2,
+            "partial_to_transparent": 0,
+            "transparent_to_opaque": 0,
+            "transparent_to_partial": 64,
+        })
 
     def test_rejects_dimension_mismatch(self):
         with self.assertRaisesRegex(ValueError, "dimensions differ"):

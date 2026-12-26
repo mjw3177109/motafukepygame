@@ -120,6 +120,17 @@ def compare_rgba_pngs(reference: bytes, actual: bytes) -> dict[str, Any]:
     different_pixels = 0
     reference_opaque = actual_opaque = 0
     reference_partial = actual_partial = 0
+    pixel_classes = {
+        "equal": 0,
+        "opaque_to_opaque_rgb": 0,
+        "opaque_to_partial": 0,
+        "opaque_to_transparent": 0,
+        "partial_to_opaque": 0,
+        "partial_to_partial": 0,
+        "partial_to_transparent": 0,
+        "transparent_to_opaque": 0,
+        "transparent_to_partial": 0,
+    }
     for i in range(0, len(rp), 4):
         pixel_differs = False
         for channel, name in enumerate(channel_names):
@@ -130,9 +141,17 @@ def compare_rgba_pngs(reference: bytes, actual: bytes) -> dict[str, Any]:
                 item["different_samples"] += 1
                 item["max_abs_delta"] = max(item["max_abs_delta"], delta)
                 item["sum_abs_delta"] += delta
+        ra, aa = rp[i + 3], ap[i + 3]
         if pixel_differs:
             different_pixels += 1
-        ra, aa = rp[i + 3], ap[i + 3]
+            reference_state = "transparent" if ra == 0 else "opaque" if ra == 255 else "partial"
+            actual_state = "transparent" if aa == 0 else "opaque" if aa == 255 else "partial"
+            if reference_state == actual_state == "opaque":
+                pixel_classes["opaque_to_opaque_rgb"] += 1
+            else:
+                pixel_classes[f"{reference_state}_to_{actual_state}"] += 1
+        else:
+            pixel_classes["equal"] += 1
         reference_opaque += ra == 255
         actual_opaque += aa == 255
         reference_partial += 0 < ra < 255
@@ -145,6 +164,7 @@ def compare_rgba_pngs(reference: bytes, actual: bytes) -> dict[str, Any]:
         "total_pixels": rw * rh,
         "exact_equal": rp == ap,
         "different_pixels": different_pixels,
+        "pixel_classes": pixel_classes,
         "channel_deltas": stats,
         "alpha": {
             "reference_opaque_pixels": reference_opaque,
