@@ -33,6 +33,30 @@ class NativeShapeParserTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "truncated"):
             _matrix(b"\x80", 0)
 
+    def test_requires_exact_top_level_end_tag(self):
+        # RECT occupies 2 bytes; the frame header occupies 4.
+        # The End tag is appended separately and is exactly the final 2 bytes.
+        pre_end_body = bytes.fromhex("080000000000")
+        valid = (
+            b"FWS" + bytes([6])
+            + struct.pack("<I", 8 + len(pre_end_body) + 2)
+            + pre_end_body + b"\x00\x00"
+        )
+        self.assertEqual(parse_shape_definitions(valid), [])
+
+        missing_end = (
+            b"FWS" + bytes([6])
+            + struct.pack("<I", 8 + len(pre_end_body))
+            + pre_end_body
+        )
+        with self.assertRaisesRegex(ValueError, "missing top-level SWF End tag"):
+            parse_shape_definitions(missing_end)
+
+        trailing = valid + b"\x00"
+        trailing = trailing[:4] + struct.pack("<I", len(trailing)) + trailing[8:]
+        with self.assertRaisesRegex(ValueError, "unexpected bytes after SWF End tag"):
+            parse_shape_definitions(trailing)
+
     def test_real_original_swf_contains_character_468_shape_definition(self):
         swf = Path(__file__).parents[1] / "game.swf"
         records = parse_shape_definitions(swf.read_bytes(), character_id=468)
