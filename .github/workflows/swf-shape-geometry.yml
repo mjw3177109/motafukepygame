@@ -1,0 +1,26 @@
+name: SWF Shape geometry path
+
+on:
+  push:
+    branches:
+      - feature/mota112-shape-geometry-path-v1
+    paths:
+      - "scripts/swf_shape_geometry.py"
+      - "tests/test_swf_shape_geometry.py"
+      - ".github/workflows/swf-shape-geometry.yml"
+  pull_request:
+    paths:
+      - "scripts/swf_shape_geometry.py"
+      - "tests/test_swf_shape_geometry.py"
+      - ".github/workflows/swf-shape-geometry.yml"
+
+jobs:
+  shape-geometry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run TWIPS geometry regressions
+        run: python -m unittest discover -s tests -p "test_swf_shape_geometry.py" -v
