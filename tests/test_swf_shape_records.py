@@ -36,7 +36,7 @@ class ShapeRecordsTests(unittest.TestCase):
 
     def test_truncated_edge_rejected(self):
         with self.assertRaisesRegex(ValueError, "truncated"):
-            decode_shape_records(b"\\xFF", 0, 0)
+            decode_shape_records(b"\xFF", 0, 0)
 
 
 if __name__ == "__main__":
