@@ -16,6 +16,7 @@ from scripts.swf_shape_records import decode_shape_records
 from scripts.swf_shape_geometry import build_shape_path
 from scripts.swf_fill_edge_orientation import build_fill_edge_sets
 from scripts.swf_shape_contours import audit_fill_contours
+from scripts.swf_shape_contour_area import audit_closed_contour_areas
 
 
 def build_report(raw_swf: bytes, character_id: int) -> dict:
@@ -40,6 +41,7 @@ def build_report(raw_swf: bytes, character_id: int) -> dict:
     path = build_shape_path(decoded["records"])
     oriented = build_fill_edge_sets(path)
     topology = audit_fill_contours(oriented)
+    geometry = audit_closed_contour_areas(oriented, topology)
     return {
         "schema": "mota112.shape-contour-topology.v1",
         "source": {
@@ -57,11 +59,14 @@ def build_report(raw_swf: bytes, character_id: int) -> dict:
             "fill_edge_count": oriented["edge_count"],
         },
         "topology": topology,
+        "geometry": geometry,
         "limitations": [
             "endpoint connectivity uses exact integer TWIPS coordinates",
             "quadratic control points are not flattened",
             "open chains are not auto-closed",
             "branched or ambiguous components are not repaired",
+            "closed-component signed area is integrated analytically in exact fractions",
+            "self-intersection and contour nesting are not yet classified",
             "no fill-rule rasterization or bitmap sampling is performed",
         ],
     }
@@ -84,6 +89,12 @@ def main() -> int:
         "fill_count": report["topology"]["fill_count"],
         "edge_count": report["topology"]["edge_count"],
         "component_totals": report["topology"]["component_totals"],
+        "closed_component_areas": [
+            component["signed_area_twips2"]
+            for fill in report["geometry"]["fills"].values()
+            for component in fill["components"]
+            if component["classification"] == "closed"
+        ],
         "output": str(args.output),
     }, sort_keys=True))
     return 0
