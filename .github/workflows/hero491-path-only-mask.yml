@@ -1,0 +1,44 @@
+name: Hero 491 FFDec path-only coverage diagnostic
+
+on:
+  push:
+    branches:
+      - diagnostic/mota112-hero491-shape-path-only-mask-v1
+    paths:
+      - "scripts/hero491_shape_path_only_mask.py"
+      - "tests/test_hero491_shape_path_only_mask.py"
+      - "scripts/hero491_fixed16_matrix_experiment.py"
+      - "scripts/swf_svg_asset_renderer.py"
+      - "tests/fixtures/swf_shapes/468.svg"
+      - "tests/fixtures/hero491-frame0/**"
+      - "requirements-renderer.txt"
+      - ".github/workflows/hero491-path-only-mask.yml"
+  pull_request:
+    paths:
+      - "scripts/hero491_shape_path_only_mask.py"
+      - "tests/test_hero491_shape_path_only_mask.py"
+      - "scripts/hero491_fixed16_matrix_experiment.py"
+      - "scripts/swf_svg_asset_renderer.py"
+      - "tests/fixtures/swf_shapes/468.svg"
+      - "tests/fixtures/hero491-frame0/**"
+      - "requirements-renderer.txt"
+      - ".github/workflows/hero491-path-only-mask.yml"
+
+jobs:
+  path-only-mask:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-renderer.txt
+      - run: python -m unittest tests.test_hero491_shape_path_only_mask -v
+      - run: python -m scripts.hero491_shape_path_only_mask --json artifacts/hero491-path-only-mask.json --mask artifacts/hero491-path-only-mask.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hero491-path-only-mask
+          path: |
+            artifacts/hero491-path-only-mask.json
+            artifacts/hero491-path-only-mask.png
+          if-no-files-found: error
