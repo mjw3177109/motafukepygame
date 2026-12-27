@@ -38,7 +38,7 @@ class Hero491PathOnlyMaskTests(unittest.TestCase):
         reference = base64.b64decode(REFERENCE_PATH.read_text(encoding="ascii").strip(), validate=True)
         report, mask = build_report(svg, reference)
         self.assertEqual((report["width"], report["height"]), (32, 32))
-        self.assertTrue(mask.startswith(b"\\x89PNG\\r\\n\\x1a\\n"))
+        self.assertEqual(mask[:8], bytes((137, 80, 78, 71, 13, 10, 26, 10)))
         self.assertEqual(report["classification"], "ffdec_svg_path_only_not_native_swf_shape_records")
         self.assertGreater(report["path_only_covered_pixels_alpha_gt_zero"], 0)
         self.assertEqual(
