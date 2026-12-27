@@ -1,0 +1,33 @@
+name: SWF Shape contour topology audit
+on:
+  pull_request:
+    paths:
+      - "game.swf"
+      - "scripts/swf_native_shape_parser.py"
+      - "scripts/swf_shape_records.py"
+      - "scripts/swf_shape_geometry.py"
+      - "scripts/swf_fill_edge_orientation.py"
+      - "scripts/swf_shape_contours.py"
+      - "tests/test_swf_shape_contours.py"
+      - ".github/workflows/swf-shape-contour-topology.yml"
+  push:
+    branches:
+      - "feature/mota112-shape-contour-topology-v1"
+    paths:
+      - "game.swf"
+      - "scripts/swf_native_shape_parser.py"
+      - "scripts/swf_shape_records.py"
+      - "scripts/swf_shape_geometry.py"
+      - "scripts/swf_fill_edge_orientation.py"
+      - "scripts/swf_shape_contours.py"
+      - "tests/test_swf_shape_contours.py"
+      - ".github/workflows/swf-shape-contour-topology.yml"
+jobs:
+  contour-topology:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest tests.test_swf_shape_contours -v
