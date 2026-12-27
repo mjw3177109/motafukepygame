@@ -1,16 +1,25 @@
 import unittest
+import xml.etree.ElementTree as ET
 
 from scripts.hero491_shape_path_only_mask import build_path_only_svg, build_report
+
+
+def local_name(tag):
+    return tag.rsplit("}", 1)[-1]
 
 
 class Hero491PathOnlyMaskTests(unittest.TestCase):
     def test_removes_pattern_and_keeps_vector_path(self):
         source = b'''<svg xmlns="http://www.w3.org/2000/svg"><defs><pattern id="p"><image href="data:image/png;base64,AA=="/></pattern></defs><path d="M0 0 L10 0 L10 10 Z" style="fill:url(#p)"/></svg>'''
         result = build_path_only_svg(source)
-        self.assertIn(b"<path", result)
-        self.assertIn(b'fill="#ffffff"', result)
-        self.assertNotIn(b"pattern", result)
-        self.assertNotIn(b"<image", result)
+        root = ET.fromstring(result)
+        paths = [node for node in root.iter() if local_name(node.tag) == "path"]
+        patterns = [node for node in root.iter() if local_name(node.tag) == "pattern"]
+        images = [node for node in root.iter() if local_name(node.tag) == "image"]
+        self.assertEqual(len(paths), 1)
+        self.assertEqual(paths[0].attrib["fill"], "#ffffff")
+        self.assertEqual(patterns, [])
+        self.assertEqual(images, [])
 
     def test_rejects_multiple_paths(self):
         source = b'<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/><path d="M1 1"/></svg>'
@@ -29,7 +38,7 @@ class Hero491PathOnlyMaskTests(unittest.TestCase):
         reference = base64.b64decode(REFERENCE_PATH.read_text(encoding="ascii").strip(), validate=True)
         report, mask = build_report(svg, reference)
         self.assertEqual((report["width"], report["height"]), (32, 32))
-        self.assertEqual(len(mask[:8]), 8)
+        self.assertTrue(mask.startswith(b"\\x89PNG\\r\\n\\x1a\\n"))
         self.assertEqual(report["classification"], "ffdec_svg_path_only_not_native_swf_shape_records")
         self.assertGreater(report["path_only_covered_pixels_alpha_gt_zero"], 0)
         self.assertEqual(
