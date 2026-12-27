@@ -8,11 +8,12 @@ on:
       - "scripts/swf_shape_geometry.py"
       - "scripts/swf_fill_edge_orientation.py"
       - "scripts/swf_shape_contours.py"
+      - "scripts/swf_shape_contour_report.py"
       - "tests/test_swf_shape_contours.py"
       - ".github/workflows/swf-shape-contour-topology.yml"
   push:
     branches:
-      - "feature/mota112-shape-contour-topology-v1"
+      - "feature/mota112-shape-contour-report-v1"
     paths:
       - "game.swf"
       - "scripts/swf_native_shape_parser.py"
@@ -20,6 +21,7 @@ on:
       - "scripts/swf_shape_geometry.py"
       - "scripts/swf_fill_edge_orientation.py"
       - "scripts/swf_shape_contours.py"
+      - "scripts/swf_shape_contour_report.py"
       - "tests/test_swf_shape_contours.py"
       - ".github/workflows/swf-shape-contour-topology.yml"
 jobs:
@@ -31,3 +33,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m unittest tests.test_swf_shape_contours -v
+      - name: Generate CharacterID 468 topology report
+        run: python -m scripts.swf_shape_contour_report --swf game.swf --character-id 468 --output artifacts/character-468-contour-topology.json
+      - name: Upload CharacterID 468 topology report
+        uses: actions/upload-artifact@v4
+        with:
+          name: character-468-contour-topology
+          path: artifacts/character-468-contour-topology.json
+          if-no-files-found: error
