@@ -83,10 +83,13 @@ class RealCharacter468LineIntersectionTests(unittest.TestCase):
         self.assertEqual(totals["collinear_overlaps"], 0)
         self.assertEqual(totals["disjoint_pairs"], 14388)
         relations = totals["endpoint_contact_relations"]
-        self.assertEqual(sum(relations.values()), totals["endpoint_contacts"])
-        self.assertEqual(set(relations), {
-            "directed_join", "same_start", "same_end", "endpoint_on_interior"
+        self.assertEqual(relations, {
+            "directed_join": 147,
+            "same_start": 0,
+            "same_end": 0,
+            "endpoint_on_interior": 0,
         })
+        self.assertEqual(sum(relations.values()), totals["endpoint_contacts"])
         self.assertGreater(totals["line_edges"], 1)
         self.assertGreater(totals["tested_line_pairs"], 0)
         self.assertEqual(
