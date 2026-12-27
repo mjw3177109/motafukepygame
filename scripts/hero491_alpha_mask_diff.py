@@ -28,12 +28,23 @@ def alpha_mask_diff(reference_png: bytes, actual_png: bytes) -> dict:
         raise ValueError(f"image dimensions differ: reference={rw}x{rh}, actual={aw}x{ah}")
 
     differences = []
+    transition_counts = {
+        "spurious_coverage": 0,
+        "missing_coverage": 0,
+        "coverage_magnitude": 0,
+    }
     for y in range(rh):
         for x in range(rw):
             offset = (y * rw + x) * 4 + 3
             expected_alpha = reference[offset]
             actual_alpha = actual[offset]
             if expected_alpha != actual_alpha:
+                if expected_alpha == 0 and actual_alpha > 0:
+                    transition_counts["spurious_coverage"] += 1
+                elif expected_alpha > 0 and actual_alpha == 0:
+                    transition_counts["missing_coverage"] += 1
+                elif expected_alpha > 0 and actual_alpha > 0:
+                    transition_counts["coverage_magnitude"] += 1
                 differences.append({
                     "x": x,
                     "y": y,
@@ -55,6 +66,7 @@ def alpha_mask_diff(reference_png: bytes, actual_png: bytes) -> dict:
         "width": rw,
         "height": rh,
         "different_alpha_pixels": len(differences),
+        "alpha_transition_counts": transition_counts,
         "alpha_difference_bounds": bounds,
         "coordinates": differences,
         "sources": {
@@ -91,6 +103,7 @@ def main() -> None:
     args.json.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps({
         "different_alpha_pixels": report["different_alpha_pixels"],
+        "alpha_transition_counts": report["alpha_transition_counts"],
         "alpha_difference_bounds": report["alpha_difference_bounds"],
         "reference_sha256": report["sources"]["reference_sha256"],
         "actual_sha256": report["sources"]["actual_sha256"],
