@@ -1,8 +1,8 @@
 """Audit exact line/line intersections in a real SWF DefineShape fill.
 
 Quadratic edges are counted but deliberately excluded from this line-only
-narrow phase. Every unordered pair of straight fill-boundary edges is tested;
-endpoint contacts are reported separately from proper crossings.
+narrow phase. Endpoint contacts are further classified by directed endpoint
+incidence; the relation is not treated as proof of a self-intersection.
 """
 from __future__ import annotations
 
@@ -14,6 +14,10 @@ from scripts.swf_shape_records import decode_shape_records
 from scripts.swf_shape_geometry import build_shape_path
 from scripts.swf_fill_edge_orientation import build_fill_edge_sets
 from scripts.swf_shape_line_intersections import intersect_line_segments_twips
+from scripts.swf_shape_endpoint_contacts import classify_endpoint_contact
+
+
+_RELATIONS = ("directed_join", "same_start", "same_end", "endpoint_on_interior")
 
 
 def build_real_line_intersection_report(raw_swf: bytes, character_id: int = 468) -> dict:
@@ -51,6 +55,7 @@ def build_real_line_intersection_report(raw_swf: bytes, character_id: int = 468)
         "endpoint_contacts": 0,
         "collinear_overlaps": 0,
         "disjoint_pairs": 0,
+        "endpoint_contact_relations": {key: 0 for key in _RELATIONS},
     }
     for fill_index, edges in oriented["fills"].items():
         lines = [edge for edge in edges if edge["type"] == "line"]
@@ -63,6 +68,7 @@ def build_real_line_intersection_report(raw_swf: bytes, character_id: int = 468)
             "endpoint_contacts": 0,
             "collinear_overlaps": 0,
             "disjoint_pairs": 0,
+            "endpoint_contact_relations": {key: 0 for key in _RELATIONS},
         }
         samples = []
         for i, first in enumerate(lines):
@@ -81,20 +87,30 @@ def build_real_line_intersection_report(raw_swf: bytes, character_id: int = 468)
                     counts["proper_crossings"] += 1
                 else:
                     counts["endpoint_contacts"] += 1
+                    relation = classify_endpoint_contact(first, second, result["point_twips"])
+                    counts["endpoint_contact_relations"][relation] += 1
                 if kind != "none" and len(samples) < 100:
                     samples.append({
                         "record_indices": [first["record_index"], second["record_index"]],
                         "classification": kind,
                         "contact": result.get("contact"),
+                        "endpoint_relation": (
+                            relation if kind == "point" and result.get("contact") == "endpoint"
+                            else None
+                        ),
                         "point_twips": result.get("point_twips"),
                         "overlap_twips": result.get("overlap_twips"),
                     })
         for key, value in counts.items():
-            totals[key] += value
+            if key == "endpoint_contact_relations":
+                for relation, number in value.items():
+                    totals[key][relation] += number
+            else:
+                totals[key] += value
         fills[fill_index] = {**counts, "samples": samples}
 
     return {
-        "schema": "mota112.real-shape-line-intersections.v1",
+        "schema": "mota112.real-shape-line-intersections.v2",
         "source": {
             "swf_sha256": hashlib.sha256(raw_swf).hexdigest(),
             "character_id": character_id,
@@ -110,7 +126,7 @@ def build_real_line_intersection_report(raw_swf: bytes, character_id: int = 468)
         "limitations": [
             "only line/line pairs are intersected exactly",
             "quadratic edges are counted but excluded, never flattened",
-            "endpoint contacts are not automatically classified as self-crossings",
-            "no contour adjacency, nesting, fill-rule, rasterization, or pixel parity is inferred",
+            "endpoint relations describe directed endpoint incidence only",
+            "no self-intersection, contour closure, nesting, fill-rule, rasterization, or pixel parity is inferred",
         ],
     }
