@@ -1,0 +1,23 @@
+name: SWF exact quadratic curve bounds
+on:
+  push:
+    branches:
+      - "feature/mota112-shape-exact-curve-bounds-v1"
+    paths:
+      - "scripts/swf_shape_curve_bounds.py"
+      - "tests/test_swf_shape_curve_bounds.py"
+      - ".github/workflows/swf-shape-exact-curve-bounds.yml"
+  pull_request:
+    paths:
+      - "scripts/swf_shape_curve_bounds.py"
+      - "tests/test_swf_shape_curve_bounds.py"
+      - ".github/workflows/swf-shape-exact-curve-bounds.yml"
+jobs:
+  exact-curve-bounds:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest tests.test_swf_shape_curve_bounds -v
