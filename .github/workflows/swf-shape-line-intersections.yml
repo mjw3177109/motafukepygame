@@ -1,0 +1,25 @@
+name: SWF exact line-segment intersections
+
+on:
+  pull_request:
+    paths:
+      - "scripts/swf_shape_line_intersections.py"
+      - "tests/test_swf_shape_line_intersections.py"
+      - ".github/workflows/swf-shape-line-intersections.yml"
+  push:
+    branches:
+      - "feature/mota112-exact-line-segment-intersections-v1"
+    paths:
+      - "scripts/swf_shape_line_intersections.py"
+      - "tests/test_swf_shape_line_intersections.py"
+      - ".github/workflows/swf-shape-line-intersections.yml"
+
+jobs:
+  exact-line-intersections:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest tests.test_swf_shape_line_intersections -v
