@@ -26,7 +26,7 @@ EXPECTED_REFERENCE_SHA256 = "a0e93deffed5b708bb828da52212fde5c9fb0e695d5e01617c7
 
 def decode_source_png_rgba(png: bytes) -> tuple[int, int, bytes]:
     """Decode a bounded PNG of any supported color type into RGBA."""
-    if not isinstance(png, bytes) or not png.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+    if not isinstance(png, bytes) or not png.startswith(bytes((137, 80, 78, 71, 13, 10, 26, 10))):
         raise ValueError("embedded Bitmap payload is not a PNG")
     try:
         with Image.open(io.BytesIO(png)) as image:
