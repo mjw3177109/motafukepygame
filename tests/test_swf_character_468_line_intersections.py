@@ -25,6 +25,21 @@ class RealCharacter468LineIntersectionTests(unittest.TestCase):
             "fills": {key: {name: value for name, value in fill.items() if name != "samples"}
                       for key, fill in report["fills"].items()},
         }, sort_keys=True))
+        # Pinned source-derived baseline from the audited game.swf SHA above.
+        # This is a parser/geometry regression guard, not a claim that endpoint
+        # contacts are self-intersections or that excluded curves were checked.
+        self.assertEqual(report["decoded"]["record_count"], 204)
+        self.assertEqual(report["decoded"]["segment_count"], 199)
+        self.assertEqual(report["decoded"]["fill_edge_count"], 199)
+        self.assertEqual(totals, {
+            "line_edges": 171,
+            "quadratic_edges_excluded": 28,
+            "tested_line_pairs": 14535,
+            "proper_crossings": 0,
+            "endpoint_contacts": 147,
+            "collinear_overlaps": 0,
+            "disjoint_pairs": 14388,
+        })
         self.assertGreater(totals["line_edges"], 1)
         self.assertGreater(totals["tested_line_pairs"], 0)
         self.assertEqual(
