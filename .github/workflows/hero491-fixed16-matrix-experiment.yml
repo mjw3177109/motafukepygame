@@ -40,3 +40,9 @@ jobs:
       - run: python -m scripts.hero491_fixed16_matrix_experiment
       - run: python -m scripts.hero491_bitmap_alpha_source
       - run: python -m scripts.hero491_alpha_mask_diff --json artifacts/hero491-alpha-mask-diff.json
+      - name: Upload Hero 491 alpha-mask diagnostic
+        uses: actions/upload-artifact@v4
+        with:
+          name: hero491-alpha-mask-diff
+          path: artifacts/hero491-alpha-mask-diff.json
+          if-no-files-found: error
