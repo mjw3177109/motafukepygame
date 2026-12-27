@@ -1,4 +1,5 @@
 """Real-source regression for CharacterID 468 line/line intersections."""
+import json
 import unittest
 from pathlib import Path
 
@@ -17,6 +18,13 @@ class RealCharacter468LineIntersectionTests(unittest.TestCase):
         self.assertEqual(report["source"]["character_id"], 468)
         self.assertGreater(report["decoded"]["fill_edge_count"], 0)
         totals = report["totals"]
+        print("REAL_CHARACTER_468_LINE_INTERSECTION_SUMMARY=" + json.dumps({
+            "source": report["source"],
+            "decoded": report["decoded"],
+            "totals": totals,
+            "fills": {key: {name: value for name, value in fill.items() if name != "samples"}
+                      for key, fill in report["fills"].items()},
+        }, sort_keys=True))
         self.assertGreater(totals["line_edges"], 1)
         self.assertGreater(totals["tested_line_pairs"], 0)
         self.assertEqual(
