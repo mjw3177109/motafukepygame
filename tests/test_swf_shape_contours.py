@@ -84,3 +84,80 @@ class RealCharacter468ContourAuditTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+from fractions import Fraction
+from scripts.swf_shape_contour_area import audit_closed_contour_areas
+
+
+class ExactContourAreaTests(unittest.TestCase):
+    def test_square_area_is_exact(self):
+        edges = [{"record_index": i, "type": "line", "start_twips": a, "end_twips": b}
+                 for i, (a, b) in enumerate([
+                     ([0, 0], [10, 0]), ([10, 0], [10, 10]),
+                     ([10, 10], [0, 10]), ([0, 10], [0, 0])])]
+        topology = {"fills": {"1": {"components": [
+            {"classification": "closed", "record_indices": [0, 1, 2, 3]}
+        ]}}}
+        result = audit_closed_contour_areas({"fills": {"1": edges}}, topology)
+        self.assertEqual(
+            result["fills"]["1"]["components"][0]["signed_area_twips2"],
+            {"numerator": 100, "denominator": 1},
+        )
+
+    def test_quadratic_arch_area_is_analytic_and_fractional(self):
+        edges = [
+            {"record_index": 0, "type": "quadratic", "start_twips": [0, 0],
+             "control_twips": [5, 10], "end_twips": [10, 0]},
+            {"record_index": 1, "type": "line", "start_twips": [10, 0], "end_twips": [0, 0]},
+        ]
+        topology = {"fills": {"1": {"components": [
+            {"classification": "closed", "record_indices": [0, 1]}
+        ]}}}
+        result = audit_closed_contour_areas({"fills": {"1": edges}}, topology)
+        self.assertEqual(
+            result["fills"]["1"]["components"][0]["signed_area_twips2"],
+            {"numerator": -100, "denominator": 3},
+        )
+        self.assertFalse(result["curve_flattening"])
+
+    def test_open_component_area_is_not_fabricated(self):
+        edges = [{"record_index": 0, "type": "line",
+                  "start_twips": [0, 0], "end_twips": [10, 0]}]
+        topology = {"fills": {"1": {"components": [
+            {"classification": "open", "record_indices": [0]}
+        ]}}}
+        result = audit_closed_contour_areas({"fills": {"1": edges}}, topology)
+        self.assertIsNone(result["fills"]["1"]["components"][0]["signed_area_twips2"])
+
+    def test_real_character_468_closed_components_have_exact_areas(self):
+        raw = (Path(__file__).parents[1] / "game.swf").read_bytes()
+        from scripts.swf_native_shape_parser import parse_shape_definitions
+        from scripts.swf_shape_records import decode_shape_records
+        from scripts.swf_shape_geometry import build_shape_path
+        from scripts.swf_fill_edge_orientation import build_fill_edge_sets
+        shape = parse_shape_definitions(raw, character_id=468)[0]
+        body = zlib.decompress(raw[8:]) if raw[:3] == b"CWS" else raw[8:]
+        start = shape["shape_records_decompressed_offset"] - 8
+        end = shape["shape_records_decompressed_end_offset"] - 8
+        decoded = decode_shape_records(body[start:end], shape["initial_fill_bits"],
+                                       shape["initial_line_bits"])
+        edges = build_fill_edge_sets(build_shape_path(decoded["records"]))
+        topology = audit_fill_contours(edges)
+        areas = audit_closed_contour_areas(edges, topology)
+        components = [c for fill in areas["fills"].values() for c in fill["components"]]
+        closed = [c for c in components if c["classification"] == "closed"]
+        self.assertEqual(len(closed), 4)
+        # Pin the exact original-SWF geometry, not merely its component count.
+        # Fractions are compared as normalized numerator/denominator pairs.
+        observed = sorted(
+            Fraction(c["signed_area_twips2"]["numerator"],
+                     c["signed_area_twips2"]["denominator"])
+            for c in closed
+        )
+        self.assertEqual(observed, sorted([
+            Fraction(814870, 3),
+            Fraction(3, 1),
+            Fraction(1, 2),
+            Fraction(-14095, 6),
+        ]))
+        self.assertTrue(all(c["orientation"] in ("positive", "negative", "zero") for c in closed))
