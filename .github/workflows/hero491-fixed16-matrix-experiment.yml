@@ -4,9 +4,11 @@ on:
     paths:
       - "scripts/hero491_fixed16_matrix_experiment.py"
       - "scripts/hero491_bitmap_alpha_source.py"
+      - "scripts/hero491_alpha_mask_diff.py"
       - "tests/test_hero491_fixed16_matrix_experiment.py"
       - "tests/test_hero491_bitmap_alpha_source.py"
       - "tests/test_hero491_source_png_decoder.py"
+      - "tests/test_hero491_alpha_mask_diff.py"
       - "tests/fixtures/swf_shapes/468.svg"
       - "tests/fixtures/hero491-frame0/**"
       - "scripts/compare_png_rgba.py"
@@ -34,6 +36,13 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install -r requirements-renderer.txt
-      - run: python -m unittest tests.test_hero491_fixed16_matrix_experiment tests.test_hero491_bitmap_alpha_source tests.test_hero491_source_png_decoder -v
+      - run: python -m unittest tests.test_hero491_fixed16_matrix_experiment tests.test_hero491_bitmap_alpha_source tests.test_hero491_source_png_decoder tests.test_hero491_alpha_mask_diff -v
       - run: python -m scripts.hero491_fixed16_matrix_experiment
       - run: python -m scripts.hero491_bitmap_alpha_source
+      - run: python -m scripts.hero491_alpha_mask_diff --json artifacts/hero491-alpha-mask-diff.json
+      - name: Upload Hero 491 alpha-mask diagnostic
+        uses: actions/upload-artifact@v4
+        with:
+          name: hero491-alpha-mask-diff
+          path: artifacts/hero491-alpha-mask-diff.json
+          if-no-files-found: error
