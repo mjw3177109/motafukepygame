@@ -1,0 +1,73 @@
+"""Inspect intrinsic Bitmap alpha separately from final SWF shape coverage.
+
+This is diagnostic only: the embedded bitmap is not pixel-aligned with the
+final frame after its SWF MATRIX and shape clipping are applied.
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import re
+from collections import Counter
+from pathlib import Path
+
+from scripts.compare_png_rgba import decode_rgba_png
+
+ROOT = Path(__file__).resolve().parents[1]
+SVG_PATH = ROOT / "tests/fixtures/swf_shapes/468.svg"
+REFERENCE_PATH = ROOT / "tests/fixtures/hero491-frame0/ffdec-frame-1.png.b64"
+EXPECTED_REFERENCE_SHA256 = "a0e93deffed5b708bb828da52212fde5c9fb0e695d5e01617c78f72e8cf9cf55"
+
+
+def alpha_summary(png: bytes) -> dict:
+    width, height, rgba = decode_rgba_png(png)
+    alpha = rgba[3::4]
+    histogram = Counter(alpha)
+    return {
+        "width": width,
+        "height": height,
+        "pixels": width * height,
+        "transparent": sum(value == 0 for value in alpha),
+        "partial": sum(0 < value < 255 for value in alpha),
+        "opaque": sum(value == 255 for value in alpha),
+        "distinct_alpha_values": len(histogram),
+        "alpha_histogram": {str(k): histogram[k] for k in sorted(histogram)},
+    }
+
+
+def inspect_bitmap_alpha() -> dict:
+    svg = SVG_PATH.read_bytes()
+    matches = re.findall(
+        rb'xlink:href="data:image/PNG;base64,([^"]+)"', svg
+    )
+    if len(matches) != 1:
+        raise ValueError(f"expected exactly one embedded PNG, found {len(matches)}")
+    bitmap = base64.b64decode(matches[0], validate=True)
+    reference = base64.b64decode(
+        REFERENCE_PATH.read_text(encoding="ascii").strip(), validate=True
+    )
+    reference_sha = hashlib.sha256(reference).hexdigest()
+    if reference_sha != EXPECTED_REFERENCE_SHA256:
+        raise ValueError("pinned FFDec reference PNG SHA-256 mismatch")
+    bitmap_summary = alpha_summary(bitmap)
+    frame_summary = alpha_summary(reference)
+    if (bitmap_summary["width"], bitmap_summary["height"]) != (32, 32):
+        raise ValueError("embedded CharacterID 468 bitmap dimensions changed")
+    if (frame_summary["width"], frame_summary["height"]) != (32, 32):
+        raise ValueError("pinned FFDec frame dimensions changed")
+    return {
+        "experiment": "hero491-intrinsic-bitmap-alpha",
+        "bitmap_png_sha256": hashlib.sha256(bitmap).hexdigest(),
+        "ffdec_frame_png_sha256": reference_sha,
+        "embedded_bitmap_alpha": bitmap_summary,
+        "final_ffdec_frame_alpha": frame_summary,
+        "interpretation": (
+            "aggregate_alpha_histograms_only; not a pixel-aligned comparison; "
+            "final alpha also depends on SWF shape coverage, transforms, and compositing"
+        ),
+    }
+
+
+if __name__ == "__main__":
+    print(json.dumps(inspect_bitmap_alpha(), indent=2, sort_keys=True))
