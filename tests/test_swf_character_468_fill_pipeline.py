@@ -2,6 +2,7 @@
 
 This is a source integration test, not a rasterization or pixel-parity claim.
 """
+import hashlib
 import unittest
 import zlib
 from pathlib import Path
@@ -12,10 +13,15 @@ from scripts.swf_shape_geometry import build_shape_path
 from scripts.swf_fill_edge_orientation import build_fill_edge_sets
 
 
+EXPECTED_SWF_SHA256 = "04b317b7fd9d32c5b083c993e99a3eea527f392e5fc938d23928e953bb638db9"
+
+
 class Character468FillPipelineTests(unittest.TestCase):
     def test_real_character_468_reaches_oriented_fill_edge_sets(self):
         raw = (Path(__file__).parents[1] / "game.swf").read_bytes()
         self.assertEqual(raw[:3], b"CWS")
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), EXPECTED_SWF_SHA256)
+
         definitions = parse_shape_definitions(raw, character_id=468)
         self.assertTrue(definitions, "real game.swf must contain CharacterID 468")
         shape = definitions[0]
@@ -43,8 +49,17 @@ class Character468FillPipelineTests(unittest.TestCase):
         self.assertEqual(decoded["records"][-1]["type"], "end")
         self.assertEqual(decoded["consumed_bytes"], len(source))
 
+        # Pin the decoded source geometry against the independently published
+        # CharacterID 468 census: 204 records, 199 edges (171 lines + 28 quads).
+        self.assertEqual(len(decoded["records"]), 204)
         path = build_shape_path(decoded["records"])
-        self.assertGreater(path["segment_count"], 0)
+        self.assertEqual(path["segment_count"], 199)
+        self.assertEqual(
+            sum(segment["type"] == "line" for segment in path["segments"]), 171
+        )
+        self.assertEqual(
+            sum(segment["type"] == "quadratic" for segment in path["segments"]), 28
+        )
         self.assertTrue(path["terminated"])
 
         # ShapeRecords style indices are one-based; zero means no fill.
@@ -54,8 +69,8 @@ class Character468FillPipelineTests(unittest.TestCase):
             self.assertLessEqual(segment["fill_style_1"], fill_count)
 
         oriented = build_fill_edge_sets(path)
-        self.assertGreater(oriented["fill_count"], 0)
-        self.assertGreater(oriented["edge_count"], 0)
+        self.assertEqual(oriented["fill_count"], 1)
+        self.assertEqual(oriented["edge_count"], 199)
         self.assertFalse(oriented["closed_contours_inferred"])
         for edges in oriented["fills"].values():
             for edge in edges:
