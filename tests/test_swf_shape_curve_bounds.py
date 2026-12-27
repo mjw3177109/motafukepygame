@@ -29,7 +29,7 @@ class ExactCurveBoundsTests(unittest.TestCase):
             "type": "quadratic", "start_twips": [0, 0],
             "control_twips": [-10, 2], "end_twips": [10, 0],
         })
-        self.assertEqual(result["min_x"], Fraction(-5))
+        self.assertEqual(result["min_x"], Fraction(-10, 3))
         self.assertEqual(result["max_x"], Fraction(10))
 
     def test_rejects_float_twips(self):
