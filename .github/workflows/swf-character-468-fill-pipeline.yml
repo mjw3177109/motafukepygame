@@ -1,0 +1,31 @@
+name: Real CharacterID 468 fill pipeline
+on:
+  pull_request:
+    paths:
+      - "game.swf"
+      - "scripts/swf_native_shape_parser.py"
+      - "scripts/swf_shape_records.py"
+      - "scripts/swf_shape_geometry.py"
+      - "scripts/swf_fill_edge_orientation.py"
+      - "tests/test_swf_character_468_fill_pipeline.py"
+      - ".github/workflows/swf-character-468-fill-pipeline.yml"
+  push:
+    branches:
+      - "test/mota112-character468-fill-pipeline-v1"
+    paths:
+      - "game.swf"
+      - "scripts/swf_native_shape_parser.py"
+      - "scripts/swf_shape_records.py"
+      - "scripts/swf_shape_geometry.py"
+      - "scripts/swf_fill_edge_orientation.py"
+      - "tests/test_swf_character_468_fill_pipeline.py"
+      - ".github/workflows/swf-character-468-fill-pipeline.yml"
+jobs:
+  real-character-468-pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -p 'test_swf_character_468_fill_pipeline.py' -v
