@@ -8,7 +8,7 @@ from scripts.swf_shape_contours import audit_fill_contours
 class ShapeContourTopologyTests(unittest.TestCase):
     def test_closed_cycle_open_chain_and_branch_are_separated(self):
         report = audit_fill_contours({
-            "edge_count": 8,
+            "edge_count": 9,
             "fills": {
                 "1": [
                     {"record_index": 0, "start_twips": [0, 0], "end_twips": [10, 0]},
@@ -19,10 +19,11 @@ class ShapeContourTopologyTests(unittest.TestCase):
                     {"record_index": 5, "start_twips": [30, 0], "end_twips": [40, 0]},
                     {"record_index": 6, "start_twips": [50, 0], "end_twips": [60, 0]},
                     {"record_index": 7, "start_twips": [60, 0], "end_twips": [50, 10]},
+                    {"record_index": 8, "start_twips": [60, 0], "end_twips": [60, 10]},
                 ]
             },
         })
-        self.assertEqual(report["edge_count"], 8)
+        self.assertEqual(report["edge_count"], 9)
         self.assertEqual(report["component_totals"], {
             "closed": 1, "open": 1, "branched": 1
         })
