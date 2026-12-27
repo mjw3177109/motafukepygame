@@ -40,7 +40,16 @@ class Hero491PathOnlyMaskTests(unittest.TestCase):
         self.assertEqual((report["width"], report["height"]), (32, 32))
         self.assertEqual(mask[:8], bytes((137, 80, 78, 71, 13, 10, 26, 10)))
         self.assertEqual(report["classification"], "ffdec_svg_path_only_not_native_swf_shape_records")
-        self.assertGreater(report["path_only_covered_pixels_alpha_gt_zero"], 0)
+        # Pin the measured coverage so later changes cannot silently invalidate
+        # the 64-pixel discrepancy that this diagnostic is meant to preserve.
+        self.assertEqual(report["reference_covered_pixels_alpha_gt_zero"], 690)
+        self.assertEqual(report["path_only_covered_pixels_alpha_gt_zero"], 754)
+        self.assertEqual(report["missing_coverage_pixels"], 0)
+        self.assertEqual(report["extra_coverage_pixels"], 64)
+        self.assertEqual(
+            report["path_only_png_sha256"],
+            "68795b167e147f614de22a0d8f43d2271c7a151f2e3a4ae4274b1d6fdc54af22",
+        )
         self.assertEqual(
             report["reference_covered_pixels_alpha_gt_zero"]
             - report["missing_coverage_pixels"]
