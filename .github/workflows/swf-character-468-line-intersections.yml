@@ -10,11 +10,12 @@ on:
       - "scripts/swf_fill_edge_orientation.py"
       - "scripts/swf_shape_line_intersections.py"
       - "scripts/swf_shape_real_line_audit.py"
+      - "scripts/swf_shape_endpoint_contacts.py"
       - "tests/test_swf_character_468_line_intersections.py"
       - ".github/workflows/swf-character-468-line-intersections.yml"
   push:
     branches:
-      - "feature/mota112-exact-line-segment-intersections-v1"
+      - "feature/mota112-line-endpoint-contact-relations-v1"
     paths:
       - "game.swf"
       - "scripts/swf_native_shape_parser.py"
@@ -23,6 +24,7 @@ on:
       - "scripts/swf_fill_edge_orientation.py"
       - "scripts/swf_shape_line_intersections.py"
       - "scripts/swf_shape_real_line_audit.py"
+      - "scripts/swf_shape_endpoint_contacts.py"
       - "tests/test_swf_character_468_line_intersections.py"
       - ".github/workflows/swf-character-468-line-intersections.yml"
 
