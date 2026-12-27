@@ -6,6 +6,7 @@ on:
       - "scripts/hero491_bitmap_alpha_source.py"
       - "tests/test_hero491_fixed16_matrix_experiment.py"
       - "tests/test_hero491_bitmap_alpha_source.py"
+      - "tests/test_hero491_source_png_decoder.py"
       - "tests/fixtures/swf_shapes/468.svg"
       - "tests/fixtures/hero491-frame0/**"
       - "scripts/compare_png_rgba.py"
@@ -33,6 +34,6 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install -r requirements-renderer.txt
-      - run: python -m unittest tests.test_hero491_fixed16_matrix_experiment tests.test_hero491_bitmap_alpha_source -v
+      - run: python -m unittest tests.test_hero491_fixed16_matrix_experiment tests.test_hero491_bitmap_alpha_source tests.test_hero491_source_png_decoder -v
       - run: python -m scripts.hero491_fixed16_matrix_experiment
       - run: python -m scripts.hero491_bitmap_alpha_source
