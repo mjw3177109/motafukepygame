@@ -147,5 +147,17 @@ class ExactContourAreaTests(unittest.TestCase):
         components = [c for fill in areas["fills"].values() for c in fill["components"]]
         closed = [c for c in components if c["classification"] == "closed"]
         self.assertEqual(len(closed), 4)
-        self.assertTrue(all(c["signed_area_twips2"]["denominator"] > 0 for c in closed))
+        # Pin the exact original-SWF geometry, not merely its component count.
+        # Fractions are compared as normalized numerator/denominator pairs.
+        observed = sorted(
+            Fraction(c["signed_area_twips2"]["numerator"],
+                     c["signed_area_twips2"]["denominator"])
+            for c in closed
+        )
+        self.assertEqual(observed, sorted([
+            Fraction(814870, 3),
+            Fraction(3, 1),
+            Fraction(1, 2),
+            Fraction(-14095, 6),
+        ]))
         self.assertTrue(all(c["orientation"] in ("positive", "negative", "zero") for c in closed))
