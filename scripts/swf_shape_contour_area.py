@@ -8,6 +8,14 @@ from __future__ import annotations
 from fractions import Fraction
 
 
+def _point_twips(value, label: str) -> tuple[int, int]:
+    if not isinstance(value, (list, tuple)) or len(value) != 2:
+        raise ValueError(f"{label} must be a two-coordinate TWIPS point")
+    if any(type(coordinate) is not int for coordinate in value):
+        raise ValueError(f"{label} must contain integer TWIPS coordinates")
+    return value[0], value[1]
+
+
 def _poly_mul(a: list[int], b: list[int]) -> list[int]:
     out = [0] * (len(a) + len(b) - 1)
     for i, av in enumerate(a):
@@ -18,16 +26,18 @@ def _poly_mul(a: list[int], b: list[int]) -> list[int]:
 
 def _segment_area2(edge: dict) -> Fraction:
     """Return integral(x dy - y dx), i.e. twice signed area."""
+    if not isinstance(edge, dict):
+        raise ValueError("contour edge must be a mapping")
     kind = edge.get("type", "line")
-    start = edge["start_twips"]
-    end = edge["end_twips"]
+    start = _point_twips(edge.get("start_twips"), "start_twips")
+    end = _point_twips(edge.get("end_twips"), "end_twips")
     x0, y0 = start
     x2, y2 = end
     if kind == "line":
         return Fraction(x0 * y2 - y0 * x2)
     if kind != "quadratic":
         raise ValueError(f"unsupported contour edge type: {kind!r}")
-    cx, cy = edge["control_twips"]
+    cx, cy = _point_twips(edge.get("control_twips"), "control_twips")
     # Power-basis coefficients for P(t) = c0 + c1*t + c2*t^2.
     x = [x0, 2 * (cx - x0), x0 - 2 * cx + x2]
     y = [y0, 2 * (cy - y0), y0 - 2 * cy + y2]
@@ -58,11 +68,18 @@ def audit_closed_contour_areas(fill_edge_sets: dict, topology: dict) -> dict:
     result = {}
     for fill_key in sorted(fill_edges, key=lambda value: int(value)):
         edges = fill_edges[fill_key]
+        if not isinstance(edges, list):
+            raise ValueError(f"fill {fill_key} edges must be a list")
         by_record = {}
         for ordinal, edge in enumerate(edges):
+            if not isinstance(edge, dict):
+                raise ValueError(f"invalid edge in fill {fill_key} at {ordinal}")
             record = edge.get("record_index", ordinal)
             if type(record) is not int or record in by_record:
                 raise ValueError(f"invalid or duplicate record identity in fill {fill_key}")
+            # Validate every edge, including edges in open/ambiguous components,
+            # before any exact-area claim is emitted.
+            _segment_area2(edge)
             by_record[record] = edge
         components = []
         for component in topo_fills[fill_key].get("components", []):
