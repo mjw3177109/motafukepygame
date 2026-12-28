@@ -38,7 +38,7 @@ class EndpointContactRelationTests(unittest.TestCase):
         )
 
     def test_rejects_point_that_is_not_an_endpoint(self):
-        with self.assertRaisesRegex(ValueError, "not an endpoint"):
+        with self.assertRaisesRegex(ValueError, "lie on both"):
             classify_endpoint_contact(self.edge(1, (0, 0), (10, 0)),
                                       self.edge(2, (10, 0), (10, 10)), (5, 5))
 
