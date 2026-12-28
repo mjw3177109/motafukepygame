@@ -62,6 +62,26 @@ class EndpointContactRelationTests(unittest.TestCase):
         self.assertEqual(report["relation_counts"]["directed_join"], 1)
         self.assertFalse(report["self_intersection_inferred"])
 
+    def test_relation_is_invariant_when_edge_pair_order_is_swapped(self):
+        cases = (
+            (self.edge(1, (0, 0), (10, 0)),
+             self.edge(2, (10, 0), (10, 10)), (10, 0), "directed_join"),
+            (self.edge(1, (0, 0), (10, 0)),
+             self.edge(2, (0, 0), (0, 10)), (0, 0), "same_start"),
+            (self.edge(1, (0, 0), (10, 0)),
+             self.edge(2, (0, 10), (10, 0)), (10, 0), "same_end"),
+            (self.edge(1, (0, 0), (10, 0)),
+             self.edge(2, (5, 0), (5, 10)), (5, 0), "endpoint_on_interior"),
+        )
+        for first, second, point, expected in cases:
+            with self.subTest(expected=expected):
+                self.assertEqual(
+                    classify_endpoint_contact(first, second, point), expected
+                )
+                self.assertEqual(
+                    classify_endpoint_contact(second, first, point), expected
+                )
+
 
 class RealCharacter468LineIntersectionTests(unittest.TestCase):
     def test_original_swf_line_edges_are_audited_without_flattening_curves(self):
