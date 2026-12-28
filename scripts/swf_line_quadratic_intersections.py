@@ -26,6 +26,32 @@ def _sub(a: tuple[int, int], b: tuple[int, int]) -> tuple[int, int]:
     return a[0] - b[0], a[1] - b[1]
 
 
+def line_quadratic_implicit_polynomial_twips(
+    line_start, line_end, curve_start, control, curve_end
+) -> tuple[int, int, int]:
+    """Return integer (A, B, C) for cross(Q(t)-line_start, line_direction).
+
+    The returned polynomial A*t**2 + B*t + C is zero exactly when the
+    infinite quadratic Bezier lies on the infinite line. It does not apply
+    either finite-geometry parameter bound.
+    """
+    a = _point(line_start, "line_start")
+    b = _point(line_end, "line_end")
+    p0 = _point(curve_start, "curve_start")
+    p1 = _point(control, "control")
+    p2 = _point(curve_end, "curve_end")
+    direction = _sub(b, a)
+    if direction == (0, 0):
+        raise ValueError("zero-length line segment is unsupported")
+    q2 = (p0[0] - 2 * p1[0] + p2[0], p0[1] - 2 * p1[1] + p2[1])
+    q1 = (2 * (p1[0] - p0[0]), 2 * (p1[1] - p0[1]))
+    return (
+        _cross(q2, direction),
+        _cross(q1, direction),
+        _cross(_sub(p0, a), direction),
+    )
+
+
 def line_quadratic_bounds_disjoint(
     line_start, line_end, curve_start, control, curve_end
 ) -> bool:
@@ -62,7 +88,7 @@ def intersect_line_quadratic_bezier_twips(
     Returns exact Fraction parameters/coordinates for supported rational
     roots. Contacts are 'proper', 'endpoint', or 'tangent'. Irrational roots
     and a curve collinear with the line are rejected explicitly rather than
-    approximated. This is not yet wired into the CharacterID 468 audit.
+    approximated.
     """
     a = _point(line_start, "line_start")
     b = _point(line_end, "line_end")
@@ -73,12 +99,9 @@ def intersect_line_quadratic_bezier_twips(
     if direction == (0, 0):
         raise ValueError("zero-length line segment is unsupported")
 
-    q2 = (p0[0] - 2 * p1[0] + p2[0], p0[1] - 2 * p1[1] + p2[1])
-    q1 = (2 * (p1[0] - p0[0]), 2 * (p1[1] - p0[1]))
-    coefficient_a = _cross(q2, direction)
-    coefficient_b = _cross(q1, direction)
-    coefficient_c = _cross(_sub(p0, a), direction)
-
+    coefficient_a, coefficient_b, coefficient_c = (
+        line_quadratic_implicit_polynomial_twips(a, b, p0, p1, p2)
+    )
     if coefficient_a == coefficient_b == coefficient_c == 0:
         raise NotImplementedError("collinear quadratic/line overlap is unsupported")
 
