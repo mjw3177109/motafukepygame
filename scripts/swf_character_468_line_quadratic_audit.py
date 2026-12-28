@@ -14,6 +14,7 @@ from scripts.swf_shape_geometry import build_shape_path
 from scripts.swf_line_quadratic_intersections import (
     intersect_line_quadratic_bezier_twips,
     line_quadratic_bounds_disjoint,
+    line_quadratic_implicit_polynomial_twips,
 )
 
 EXPECTED_SWF_SHA256 = "04b317b7fd9d32c5b083c993e99a3eea527f392e5fc938d23928e953bb638db9"
@@ -67,6 +68,14 @@ def build_character_468_line_quadratic_audit(raw_swf: bytes) -> dict:
                         "line_record_index": line["record_index"],
                         "quadratic_record_index": curve["record_index"],
                         "reason": reason,
+                        "line_start_twips": list(line["start_twips"]),
+                        "line_end_twips": list(line["end_twips"]),
+                        "curve_start_twips": list(curve["start_twips"]),
+                        "curve_control_twips": list(curve["control_twips"]),
+                        "curve_end_twips": list(curve["end_twips"]),
+                        "implicit_polynomial_abc": list(
+                            line_quadratic_implicit_polynomial_twips(*args)
+                        ),
                     })
                 continue
             supported_pairs += 1
@@ -80,7 +89,7 @@ def build_character_468_line_quadratic_audit(raw_swf: bytes) -> dict:
     if broadphase_disjoint_pairs + supported_pairs + unresolved_count != pair_count:
         raise AssertionError("line/quadratic pair accounting is not exhaustive")
     return {
-        "schema": "mota112.character-468.line-quadratic-audit.v2",
+        "schema": "mota112.character-468.line-quadratic-audit.v3",
         "source": {
             "swf_sha256": digest,
             "character_id": 468,
