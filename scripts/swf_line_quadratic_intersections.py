@@ -52,6 +52,30 @@ def line_quadratic_implicit_polynomial_twips(
     )
 
 
+def quadratic_polynomial_strict_sign_on_unit_interval(
+    coefficient_a: int, coefficient_b: int, coefficient_c: int
+) -> int:
+    """Return -1/+1 when an integer quadratic has strict sign on [0,1].
+
+    The degree-2 Bernstein coefficients, multiplied by two to stay integral,
+    are (2*C, 2*C+B, 2*(A+B+C)). If all are strictly positive or all
+    strictly negative, their Bernstein basis combination has that strict
+    sign everywhere on the closed unit interval. Return 0 otherwise.
+    """
+    if any(type(value) is not int for value in (coefficient_a, coefficient_b, coefficient_c)):
+        raise ValueError("quadratic coefficients must be integers")
+    bernstein_twice = (
+        2 * coefficient_c,
+        2 * coefficient_c + coefficient_b,
+        2 * (coefficient_a + coefficient_b + coefficient_c),
+    )
+    if all(value > 0 for value in bernstein_twice):
+        return 1
+    if all(value < 0 for value in bernstein_twice):
+        return -1
+    return 0
+
+
 def line_quadratic_bounds_disjoint(
     line_start, line_end, curve_start, control, curve_end
 ) -> bool:
@@ -104,6 +128,10 @@ def intersect_line_quadratic_bezier_twips(
     )
     if coefficient_a == coefficient_b == coefficient_c == 0:
         raise NotImplementedError("collinear quadratic/line overlap is unsupported")
+    if quadratic_polynomial_strict_sign_on_unit_interval(
+        coefficient_a, coefficient_b, coefficient_c
+    ):
+        return {"kind": "none", "intersections": []}
 
     tangent = False
     if coefficient_a == 0:
