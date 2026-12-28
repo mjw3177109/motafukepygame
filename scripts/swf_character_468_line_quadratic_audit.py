@@ -1,9 +1,4 @@
-"""Run a conservative real-source line/quadratic audit for SWF CharacterID 468.
-
-Every straight-edge/quadratic-edge pair is attempted. Supported rational-root
-results are counted separately from unsupported algebraic/collinear cases;
-unsupported is never reported as "no intersection".
-"""
+"""Run a conservative real-source line/quadratic audit for SWF CharacterID 468."""
 from __future__ import annotations
 
 import argparse
@@ -18,6 +13,7 @@ from scripts.swf_shape_records import decode_shape_records
 from scripts.swf_shape_geometry import build_shape_path
 from scripts.swf_line_quadratic_intersections import (
     intersect_line_quadratic_bezier_twips,
+    line_quadratic_bounds_disjoint,
 )
 
 EXPECTED_SWF_SHA256 = "04b317b7fd9d32c5b083c993e99a3eea527f392e5fc938d23928e953bb638db9"
@@ -47,17 +43,22 @@ def build_character_468_line_quadratic_audit(raw_swf: bytes) -> dict:
         )
 
     unsupported_reasons: Counter[str] = Counter()
+    broadphase_disjoint_pairs = 0
     supported_pairs = 0
     intersecting_pairs = 0
     point_count = 0
     unresolved_examples = []
     for line in lines:
         for curve in curves:
+            args = (
+                line["start_twips"], line["end_twips"],
+                curve["start_twips"], curve["control_twips"], curve["end_twips"],
+            )
+            if line_quadratic_bounds_disjoint(*args):
+                broadphase_disjoint_pairs += 1
+                continue
             try:
-                result = intersect_line_quadratic_bezier_twips(
-                    line["start_twips"], line["end_twips"],
-                    curve["start_twips"], curve["control_twips"], curve["end_twips"],
-                )
+                result = intersect_line_quadratic_bezier_twips(*args)
             except NotImplementedError as exc:
                 reason = str(exc)
                 unsupported_reasons[reason] += 1
@@ -76,10 +77,10 @@ def build_character_468_line_quadratic_audit(raw_swf: bytes) -> dict:
 
     pair_count = len(lines) * len(curves)
     unresolved_count = sum(unsupported_reasons.values())
-    if supported_pairs + unresolved_count != pair_count:
+    if broadphase_disjoint_pairs + supported_pairs + unresolved_count != pair_count:
         raise AssertionError("line/quadratic pair accounting is not exhaustive")
     return {
-        "schema": "mota112.character-468.line-quadratic-audit.v1",
+        "schema": "mota112.character-468.line-quadratic-audit.v2",
         "source": {
             "swf_sha256": digest,
             "character_id": 468,
@@ -94,6 +95,7 @@ def build_character_468_line_quadratic_audit(raw_swf: bytes) -> dict:
         },
         "pair_audit": {
             "candidate_pairs": pair_count,
+            "broadphase_proven_disjoint_pairs": broadphase_disjoint_pairs,
             "supported_pairs": supported_pairs,
             "unsupported_pairs": unresolved_count,
             "supported_intersecting_pairs": intersecting_pairs,
@@ -102,6 +104,7 @@ def build_character_468_line_quadratic_audit(raw_swf: bytes) -> dict:
             "unresolved_examples_first_100": unresolved_examples,
             "accounting_complete": True,
             "unsupported_means_unresolved_not_no_intersection": True,
+            "broadphase_disjoint_is_proven_no_intersection": True,
         },
     }
 
