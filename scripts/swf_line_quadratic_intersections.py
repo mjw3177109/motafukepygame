@@ -1,0 +1,103 @@
+"""Exact rational-root line/quadratic Bezier intersections in integer SWF TWIPS.
+
+The primitive never flattens curves or uses floating-point tolerances. It
+currently supports intersections whose curve parameter is rational; cases
+with irrational roots and collinear overlap fail closed as unsupported.
+"""
+from __future__ import annotations
+
+from fractions import Fraction
+from math import isqrt
+
+
+def _point(value, label: str) -> tuple[int, int]:
+    if not isinstance(value, (tuple, list)) or len(value) != 2:
+        raise ValueError(f"invalid {label}")
+    if any(type(part) is not int for part in value):
+        raise ValueError(f"{label} must contain integer TWIPS")
+    return value[0], value[1]
+
+
+def _cross(a: tuple[int, int], b: tuple[int, int]) -> int:
+    return a[0] * b[1] - a[1] * b[0]
+
+
+def _sub(a: tuple[int, int], b: tuple[int, int]) -> tuple[int, int]:
+    return a[0] - b[0], a[1] - b[1]
+
+
+def intersect_line_quadratic_bezier_twips(
+    line_start, line_end, curve_start, control, curve_end
+) -> dict:
+    """Intersect a closed integer-TWIPS line segment with a quadratic Bezier.
+
+    Returns exact Fraction parameters/coordinates for supported rational
+    roots. Contacts are 'proper', 'endpoint', or 'tangent'. Irrational roots
+    and a curve collinear with the line are rejected explicitly rather than
+    approximated. This is not yet wired into the CharacterID 468 audit.
+    """
+    a = _point(line_start, "line_start")
+    b = _point(line_end, "line_end")
+    p0 = _point(curve_start, "curve_start")
+    p1 = _point(control, "control")
+    p2 = _point(curve_end, "curve_end")
+    direction = _sub(b, a)
+    if direction == (0, 0):
+        raise ValueError("zero-length line segment is unsupported")
+
+    # Q(t) = q2*t^2 + q1*t + q0; cross(Q(t)-a, direction) = 0.
+    q2 = (p0[0] - 2 * p1[0] + p2[0], p0[1] - 2 * p1[1] + p2[1])
+    q1 = (2 * (p1[0] - p0[0]), 2 * (p1[1] - p0[1]))
+    coefficient_a = _cross(q2, direction)
+    coefficient_b = _cross(q1, direction)
+    coefficient_c = _cross(_sub(p0, a), direction)
+
+    if coefficient_a == coefficient_b == coefficient_c == 0:
+        raise NotImplementedError("collinear quadratic/line overlap is unsupported")
+
+    tangent = False
+    if coefficient_a == 0:
+        roots = [] if coefficient_b == 0 else [Fraction(-coefficient_c, coefficient_b)]
+    else:
+        discriminant = coefficient_b * coefficient_b - 4 * coefficient_a * coefficient_c
+        if discriminant < 0:
+            return {"kind": "none", "intersections": []}
+        square_root = isqrt(discriminant)
+        if square_root * square_root != discriminant:
+            raise NotImplementedError(
+                "irrational quadratic intersection parameters are unsupported"
+            )
+        roots = [Fraction(-coefficient_b - square_root, 2 * coefficient_a)]
+        if square_root:
+            roots.append(Fraction(-coefficient_b + square_root, 2 * coefficient_a))
+        tangent = discriminant == 0
+
+    line_length_squared = direction[0] ** 2 + direction[1] ** 2
+    intersections = []
+    for t in sorted(set(roots)):
+        if not 0 <= t <= 1:
+            continue
+        one_minus_t = 1 - t
+        x = (one_minus_t ** 2 * p0[0] + 2 * one_minus_t * t * p1[0]
+             + t ** 2 * p2[0])
+        y = (one_minus_t ** 2 * p0[1] + 2 * one_minus_t * t * p1[1]
+             + t ** 2 * p2[1])
+        line_parameter = Fraction(
+            (x - a[0]) * direction[0] + (y - a[1]) * direction[1],
+            line_length_squared,
+        )
+        if not 0 <= line_parameter <= 1:
+            continue
+        endpoint = t in (0, 1) or line_parameter in (0, 1)
+        contact = "endpoint" if endpoint else ("tangent" if tangent else "proper")
+        intersections.append({
+            "parameter_t": t,
+            "parameter_u": line_parameter,
+            "point_twips": (x, y),
+            "contact": contact,
+        })
+
+    return {
+        "kind": "points" if intersections else "none",
+        "intersections": intersections,
+    }
