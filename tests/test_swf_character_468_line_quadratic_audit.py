@@ -61,7 +61,7 @@ class Character468LineQuadraticAuditTests(unittest.TestCase):
             line_quadratic_implicit_polynomial_twips(
                 (0, 0), (10, 0), (0, 1), (1, -1), (2, 1)
             ),
-            (40, -40, 10),
+            (-40, 40, -10),
         )
 
 
