@@ -3,6 +3,7 @@ from fractions import Fraction
 
 from scripts.swf_line_quadratic_intersections import (
     intersect_line_quadratic_bezier_twips,
+    quadratic_polynomial_strict_sign_on_unit_interval,
 )
 
 
@@ -61,6 +62,22 @@ class ExactLineQuadraticIntersectionTests(unittest.TestCase):
         self.assertEqual(len(result["intersections"]), 1)
         self.assertEqual(result["intersections"][0]["parameter_t"], Fraction(1, 2))
         self.assertEqual(result["intersections"][0]["contact"], "proper")
+
+    def test_strict_bernstein_sign_certifies_no_root_on_unit_interval(self):
+        self.assertEqual(
+            quadratic_polynomial_strict_sign_on_unit_interval(4, 70, -80),
+            -1,
+        )
+        result = intersect_line_quadratic_bezier_twips(
+            (110, -96), (105, -97),
+            (115, -111), (110, -105), (111, -97),
+        )
+        self.assertEqual(result, {"kind": "none", "intersections": []})
+
+    def test_bernstein_sign_certificate_requires_strict_common_sign(self):
+        self.assertEqual(quadratic_polynomial_strict_sign_on_unit_interval(1, -1, 0), 0)
+        self.assertEqual(quadratic_polynomial_strict_sign_on_unit_interval(1, 0, 1), 1)
+        self.assertEqual(quadratic_polynomial_strict_sign_on_unit_interval(-1, 0, -1), -1)
 
     def test_irrational_root_fails_closed(self):
         with self.assertRaisesRegex(NotImplementedError, "irrational"):
