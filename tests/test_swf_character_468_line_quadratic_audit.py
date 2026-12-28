@@ -5,6 +5,7 @@ from pathlib import Path
 from scripts.swf_character_468_line_quadratic_audit import (
     build_character_468_line_quadratic_audit,
 )
+from scripts.swf_line_quadratic_intersections import line_quadratic_bounds_disjoint
 
 
 class Character468LineQuadraticAuditTests(unittest.TestCase):
@@ -19,15 +20,41 @@ class Character468LineQuadraticAuditTests(unittest.TestCase):
         audit = report["pair_audit"]
         self.assertEqual(audit["candidate_pairs"], 171 * 28)
         self.assertEqual(
-            audit["supported_pairs"] + audit["unsupported_pairs"],
+            audit["broadphase_proven_disjoint_pairs"]
+            + audit["supported_pairs"]
+            + audit["unsupported_pairs"],
             audit["candidate_pairs"],
         )
         self.assertTrue(audit["accounting_complete"])
         self.assertTrue(audit["unsupported_means_unresolved_not_no_intersection"])
+        self.assertTrue(audit["broadphase_disjoint_is_proven_no_intersection"])
         self.assertEqual(
             sum(audit["unsupported_reasons"].values()),
             audit["unsupported_pairs"],
         )
+
+
+class ConservativeBoundsTests(unittest.TestCase):
+    def test_separated_boxes_are_proven_disjoint(self):
+        self.assertTrue(line_quadratic_bounds_disjoint(
+            (0, 0), (4, 0), (10, 10), (12, 15), (14, 10)
+        ))
+
+    def test_touching_boxes_are_not_discarded(self):
+        self.assertFalse(line_quadratic_bounds_disjoint(
+            (0, 10), (10, 10), (10, 10), (12, 15), (14, 10)
+        ))
+
+    def test_overlapping_boxes_are_retained_for_exact_test(self):
+        self.assertFalse(line_quadratic_bounds_disjoint(
+            (0, 0), (10, 0), (4, -2), (5, 3), (6, -2)
+        ))
+
+    def test_rejects_non_integer_twips(self):
+        with self.assertRaisesRegex(ValueError, "integer TWIPS"):
+            line_quadratic_bounds_disjoint(
+                (0, 0), (10, 0), (4, -2), (5, 3.5), (6, -2)
+            )
 
 
 if __name__ == "__main__":

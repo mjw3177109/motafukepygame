@@ -26,6 +26,34 @@ def _sub(a: tuple[int, int], b: tuple[int, int]) -> tuple[int, int]:
     return a[0] - b[0], a[1] - b[1]
 
 
+def line_quadratic_bounds_disjoint(
+    line_start, line_end, curve_start, control, curve_end
+) -> bool:
+    """Return True only when conservative integer AABBs prove no contact.
+
+    A quadratic Bezier lies inside the convex hull of its three control
+    points. The line segment lies inside the endpoint AABB. Disjoint AABBs
+    therefore prove disjoint geometry; touching boxes are retained.
+    """
+    a = _point(line_start, "line_start")
+    b = _point(line_end, "line_end")
+    p0 = _point(curve_start, "curve_start")
+    p1 = _point(control, "control")
+    p2 = _point(curve_end, "curve_end")
+    line_min_x, line_max_x = sorted((a[0], b[0]))
+    line_min_y, line_max_y = sorted((a[1], b[1]))
+    curve_min_x = min(p0[0], p1[0], p2[0])
+    curve_max_x = max(p0[0], p1[0], p2[0])
+    curve_min_y = min(p0[1], p1[1], p2[1])
+    curve_max_y = max(p0[1], p1[1], p2[1])
+    return (
+        line_max_x < curve_min_x
+        or curve_max_x < line_min_x
+        or line_max_y < curve_min_y
+        or curve_max_y < line_min_y
+    )
+
+
 def intersect_line_quadratic_bezier_twips(
     line_start, line_end, curve_start, control, curve_end
 ) -> dict:
@@ -45,7 +73,6 @@ def intersect_line_quadratic_bezier_twips(
     if direction == (0, 0):
         raise ValueError("zero-length line segment is unsupported")
 
-    # Q(t) = q2*t^2 + q1*t + q0; cross(Q(t)-a, direction) = 0.
     q2 = (p0[0] - 2 * p1[0] + p2[0], p0[1] - 2 * p1[1] + p2[1])
     q1 = (2 * (p1[0] - p0[0]), 2 * (p1[1] - p0[1]))
     coefficient_a = _cross(q2, direction)

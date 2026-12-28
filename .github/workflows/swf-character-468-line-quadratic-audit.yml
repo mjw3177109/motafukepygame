@@ -2,7 +2,7 @@ name: Real CharacterID 468 line-quadratic audit
 on:
   push:
     branches:
-      - "integration/mota112-character468-line-quadratic-audit-v1"
+      - "perf/mota112-character468-line-quadratic-aabb-v1"
     paths:
       - "game.swf"
       - "scripts/swf_native_shape_parser.py"
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m unittest tests.test_swf_character_468_line_quadratic_audit -v
+      - run: python -m unittest tests.test_swf_character_468_line_quadratic_audit tests.test_swf_line_quadratic_intersections -v
       - name: Generate real-source audit
         run: python -m scripts.swf_character_468_line_quadratic_audit --swf game.swf --output artifacts/character-468-line-quadratic-audit.json
       - name: Validate audit JSON
