@@ -21,6 +21,18 @@ def _fraction_point(value):
     return tuple(Fraction(part) for part in value)
 
 
+def _lies_on_segment(point, start, end) -> bool:
+    """Return whether an exact rational point lies on a closed segment."""
+    dx, dy = end[0] - start[0], end[1] - start[1]
+    px, py = point[0] - start[0], point[1] - start[1]
+    if dx == 0 and dy == 0:
+        raise ValueError("zero-length edge is not a valid contact segment")
+    if dx * py - dy * px != 0:
+        return False
+    dot = px * dx + py * dy
+    return 0 <= dot <= dx * dx + dy * dy
+
+
 def classify_endpoint_contact(first: dict, second: dict, point) -> str:
     """Classify which endpoint incidence explains an exact point contact.
 
@@ -36,7 +48,11 @@ def classify_endpoint_contact(first: dict, second: dict, point) -> str:
     a1 = _fraction_point(_point(first.get("end_twips"), "first.end_twips"))
     b0 = _fraction_point(_point(second.get("start_twips"), "second.start_twips"))
     b1 = _fraction_point(_point(second.get("end_twips"), "second.end_twips"))
+    if not isinstance(point, (list, tuple)) or len(point) != 2:
+        raise ValueError("contact point must contain two coordinates")
     p = tuple(Fraction(value) for value in point)
+    if not _lies_on_segment(p, a0, a1) or not _lies_on_segment(p, b0, b1):
+        raise ValueError("contact point must lie on both edge segments")
     if p not in (a0, a1, b0, b1):
         raise ValueError("contact point is not an endpoint of either edge")
     if (a1 == p and b0 == p) or (b1 == p and a0 == p):
