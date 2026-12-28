@@ -5,7 +5,10 @@ from pathlib import Path
 from scripts.swf_character_468_line_quadratic_audit import (
     build_character_468_line_quadratic_audit,
 )
-from scripts.swf_line_quadratic_intersections import line_quadratic_bounds_disjoint
+from scripts.swf_line_quadratic_intersections import (
+    line_quadratic_bounds_disjoint,
+    line_quadratic_implicit_polynomial_twips,
+)
 
 
 class Character468LineQuadraticAuditTests(unittest.TestCase):
@@ -31,6 +34,34 @@ class Character468LineQuadraticAuditTests(unittest.TestCase):
         self.assertEqual(
             sum(audit["unsupported_reasons"].values()),
             audit["unsupported_pairs"],
+        )
+
+    def test_only_unresolved_real_pair_exports_reproducible_integer_equation(self):
+        raw = (Path(__file__).parents[1] / "game.swf").read_bytes()
+        report = build_character_468_line_quadratic_audit(raw)
+        unresolved = report["pair_audit"]["unresolved_examples_first_100"]
+        self.assertEqual(len(unresolved), 1)
+        pair = unresolved[0]
+        self.assertEqual(pair["line_record_index"], 150)
+        self.assertEqual(pair["quadratic_record_index"], 148)
+        self.assertEqual(pair["reason"], "irrational quadratic intersection parameters are unsupported")
+        for key in (
+            "line_start_twips", "line_end_twips", "curve_start_twips",
+            "curve_control_twips", "curve_end_twips",
+        ):
+            self.assertEqual(len(pair[key]), 2)
+            self.assertTrue(all(type(value) is int for value in pair[key]))
+        coefficients = pair["implicit_polynomial_abc"]
+        self.assertEqual(len(coefficients), 3)
+        self.assertTrue(all(type(value) is int for value in coefficients))
+        self.assertNotEqual(coefficients, [0, 0, 0])
+
+    def test_implicit_polynomial_coefficients_are_exact_integers(self):
+        self.assertEqual(
+            line_quadratic_implicit_polynomial_twips(
+                (0, 0), (10, 0), (0, 1), (1, -1), (2, 1)
+            ),
+            (-40, 40, -10),
         )
 
 
