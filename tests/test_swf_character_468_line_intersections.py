@@ -42,6 +42,16 @@ class EndpointContactRelationTests(unittest.TestCase):
             classify_endpoint_contact(self.edge(1, (0, 0), (10, 0)),
                                       self.edge(2, (10, 0), (10, 10)), (5, 5))
 
+    def test_rejects_endpoint_of_one_edge_outside_the_other_segment(self):
+        with self.assertRaisesRegex(ValueError, "lie on both"):
+            classify_endpoint_contact(self.edge(1, (0, 0), (10, 0)),
+                                      self.edge(2, (20, 0), (20, 10)), (0, 0))
+
+    def test_rejects_zero_length_contact_edge(self):
+        with self.assertRaisesRegex(ValueError, "zero-length"):
+            classify_endpoint_contact(self.edge(1, (0, 0), (0, 0)),
+                                      self.edge(2, (0, 0), (10, 0)), (0, 0))
+
     def test_summary_preserves_all_relation_buckets(self):
         a = self.edge(1, (0, 0), (10, 0))
         b = self.edge(2, (10, 0), (10, 10))
