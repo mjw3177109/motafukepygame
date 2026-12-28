@@ -107,16 +107,18 @@ class ExactLineQuadraticIntersectionTests(unittest.TestCase):
         reverse = intersect_line_quadratic_bezier_twips(
             (0, 3), (10, 3), (10, 0), (5, 8), (0, 0)
         )["intersections"]
-        self.assertEqual(
-            {item["point_twips"] for item in forward},
-            {item["point_twips"] for item in reverse},
-        )
-        self.assertEqual(
-            {item["contact"] for item in forward},
-            {item["contact"] for item in reverse},
-        )
-        for item in forward:
-            self.assertIn(1 - item["parameter_t"], {x["parameter_t"] for x in reverse})
+        forward_by_point = {
+            item["point_twips"]: item for item in forward
+        }
+        reverse_by_point = {
+            item["point_twips"]: item for item in reverse
+        }
+        self.assertEqual(set(forward_by_point), set(reverse_by_point))
+        for point, item in forward_by_point.items():
+            reversed_item = reverse_by_point[point]
+            self.assertEqual(reversed_item["contact"], item["contact"])
+            self.assertEqual(reversed_item["parameter_t"], 1 - item["parameter_t"])
+            self.assertEqual(reversed_item["parameter_u"], item["parameter_u"])
 
 
 if __name__ == "__main__":
