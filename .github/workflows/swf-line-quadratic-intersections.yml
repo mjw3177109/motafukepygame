@@ -1,0 +1,23 @@
+name: SWF exact rational line-quadratic intersections
+on:
+  push:
+    branches:
+      - "feature/mota112-exact-rational-line-quadratic-intersections-v1"
+    paths:
+      - "scripts/swf_line_quadratic_intersections.py"
+      - "tests/test_swf_line_quadratic_intersections.py"
+      - ".github/workflows/swf-line-quadratic-intersections.yml"
+  pull_request:
+    paths:
+      - "scripts/swf_line_quadratic_intersections.py"
+      - "tests/test_swf_line_quadratic_intersections.py"
+      - ".github/workflows/swf-line-quadratic-intersections.yml"
+jobs:
+  exact-line-quadratic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest tests.test_swf_line_quadratic_intersections -v
