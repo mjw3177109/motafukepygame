@@ -15,6 +15,7 @@ on:
   push:
     branches:
       - "feature/mota112-shape-contour-report-v1"
+      - "fix/mota112-contour-area-strict-twips-v1"
     paths:
       - "game.swf"
       - "scripts/swf_native_shape_parser.py"
