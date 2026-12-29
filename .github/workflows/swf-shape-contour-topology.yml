@@ -8,12 +8,14 @@ on:
       - "scripts/swf_shape_geometry.py"
       - "scripts/swf_fill_edge_orientation.py"
       - "scripts/swf_shape_contours.py"
+      - "scripts/swf_shape_contour_area.py"
       - "scripts/swf_shape_contour_report.py"
       - "tests/test_swf_shape_contours.py"
       - ".github/workflows/swf-shape-contour-topology.yml"
   push:
     branches:
       - "feature/mota112-shape-contour-report-v1"
+      - "fix/mota112-contour-area-strict-twips-v1"
     paths:
       - "game.swf"
       - "scripts/swf_native_shape_parser.py"
@@ -21,6 +23,7 @@ on:
       - "scripts/swf_shape_geometry.py"
       - "scripts/swf_fill_edge_orientation.py"
       - "scripts/swf_shape_contours.py"
+      - "scripts/swf_shape_contour_area.py"
       - "scripts/swf_shape_contour_report.py"
       - "tests/test_swf_shape_contours.py"
       - ".github/workflows/swf-shape-contour-topology.yml"
@@ -28,8 +31,8 @@ jobs:
   contour-topology:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: python -m unittest tests.test_swf_shape_contours -v
@@ -38,7 +41,7 @@ jobs:
       - name: Validate topology report JSON
         run: python -m json.tool artifacts/character-468-contour-topology.json > /dev/null
       - name: Upload CharacterID 468 topology report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: character-468-contour-topology
           path: artifacts/character-468-contour-topology.json

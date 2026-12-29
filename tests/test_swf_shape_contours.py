@@ -161,3 +161,35 @@ class ExactContourAreaTests(unittest.TestCase):
             Fraction(-14095, 6),
         ]))
         self.assertTrue(all(c["orientation"] in ("positive", "negative", "zero") for c in closed))
+
+
+class ExactContourAreaStrictInputTests(unittest.TestCase):
+    def _audit_single_edge(self, edge):
+        topology = {"fills": {"1": {"components": [
+            {"classification": "closed", "record_indices": [0]}
+        ]}}}
+        return audit_closed_contour_areas({"fills": {"1": [edge]}}, topology)
+
+    def test_rejects_float_twips_in_line_edge(self):
+        edge = {"record_index": 0, "type": "line",
+                "start_twips": [0, 0.5], "end_twips": [1, 0]}
+        with self.assertRaisesRegex(ValueError, "integer TWIPS"):
+            self._audit_single_edge(edge)
+
+    def test_rejects_boolean_twips_in_line_edge(self):
+        edge = {"record_index": 0, "type": "line",
+                "start_twips": [False, 0], "end_twips": [1, 0]}
+        with self.assertRaisesRegex(ValueError, "integer TWIPS"):
+            self._audit_single_edge(edge)
+
+    def test_rejects_non_integer_quadratic_control_point(self):
+        edge = {"record_index": 0, "type": "quadratic",
+                "start_twips": [0, 0], "control_twips": [5, "10"],
+                "end_twips": [10, 0]}
+        with self.assertRaisesRegex(ValueError, "integer TWIPS"):
+            self._audit_single_edge(edge)
+
+    def test_rejects_malformed_edge_mapping(self):
+        topology = {"fills": {"1": {"components": []}}}
+        with self.assertRaisesRegex(ValueError, "invalid edge"):
+            audit_closed_contour_areas({"fills": {"1": [None]}}, topology)
