@@ -1,4 +1,5 @@
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -31,6 +32,27 @@ class Floor00AssetCandidateManifestTests(unittest.TestCase):
             if item["sprite_directory"] is not None:
                 self.assertGreater(item["artifact_png_count"], 0)
                 self.assertTrue(item["sprite_directory"].startswith("resources/sprites/DefineSprite_"))
+
+    def test_candidate_sprite_path_matches_character_id_and_alias(self):
+        for item in self.data["candidates"]:
+            path = item["sprite_directory"]
+            if path is None:
+                continue
+            match = re.fullmatch(r"resources/sprites/DefineSprite_(\d+)_([A-Za-z0-9_]+)", path)
+            self.assertIsNotNone(match, item)
+            self.assertEqual(int(match.group(1)), item["character_id"], item)
+            expected_alias = f"mt_{item['tile_id']:02d}"
+            self.assertEqual(item.get("alias"), expected_alias, item)
+            self.assertEqual(match.group(2), expected_alias, item)
+
+    def test_candidate_cell_and_frame_counts_are_positive_integers(self):
+        for item in self.data["candidates"]:
+            if item["sprite_directory"] is None:
+                continue
+            self.assertIs(type(item["cell_count"]), int, item)
+            self.assertGreater(item["cell_count"], 0, item)
+            self.assertIs(type(item["artifact_png_count"]), int, item)
+            self.assertGreater(item["artifact_png_count"], 0, item)
 
     def test_unmapped_marker_candidates_remain_unbound(self):
         by_tile = {item["tile_id"]: item for item in self.data["candidates"]}
