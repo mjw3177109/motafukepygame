@@ -63,3 +63,23 @@ test("malformed state errors are not misclassified as unsupported tiles",()=>{
   session.state.keys=null;
   assert.throws(()=>session.step(4),/safe-integer key inventory/);
 });
+
+test("shared cross-runtime session vectors",async()=>{
+  const vectors=JSON.parse(await readFile(new URL("./fixtures/floor00_session_vectors.json",import.meta.url),"utf8"));
+  assert.equal(vectors.schema_version,1);
+  assert.equal(vectors.source.floor,"00");
+  for(const scenario of vectors.cases){
+    const session=new Floor00Session(payload), actual=[];
+    for(const arrow of scenario.arrows){
+      const result=session.step(arrow), state=result.state;
+      actual.push({
+        event:result.event,
+        row:state.row,
+        col:state.col,
+        spawn_marker:state.grid[9][5],
+        keys:state.keys,
+      });
+    }
+    assert.deepEqual(actual,scenario.expected,scenario.name);
+  }
+});
