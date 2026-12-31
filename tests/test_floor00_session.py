@@ -83,9 +83,15 @@ class Floor00SessionTests(unittest.TestCase):
         vectors = json.loads(fixture_path.read_text(encoding="utf-8"))
         self.assertEqual(vectors["schema_version"], 1)
         self.assertEqual(vectors["source"]["floor"], "00")
+        self.assertEqual(vectors["source"]["spawn"], [9, 5])
+        self.assertTrue(vectors["cases"], "shared fixture must contain cases")
         for case in vectors["cases"]:
             with self.subTest(case=case["name"]):
+                self.assertTrue(case["arrows"], "each case must contain actions")
+                self.assertEqual(len(case["arrows"]), len(case["expected"]))
                 session = Floor00Session()
+                initial = session.snapshot()
+                self.assertEqual([initial["row"], initial["col"]], vectors["source"]["spawn"])
                 actual = []
                 for arrow in case["arrows"]:
                     result = session.step(arrow)
