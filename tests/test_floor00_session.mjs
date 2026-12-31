@@ -68,8 +68,13 @@ test("shared cross-runtime session vectors",async()=>{
   const vectors=JSON.parse(await readFile(new URL("./fixtures/floor00_session_vectors.json",import.meta.url),"utf8"));
   assert.equal(vectors.schema_version,1);
   assert.equal(vectors.source.floor,"00");
+  assert.deepEqual(vectors.source.spawn,[9,5]);
+  assert.ok(vectors.cases.length>0,"shared fixture must contain cases");
   for(const scenario of vectors.cases){
+    assert.ok(scenario.arrows.length>0,"each case must contain actions");
+    assert.equal(scenario.arrows.length,scenario.expected.length,scenario.name);
     const session=new Floor00Session(payload), actual=[];
+    assert.deepEqual([session.snapshot().row,session.snapshot().col],vectors.source.spawn);
     for(const arrow of scenario.arrows){
       const result=session.step(arrow), state=result.state;
       actual.push({
