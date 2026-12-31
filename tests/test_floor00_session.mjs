@@ -49,6 +49,15 @@ test("invalid arrow is rejected",()=>{
   assert.throws(()=>new Floor00Session(payload).step(true));
 });
 
+test("snapshot is detached from internal state",()=>{
+  const session=new Floor00Session(payload), external=session.snapshot();
+  external.row=0;
+  external.grid[9][5]=0;
+  const actual=session.snapshot();
+  assert.deepEqual([actual.row,actual.col],[9,5]);
+  assert.equal(actual.grid[9][5],99);
+});
+
 test("malformed state errors are not misclassified as unsupported tiles",()=>{
   const session=new Floor00Session(payload);
   session.state.keys=null;
