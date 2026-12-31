@@ -78,7 +78,17 @@ class Floor00AssetCandidateManifestTests(unittest.TestCase):
         floor = fixture["map"]
         self.assertEqual(len(floor), 11)
         self.assertTrue(all(len(row) == 11 for row in floor))
+        self.assertTrue(
+            all(type(tile) is int and tile >= 0 for row in floor for tile in row),
+            "Floor 00 map cells must be non-negative integer tile IDs",
+        )
         actual_counts = Counter(tile for row in floor for tile in row)
+        candidate_ids = {item["tile_id"] for item in self.data["candidates"]}
+        self.assertEqual(
+            set(actual_counts),
+            candidate_ids,
+            "candidate manifest must cover every distinct Tile ID in the pinned Floor 00 map",
+        )
         for item in self.data["candidates"]:
             self.assertEqual(
                 item["cell_count"],
