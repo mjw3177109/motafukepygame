@@ -90,6 +90,10 @@ class Floor00AssetCandidateManifestTests(unittest.TestCase):
             "candidate manifest must cover every distinct Tile ID in the pinned Floor 00 map",
         )
         for item in self.data["candidates"]:
+            # bool is a subclass of int in Python; reject it explicitly for
+            # manifest counts, including candidates without a Sprite binding.
+            self.assertIs(type(item["cell_count"]), int, item)
+            self.assertGreater(item["cell_count"], 0, item)
             self.assertEqual(
                 item["cell_count"],
                 actual_counts[item["tile_id"]],
