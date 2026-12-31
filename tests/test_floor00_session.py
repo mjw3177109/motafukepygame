@@ -78,5 +78,26 @@ class Floor00SessionTests(unittest.TestCase):
             self.session.step(True)
 
 
+    def test_shared_cross_runtime_session_vectors(self):
+        fixture_path = Path(__file__).resolve().parent / "fixtures/floor00_session_vectors.json"
+        vectors = json.loads(fixture_path.read_text(encoding="utf-8"))
+        self.assertEqual(vectors["schema_version"], 1)
+        self.assertEqual(vectors["source"]["floor"], "00")
+        for case in vectors["cases"]:
+            with self.subTest(case=case["name"]):
+                session = Floor00Session()
+                actual = []
+                for arrow in case["arrows"]:
+                    result = session.step(arrow)
+                    state = result["state"]
+                    actual.append({
+                        "event": result["event"],
+                        "row": state["row"],
+                        "col": state["col"],
+                        "spawn_marker": state["grid"][9][5],
+                        "keys": state["keys"],
+                    })
+                self.assertEqual(actual, case["expected"])
+
 if __name__ == "__main__":
     unittest.main()
