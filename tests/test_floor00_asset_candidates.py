@@ -65,5 +65,27 @@ class Floor00AssetCandidateManifestTests(unittest.TestCase):
             self.assertFalse(item.get("runtime_binding_approved", False))
             self.assertFalse(item.get("visual_parity_verified", False))
 
+
+    def test_candidate_cell_counts_match_source_floor00_map_snapshot(self):
+        from collections import Counter
+
+        fixture_path = ROOT / "tests/fixtures/floor00_map_source_snapshot.json"
+        fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+        self.assertEqual(
+            fixture["source_file_git_blob_sha"],
+            "873afc06f9a5172229b2fd4b05bc352f2e5d2834",
+        )
+        floor = fixture["map"]
+        self.assertEqual(len(floor), 11)
+        self.assertTrue(all(len(row) == 11 for row in floor))
+        actual_counts = Counter(tile for row in floor for tile in row)
+        for item in self.data["candidates"]:
+            self.assertEqual(
+                item["cell_count"],
+                actual_counts[item["tile_id"]],
+                f"Tile {item['tile_id']} count differs from pinned Floor 00 map",
+            )
+        self.assertEqual(sum(actual_counts.values()), 121)
+
 if __name__ == "__main__":
     unittest.main()
