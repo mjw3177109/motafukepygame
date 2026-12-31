@@ -44,6 +44,16 @@ class Floor00SessionTests(unittest.TestCase):
         self.assertEqual((state["row"], state["col"]), (9, 5))
         self.assertEqual(state["grid"][9][5], 99)
 
+    def test_snapshot_is_detached_from_internal_state(self):
+        external = self.session.snapshot()
+        external["row"] = 0
+        external["grid"][9][5] = 0
+        external["keys"]["yellow"] = 99
+        actual = self.session.snapshot()
+        self.assertEqual((actual["row"], actual["col"]), (9, 5))
+        self.assertEqual(actual["grid"][9][5], 99)
+        self.assertEqual(actual["keys"]["yellow"], 0)
+
     def test_malformed_state_error_is_not_misclassified_as_unsupported_tile(self):
         self.session._state["keys"] = None
         with self.assertRaisesRegex(ValueError, "safe-integer key inventory"):
