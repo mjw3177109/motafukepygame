@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "source": {
+    "pr": 82,
+    "base_commit": "5db95c6964129a22c25d9ff6e0ec3363f242d4b7",
+    "map_path": "data/original_floors.json",
+    "floor": "00",
+    "spawn": [
+      9,
+      5
+    ]
+  },
+  "cases": [
+    {
+      "name": "down_then_boundary",
+      "arrows": [
+        4,
+        4
+      ],
+      "expected": [
+        {
+          "event": "move",
+          "row": 10,
+          "col": 5,
+          "spawn_marker": 0,
+          "keys": {
+            "yellow": 0,
+            "blue": 0,
+            "red": 0
+          }
+        },
+        {
+          "event": "boundary",
+          "row": 10,
+          "col": 5,
+          "spawn_marker": 0,
+          "keys": {
+            "yellow": 0,
+            "blue": 0,
+            "red": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "left_unsupported_tile_19",
+      "arrows": [
+        1
+      ],
+      "expected": [
+        {
+          "event": "unsupported_tile_19",
+          "row": 9,
+          "col": 5,
+          "spawn_marker": 99,
+          "keys": {
+            "yellow": 0,
+            "blue": 0,
+            "red": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "right_unsupported_tile_19",
+      "arrows": [
+        2
+      ],
+      "expected": [
+        {
+          "event": "unsupported_tile_19",
+          "row": 9,
+          "col": 5,
+          "spawn_marker": 99,
+          "keys": {
+            "yellow": 0,
+            "blue": 0,
+            "red": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "up_unsupported_tile_24",
+      "arrows": [
+        3
+      ],
+      "expected": [
+        {
+          "event": "unsupported_tile_24",
+          "row": 9,
+          "col": 5,
+          "spawn_marker": 99,
+          "keys": {
+            "yellow": 0,
+            "blue": 0,
+            "red": 0
+          }
+        }
+      ]
+    }
+  ]
+}
