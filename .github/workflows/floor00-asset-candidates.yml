@@ -1,0 +1,24 @@
+name: Floor 00 asset candidate manifest
+on:
+  pull_request:
+    paths:
+      - "data/floor00_asset_candidates.json"
+      - "tests/test_floor00_asset_candidates.py"
+      - ".github/workflows/floor00-asset-candidates.yml"
+  push:
+    branches:
+      - "feature/mota112-floor00-asset-candidates-20261231"
+    paths:
+      - "data/floor00_asset_candidates.json"
+      - "tests/test_floor00_asset_candidates.py"
+      - ".github/workflows/floor00-asset-candidates.yml"
+jobs:
+  floor00-asset-candidates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Validate Floor 00 asset candidate manifest
+        run: python -m unittest discover -s tests -p 'test_floor00_asset_candidates.py' -v
