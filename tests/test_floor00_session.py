@@ -1,4 +1,6 @@
+import json
 import unittest
+from pathlib import Path
 
 from core.floor00_session import Floor00Session
 
@@ -15,6 +17,18 @@ class Floor00SessionTests(unittest.TestCase):
              state["grid"][8][5], state["grid"][10][5]],
             [19, 19, 24, 0],
         )
+
+    def test_python_session_accepts_the_same_pinned_payload_as_browser(self):
+        payload_path = Path(__file__).resolve().parents[1] / "data/original_floors.json"
+        payload = json.loads(payload_path.read_text(encoding="utf-8"))
+        session = Floor00Session(payload)
+        state = session.snapshot()
+        self.assertEqual((state["row"], state["col"]), (9, 5))
+        self.assertEqual(state["grid"], self.session.snapshot()["grid"])
+
+        payload["source"]["swf_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "provenance mismatch"):
+            Floor00Session(payload)
 
     def test_left_right_and_up_fail_closed_without_state_change(self):
         for arrow, tile in ((1, 19), (2, 19), (3, 24)):
