@@ -11,6 +11,7 @@ on:
       - "web/floor00_session.mjs"
       - "tests/test_floor00_session.py"
       - "tests/test_floor00_session.mjs"
+      - "tests/fixtures/floor00_session_vectors.json"
       - ".github/workflows/floor00-session.yml"
   push:
     branches: ["main", "integration/mota112-floor00-session-20261220"]

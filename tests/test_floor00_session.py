@@ -77,6 +77,41 @@ class Floor00SessionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.session.step(True)
 
+    def test_shared_cross_runtime_session_vectors(self):
+        fixture_path = Path(__file__).resolve().parent / "fixtures/floor00_session_vectors.json"
+        vectors = json.loads(fixture_path.read_text(encoding="utf-8"))
+        self.assertEqual(vectors["schema_version"], 1)
+        self.assertEqual(vectors["source"]["floor"], "00")
+        self.assertTrue(vectors["cases"], "shared fixture must contain cases")
+
+        repository_root = Path(__file__).resolve().parents[1]
+        payload_path = repository_root / vectors["source"]["map_path"]
+        payload = json.loads(payload_path.read_text(encoding="utf-8"))
+        floor_id = vectors["source"]["floor"]
+        spawn_row, spawn_col = vectors["source"]["spawn"]
+        self.assertIn(floor_id, payload["floors"])
+        self.assertEqual(payload["floors"][floor_id][spawn_row][spawn_col], 99)
+
+        for case in vectors["cases"]:
+            with self.subTest(case=case["name"]):
+                self.assertTrue(case["arrows"], "each case must contain actions")
+                self.assertEqual(len(case["arrows"]), len(case["expected"]))
+                session = Floor00Session(payload)
+                initial = session.snapshot()
+                self.assertEqual([initial["row"], initial["col"]], vectors["source"]["spawn"])
+                actual = []
+                for arrow in case["arrows"]:
+                    result = session.step(arrow)
+                    state = result["state"]
+                    actual.append({
+                        "event": result["event"],
+                        "row": state["row"],
+                        "col": state["col"],
+                        "spawn_marker": state["grid"][spawn_row][spawn_col],
+                        "keys": state["keys"],
+                    })
+                self.assertEqual(actual, case["expected"])
+
 
 if __name__ == "__main__":
     unittest.main()
