@@ -194,3 +194,36 @@ class ExactContourAreaTests(unittest.TestCase):
         ]}}}
         with self.assertRaisesRegex(ValueError, "unsupported contour edge type"):
             audit_closed_contour_areas({"fills": {"1": [edge]}}, topology)
+
+
+    def test_area_audit_rejects_unknown_topology_classification(self):
+        edge = {"record_index": 0, "type": "line", "start_twips": [0, 0],
+                "end_twips": [1, 0]}
+        topology = {"fills": {"1": {"components": [
+            {"classification": "closed-ish", "record_indices": [0]}
+        ]}}}
+        with self.assertRaisesRegex(ValueError, "unsupported topology classification"):
+            audit_closed_contour_areas({"fills": {"1": [edge]}}, topology)
+
+    def test_area_audit_rejects_record_reused_across_components(self):
+        edge = {"record_index": 0, "type": "line", "start_twips": [0, 0],
+                "end_twips": [1, 0]}
+        topology = {"fills": {"1": {"components": [
+            {"classification": "open", "record_indices": [0]},
+            {"classification": "branched", "record_indices": [0]},
+        ]}}}
+        with self.assertRaisesRegex(ValueError, "multiple topology components"):
+            audit_closed_contour_areas({"fills": {"1": [edge]}}, topology)
+
+    def test_area_audit_rejects_unaccounted_edge_record(self):
+        edges = [
+            {"record_index": 0, "type": "line", "start_twips": [0, 0],
+             "end_twips": [1, 0]},
+            {"record_index": 1, "type": "line", "start_twips": [1, 0],
+             "end_twips": [2, 0]},
+        ]
+        topology = {"fills": {"1": {"components": [
+            {"classification": "open", "record_indices": [0]}
+        ]}}}
+        with self.assertRaisesRegex(ValueError, "does not account for every edge"):
+            audit_closed_contour_areas({"fills": {"1": edges}}, topology)
