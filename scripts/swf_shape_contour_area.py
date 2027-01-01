@@ -38,7 +38,6 @@ def _segment_area2(edge: dict) -> Fraction:
     if kind != "quadratic":
         raise ValueError(f"unsupported contour edge type: {kind!r}")
     cx, cy = _point(edge.get("control_twips"), "control_twips")
-    # Power-basis coefficients for P(t) = c0 + c1*t + c2*t^2.
     x = [x0, 2 * (cx - x0), x0 - 2 * cx + x2]
     y = [y0, 2 * (cy - y0), y0 - 2 * cy + y2]
     dx = [x[1], 2 * x[2]]
@@ -77,7 +76,6 @@ def audit_closed_contour_areas(fill_edge_sets: dict, topology: dict) -> dict:
             record = edge.get("record_index", ordinal)
             if type(record) is not int or record < 0 or record in by_record:
                 raise ValueError(f"invalid or duplicate record identity in fill {fill_key}")
-            # Validate all geometry, including edges in open/ambiguous components.
             _point(edge.get("start_twips"), "start_twips")
             _point(edge.get("end_twips"), "end_twips")
             kind = edge.get("type", "line")
@@ -91,10 +89,13 @@ def audit_closed_contour_areas(fill_edge_sets: dict, topology: dict) -> dict:
         if not isinstance(topo_fill, dict) or not isinstance(topo_fill.get("components"), list):
             raise ValueError(f"fill {fill_key} topology must contain a components list")
         components = []
+        accounted_records = set()
         for component in topo_fill["components"]:
             if not isinstance(component, dict):
                 raise ValueError(f"invalid topology component in fill {fill_key}")
             classification = component.get("classification")
+            if classification not in {"closed", "open", "branched"}:
+                raise ValueError(f"unsupported topology classification: {classification!r}")
             records = component.get("record_indices")
             if not isinstance(records, list) or not records:
                 raise ValueError("component record_indices must be a non-empty list")
@@ -102,10 +103,13 @@ def audit_closed_contour_areas(fill_edge_sets: dict, topology: dict) -> dict:
                 raise ValueError("component record identities must be non-negative integers")
             if len(set(records)) != len(records):
                 raise ValueError("component record identities must be unique")
+            if accounted_records.intersection(records):
+                raise ValueError("edge record is referenced by multiple topology components")
             try:
                 selected = [by_record[record] for record in records]
             except KeyError as exc:
                 raise ValueError(f"topology references missing edge record {exc.args[0]}") from exc
+            accounted_records.update(records)
 
             if classification != "closed":
                 components.append({
@@ -126,6 +130,9 @@ def audit_closed_contour_areas(fill_edge_sets: dict, topology: dict) -> dict:
                 },
                 "orientation": "positive" if area > 0 else "negative" if area < 0 else "zero",
             })
+        if accounted_records != set(by_record):
+            missing = sorted(set(by_record) - accounted_records)
+            raise ValueError(f"topology does not account for every edge record; missing {missing}")
         result[fill_key] = {"components": components}
     return {
         "coordinate_unit": "TWIPS",
