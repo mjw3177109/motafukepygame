@@ -1,3 +1,4 @@
+import hashlib
 import json
 import unittest
 from pathlib import Path
@@ -86,7 +87,14 @@ class Floor00SessionTests(unittest.TestCase):
 
         repository_root = Path(__file__).resolve().parents[1]
         payload_path = repository_root / vectors["source"]["map_path"]
-        payload = json.loads(payload_path.read_text(encoding="utf-8"))
+        raw_map = payload_path.read_bytes()
+        git_blob = b"blob " + str(len(raw_map)).encode("ascii") + b"\\0" + raw_map
+        self.assertEqual(
+            hashlib.sha1(git_blob).hexdigest(),
+            vectors["source"]["map_blob_sha"],
+            "shared vectors must use the exact reviewed source map blob",
+        )
+        payload = json.loads(raw_map.decode("utf-8"))
         floor_id = vectors["source"]["floor"]
         spawn_row, spawn_col = vectors["source"]["spawn"]
         self.assertIn(floor_id, payload["floors"])
