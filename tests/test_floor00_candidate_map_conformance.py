@@ -30,6 +30,18 @@ class Floor00CandidateMapConformanceTests(unittest.TestCase):
         self.assertFalse(manifest["approval"]["visual_parity_verified"])
         self.assertFalse(manifest["approval"]["flash_runtime_verified"])
 
+        candidate_ids = [candidate["tile_id"] for candidate in manifest["candidates"]]
+        self.assertEqual(
+            len(candidate_ids),
+            len(set(candidate_ids)),
+            "candidate manifest must not contain duplicate tile IDs",
+        )
+        self.assertEqual(
+            set(candidate_ids),
+            set(actual_counts),
+            "candidate manifest must cover every and only tile ID present on Floor 00",
+        )
+
         for candidate in manifest["candidates"]:
             tile_id = candidate["tile_id"]
             self.assertEqual(
