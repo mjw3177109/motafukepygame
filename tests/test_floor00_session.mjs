@@ -73,7 +73,7 @@ test("shared cross-runtime session vectors resolve their pinned map source",asyn
 
   const mapUrl=new URL("../"+vectors.source.map_path,import.meta.url);
   const rawMap=await readFile(mapUrl);
-  const gitBlob=Buffer.concat([Buffer.from("blob "+rawMap.length+"\\0","utf8"),rawMap]);
+  const gitBlob=Buffer.concat([Buffer.from("blob "+rawMap.length+"\0","utf8"),rawMap]);
   assert.equal(createHash("sha1").update(gitBlob).digest("hex"),vectors.source.map_blob_sha,
     "shared vectors must use the exact reviewed source map blob");
   const sourcePayload=JSON.parse(rawMap.toString("utf8"));
