@@ -12,13 +12,17 @@ class Floor00CandidateMapConformanceTests(unittest.TestCase):
     def test_candidate_cell_counts_match_source_pinned_floor00(self):
         map_path = ROOT / "data/original_floors.json"
         raw_map = map_path.read_bytes()
-        git_blob = b"blob " + str(len(raw_map)).encode("ascii") + b"\0" + raw_map
+        git_blob = b"blob " + str(len(raw_map)).encode("ascii") + b"\\0" + raw_map
         self.assertEqual(hashlib.sha1(git_blob).hexdigest(), EXPECTED_MAP_BLOB_SHA)
 
         source = json.loads(raw_map.decode("utf-8"))
         grid = source["floors"]["00"]
         self.assertEqual(len(grid), 11)
         self.assertTrue(all(len(row) == 11 for row in grid))
+        self.assertTrue(
+            all(type(tile_id) is int for row in grid for tile_id in row),
+            "source map tile IDs must be JSON integers, not booleans or other values",
+        )
 
         actual_counts = {}
         for row in grid:
@@ -31,6 +35,19 @@ class Floor00CandidateMapConformanceTests(unittest.TestCase):
         self.assertFalse(manifest["approval"]["flash_runtime_verified"])
 
         candidate_ids = [candidate["tile_id"] for candidate in manifest["candidates"]]
+        for candidate in manifest["candidates"]:
+            self.assertIs(
+                type(candidate["tile_id"]),
+                int,
+                "candidate tile_id must be a JSON integer, not a boolean",
+            )
+            self.assertIs(
+                type(candidate["cell_count"]),
+                int,
+                "candidate cell_count must be a JSON integer, not a boolean",
+            )
+            self.assertGreaterEqual(candidate["cell_count"], 0)
+
         self.assertEqual(
             len(candidate_ids),
             len(set(candidate_ids)),
