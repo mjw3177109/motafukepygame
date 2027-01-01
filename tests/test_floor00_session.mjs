@@ -1,5 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
 import {readFile} from "node:fs/promises";
 import {Floor00Session} from "../web/floor00_session.mjs";
 
@@ -71,7 +72,11 @@ test("shared cross-runtime session vectors resolve their pinned map source",asyn
   assert.ok(vectors.cases.length>0,"shared fixture must contain cases");
 
   const mapUrl=new URL("../"+vectors.source.map_path,import.meta.url);
-  const sourcePayload=JSON.parse(await readFile(mapUrl,"utf8"));
+  const rawMap=await readFile(mapUrl);
+  const gitBlob=Buffer.concat([Buffer.from("blob "+rawMap.length+"\\0","utf8"),rawMap]);
+  assert.equal(createHash("sha1").update(gitBlob).digest("hex"),vectors.source.map_blob_sha,
+    "shared vectors must use the exact reviewed source map blob");
+  const sourcePayload=JSON.parse(rawMap.toString("utf8"));
   const floorId=vectors.source.floor;
   const [spawnRow,spawnCol]=vectors.source.spawn;
   assert.ok(Object.hasOwn(sourcePayload.floors,floorId));
