@@ -12,7 +12,7 @@ class Floor00CandidateMapConformanceTests(unittest.TestCase):
     def test_candidate_cell_counts_match_source_pinned_floor00(self):
         map_path = ROOT / "data/original_floors.json"
         raw_map = map_path.read_bytes()
-        git_blob = b"blob " + str(len(raw_map)).encode("ascii") + b"\\0" + raw_map
+        git_blob = b"blob " + str(len(raw_map)).encode("ascii") + b"\0" + raw_map
         self.assertEqual(hashlib.sha1(git_blob).hexdigest(), EXPECTED_MAP_BLOB_SHA)
 
         source = json.loads(raw_map.decode("utf-8"))
