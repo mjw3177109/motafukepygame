@@ -41,6 +41,16 @@ class ShapeContourTopologyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "duplicate record_index"):
             audit_fill_contours({"fills": {"1": [edge, dict(edge)]}})
 
+    def test_rejects_boolean_or_non_integer_declared_edge_count(self):
+        edge = {"record_index": 0, "start_twips": [0, 0], "end_twips": [1, 0]}
+        for invalid_count in (True, False, 1.0, -1):
+            with self.subTest(edge_count=invalid_count):
+                with self.assertRaisesRegex(ValueError, "non-negative integer"):
+                    audit_fill_contours({
+                        "edge_count": invalid_count,
+                        "fills": {"1": [edge]},
+                    })
+
     def test_rejects_non_integer_twips(self):
         with self.assertRaisesRegex(ValueError, "integer TWIPS"):
             audit_fill_contours({
