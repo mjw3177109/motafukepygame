@@ -109,8 +109,12 @@ def audit_fill_contours(fill_edge_sets: dict) -> dict:
         }
 
     declared = fill_edge_sets.get("edge_count")
-    if declared is not None and declared != total_edges:
-        raise ValueError("declared edge_count does not match fill edge data")
+    if declared is not None and (
+        type(declared) is not int or declared < 0 or declared != total_edges
+    ):
+        raise ValueError(
+            "declared edge_count must be a non-negative integer matching fill edge data"
+        )
     return {
         "fill_count": len(result),
         "edge_count": total_edges,
