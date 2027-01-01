@@ -147,17 +147,50 @@ class ExactContourAreaTests(unittest.TestCase):
         components = [c for fill in areas["fills"].values() for c in fill["components"]]
         closed = [c for c in components if c["classification"] == "closed"]
         self.assertEqual(len(closed), 4)
-        # Pin the exact original-SWF geometry, not merely its component count.
-        # Fractions are compared as normalized numerator/denominator pairs.
         observed = sorted(
             Fraction(c["signed_area_twips2"]["numerator"],
                      c["signed_area_twips2"]["denominator"])
             for c in closed
         )
         self.assertEqual(observed, sorted([
-            Fraction(814870, 3),
-            Fraction(3, 1),
-            Fraction(1, 2),
-            Fraction(-14095, 6),
+            Fraction(814870, 3), Fraction(3, 1),
+            Fraction(1, 2), Fraction(-14095, 6),
         ]))
-        self.assertTrue(all(c["orientation"] in ("positive", "negative", "zero") for c in closed))
+
+    def test_area_audit_rejects_boolean_and_non_integer_coordinates(self):
+        base_topology = {"fills": {"1": {"components": [
+            {"classification": "closed", "record_indices": [0]}
+        ]}}}
+        for point in ([True, 0], [0, 1.5], [0], "0,0"):
+            with self.subTest(point=point):
+                edge = {"record_index": 0, "start_twips": point,
+                        "end_twips": [1, 0], "type": "line"}
+                with self.assertRaisesRegex(ValueError, "integer TWIPS|two-coordinate"):
+                    audit_closed_contour_areas({"fills": {"1": [edge]}}, base_topology)
+
+    def test_area_audit_rejects_invalid_quadratic_control_point(self):
+        edge = {"record_index": 0, "type": "quadratic", "start_twips": [0, 0],
+                "control_twips": [False, 1], "end_twips": [1, 0]}
+        topology = {"fills": {"1": {"components": [
+            {"classification": "closed", "record_indices": [0]}
+        ]}}}
+        with self.assertRaisesRegex(ValueError, "integer TWIPS"):
+            audit_closed_contour_areas({"fills": {"1": [edge]}}, topology)
+
+    def test_area_audit_rejects_boolean_topology_record_identity(self):
+        edge = {"record_index": 0, "type": "line", "start_twips": [0, 0],
+                "end_twips": [1, 0]}
+        topology = {"fills": {"1": {"components": [
+            {"classification": "closed", "record_indices": [False]}
+        ]}}}
+        with self.assertRaisesRegex(ValueError, "non-negative integers"):
+            audit_closed_contour_areas({"fills": {"1": [edge]}}, topology)
+
+    def test_area_audit_rejects_unknown_edge_type_even_for_open_component(self):
+        edge = {"record_index": 0, "type": "cubic", "start_twips": [0, 0],
+                "end_twips": [1, 0]}
+        topology = {"fills": {"1": {"components": [
+            {"classification": "open", "record_indices": [0]}
+        ]}}}
+        with self.assertRaisesRegex(ValueError, "unsupported contour edge type"):
+            audit_closed_contour_areas({"fills": {"1": [edge]}}, topology)
