@@ -88,7 +88,7 @@ class Floor00SessionTests(unittest.TestCase):
         repository_root = Path(__file__).resolve().parents[1]
         payload_path = repository_root / vectors["source"]["map_path"]
         raw_map = payload_path.read_bytes()
-        git_blob = b"blob " + str(len(raw_map)).encode("ascii") + b"\\0" + raw_map
+        git_blob = b"blob " + str(len(raw_map)).encode("ascii") + b"\0" + raw_map
         self.assertEqual(
             hashlib.sha1(git_blob).hexdigest(),
             vectors["source"]["map_blob_sha"],
