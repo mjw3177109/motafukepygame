@@ -4,6 +4,7 @@
     "pr": 82,
     "base_commit": "5db95c6964129a22c25d9ff6e0ec3363f242d4b7",
     "map_path": "data/original_floors.json",
+    "map_blob_sha": "873afc06f9a5172229b2fd4b05bc352f2e5d2834",
     "floor": "00",
     "spawn": [
       9,
