@@ -9,11 +9,13 @@ on:
       - "scripts/swf_fill_edge_orientation.py"
       - "scripts/swf_shape_contours.py"
       - "scripts/swf_shape_contour_report.py"
+      - "scripts/swf_shape_contour_area.py"
       - "tests/test_swf_shape_contours.py"
       - ".github/workflows/swf-shape-contour-topology.yml"
   push:
     branches:
       - "feature/mota112-shape-contour-report-v1"
+      - "fix/mota112-contour-area-strict-inputs-v1"
     paths:
       - "game.swf"
       - "scripts/swf_native_shape_parser.py"
@@ -22,6 +24,7 @@ on:
       - "scripts/swf_fill_edge_orientation.py"
       - "scripts/swf_shape_contours.py"
       - "scripts/swf_shape_contour_report.py"
+      - "scripts/swf_shape_contour_area.py"
       - "tests/test_swf_shape_contours.py"
       - ".github/workflows/swf-shape-contour-topology.yml"
 jobs:
