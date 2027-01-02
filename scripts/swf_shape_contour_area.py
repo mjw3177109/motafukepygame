@@ -94,7 +94,9 @@ def audit_closed_contour_areas(fill_edge_sets: dict, topology: dict) -> dict:
             if not isinstance(component, dict):
                 raise ValueError(f"invalid topology component in fill {fill_key}")
             classification = component.get("classification")
-            if classification not in {"closed", "open", "branched"}:
+            if not isinstance(classification, str) or classification not in {
+                "closed", "open", "branched"
+            }:
                 raise ValueError(f"unsupported topology classification: {classification!r}")
             records = component.get("record_indices")
             if not isinstance(records, list) or not records:
