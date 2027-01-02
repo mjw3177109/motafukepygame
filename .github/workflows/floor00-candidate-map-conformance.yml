@@ -1,0 +1,26 @@
+name: Floor 00 candidate-map conformance
+on:
+  pull_request:
+    paths:
+      - "data/original_floors.json"
+      - "data/floor00_asset_candidates.json"
+      - "tests/test_floor00_candidate_map_conformance.py"
+      - ".github/workflows/floor00-candidate-map-conformance.yml"
+  push:
+    branches:
+      - "test/mota112-floor00-candidate-map-conformance-20270101"
+    paths:
+      - "data/original_floors.json"
+      - "data/floor00_asset_candidates.json"
+      - "tests/test_floor00_candidate_map_conformance.py"
+      - ".github/workflows/floor00-candidate-map-conformance.yml"
+jobs:
+  candidate-map-conformance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Verify candidate counts against source-pinned Floor 00
+        run: python -m unittest discover -s tests -p 'test_floor00_candidate_map_conformance.py' -v

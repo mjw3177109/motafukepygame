@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "scope": "Source-derived Floor 00 tile-to-Sprite candidates only. These are not approved runtime bindings and do not establish visual parity.",
+  "approval": {
+    "runtime_binding_approved": false,
+    "visual_parity_verified": false,
+    "flash_runtime_verified": false
+  },
+  "evidence": {
+    "workflow_run_id": 51264360310,
+    "artifact_id": 17634259422,
+    "artifact_sha256": "721e0524128a7b6fa33a54746f7f4f25e6d89968f7e05e553d06a67121df1076",
+    "source_commit": "c4f3cd519b385e34cbad476c9bbfea3c3fdfe7e6",
+    "swf_sha256": "04b317b7fd9d32c5b083c993e99a3eea527f392e5fc938d23928e953bb638db9",
+    "ffdec_sha256": "8ff00390b440e996ed61d2102c465b214a71a9a975012537096cd9369ac13d61",
+    "sprite_inventory_sha256": "b5b9f8b7f4f8dfc0ad08f273be58b3be9bae5b4e7af975bd2688ba2a4aefe0c6",
+    "floor00_map_sha256": "e15fc8579d8338c1c3ad66bb741825ad62e23e5c4503ab2cd831eb5a108794c9",
+    "display_rules_sha256": "9477edf377e0b6872f58fa4d67d1f13c10a48e9d2a03ccfb0b748819fe6ef3ec",
+    "actionscript_path": "resources/scripts/frame_4346/DoAction_2.as",
+    "actionscript_sha256": "0de19a0338cd966446acb4fd2acb82f82cf77992c8839356e17afc8f3085d034"
+  },
+  "display_layout": {
+    "grid_size": [11, 11],
+    "screen_x": "207 + column * 32",
+    "screen_y": "47 + row * 32",
+    "depth": "500 + (row + 1) * 11 + column + 1",
+    "cell_instance": "mt_m_<row>_<column>",
+    "display_rules_are_static_source_evidence_only": true
+  },
+  "candidates": [
+    {"tile_id": 0, "cell_count": 8, "status": "skip_zero_tile", "character_id": null, "sprite_directory": null, "artifact_png_count": 0},
+    {"tile_id": 1, "alias": "mt_01", "cell_count": 30, "character_id": 220, "sprite_directory": "resources/sprites/DefineSprite_220_mt_01", "artifact_png_count": 1, "status": "source_alias_and_character_id_correlated_candidate"},
+    {"tile_id": 2, "alias": "mt_02", "cell_count": 1, "character_id": 217, "sprite_directory": "resources/sprites/DefineSprite_217_mt_02", "artifact_png_count": 10, "status": "source_alias_and_character_id_correlated_candidate"},
+    {"tile_id": 13, "alias": "mt_13", "cell_count": 1, "character_id": 177, "sprite_directory": "resources/sprites/DefineSprite_177_mt_13", "artifact_png_count": 1, "status": "source_alias_and_character_id_correlated_candidate"},
+    {"tile_id": 19, "alias": "mt_19", "cell_count": 24, "character_id": 155, "sprite_directory": "resources/sprites/DefineSprite_155_mt_19", "artifact_png_count": 37, "status": "source_alias_and_character_id_correlated_candidate"},
+    {"tile_id": 20, "alias": "mt_20", "cell_count": 54, "character_id": 151, "sprite_directory": "resources/sprites/DefineSprite_151_mt_20", "artifact_png_count": 38, "status": "source_alias_and_character_id_correlated_candidate"},
+    {"tile_id": 24, "alias": "mt_24", "cell_count": 1, "character_id": 464, "sprite_directory": "resources/sprites/DefineSprite_464_mt_24", "artifact_png_count": 38, "display_instance": "mt_sister", "status": "source_alias_and_character_id_correlated_candidate"},
+    {"tile_id": 98, "cell_count": 1, "character_id": null, "sprite_directory": null, "artifact_png_count": 0, "status": "directional_hero_marker_control_only"},
+    {"tile_id": 99, "alias": "mt_99", "cell_count": 1, "character_id": 491, "sprite_directory": "resources/sprites/DefineSprite_491_mt_99", "artifact_png_count": 74, "display_instance": "mt_man", "status": "source_alias_and_character_id_correlated_candidate"}
+  ],
+  "candidate_policy": {
+    "runtime_binding_approved": false,
+    "visual_parity_verified": false,
+    "do_not_infer_tile_id_equals_character_id": true,
+    "tile_24_dialogue_lifecycle_unverified": true,
+    "hero_491_flash_pixel_parity_unverified": true
+  }
+}
