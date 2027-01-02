@@ -1,16 +1,22 @@
 name: Floor 00 Tile 24 ActionScript evidence
+permissions:
+  actions: read
+  contents: read
 on:
   pull_request:
     paths:
       - "tests/fixtures/floor00_tile24_action_evidence.json"
       - "tests/test_floor00_tile24_action_evidence.py"
+      - "tests/test_tile24_artifact_source.py"
       - ".github/workflows/floor00-tile24-action-evidence.yml"
   push:
     branches:
       - "test/mota112-floor00-tile24-action-evidence-20270102"
+      - "test/mota112-tile24-verify-ffdec-artifact-bytes-20270102"
     paths:
       - "tests/fixtures/floor00_tile24_action_evidence.json"
       - "tests/test_floor00_tile24_action_evidence.py"
+      - "tests/test_tile24_artifact_source.py"
       - ".github/workflows/floor00-tile24-action-evidence.yml"
 jobs:
   tile24-action-evidence:
@@ -20,5 +26,39 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Verify source-pinned Tile 24 ActionScript evidence
-        run: python -m unittest discover -s tests -p 'test_floor00_tile24_action_evidence.py' -v
+      - name: Download latest successful original FFDec export artifact
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          api="https://api.github.com/repos/mjw3177109/motafukepygame"
+          export_branch="automation/mota112-ffdec-source-export-20261220"
+          artifact_name="mota112-original-swf-ffdec-export"
+          headers=(-H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json")
+          runs_json="$(curl --fail --silent --show-error --location "${headers[@]}" "$api/actions/runs?branch=$export_branch&status=success&per_page=50")"
+          artifact_id=""
+          while IFS= read -r run_id; do
+            [[ -n "$run_id" ]] || continue
+            artifacts_json="$(curl --fail --silent --show-error --location "${headers[@]}" "$api/actions/runs/$run_id/artifacts")"
+            candidate="$(jq -r --arg name "$artifact_name" '.artifacts[] | select(.name == $name and .expired == false) | .id' <<<"$artifacts_json" | head -n 1)"
+            if [[ -n "$candidate" ]]; then
+              artifact_id="$candidate"
+              echo "Selected artifact $artifact_id from successful FFDec export run $run_id"
+              break
+            fi
+          done < <(jq -r '.workflow_runs[].id' <<<"$runs_json")
+          if [[ -z "$artifact_id" ]]; then
+            echo "No unexpired artifact named $artifact_name found in the latest 50 successful runs of $export_branch" >&2
+            exit 1
+          fi
+          artifact_zip="$RUNNER_TEMP/mota112-original-swf-ffdec-export.zip"
+          export_dir="$RUNNER_TEMP/mota112-original-swf-ffdec-export"
+          curl --fail --silent --show-error --location "${headers[@]}" "$api/actions/artifacts/$artifact_id/zip" --output "$artifact_zip"
+          mkdir -p "$export_dir"
+          unzip -q "$artifact_zip" -d "$export_dir"
+          test -s "$export_dir/resources/scripts/frame_4346/DoAction_2.as"
+          echo "MOTA_FFDEC_EXPORT_DIR=$export_dir" >> "$GITHUB_ENV"
+      - name: Verify pinned evidence and original artifact bytes
+        run: |
+          python -m unittest discover -s tests -p 'test_floor00_tile24_action_evidence.py' -v
+          python -m unittest discover -s tests -p 'test_tile24_artifact_source.py' -v
