@@ -4,13 +4,16 @@ on:
     paths:
       - "tests/fixtures/floor00_tile24_action_evidence.json"
       - "tests/test_floor00_tile24_action_evidence.py"
+      - "tests/test_tile24_artifact_source.py"
       - ".github/workflows/floor00-tile24-action-evidence.yml"
   push:
     branches:
       - "test/mota112-floor00-tile24-action-evidence-20270102"
+      - "test/mota112-tile24-verify-ffdec-artifact-bytes-20270102"
     paths:
       - "tests/fixtures/floor00_tile24_action_evidence.json"
       - "tests/test_floor00_tile24_action_evidence.py"
+      - "tests/test_tile24_artifact_source.py"
       - ".github/workflows/floor00-tile24-action-evidence.yml"
 jobs:
   tile24-action-evidence:
@@ -20,5 +23,23 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Verify source-pinned Tile 24 ActionScript evidence
-        run: python -m unittest discover -s tests -p 'test_floor00_tile24_action_evidence.py' -v
+      - name: Download pinned original FFDec export artifact
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          artifact_zip="$RUNNER_TEMP/mota112-original-swf-ffdec-export.zip"
+          export_dir="$RUNNER_TEMP/mota112-original-swf-ffdec-export"
+          curl --fail --silent --show-error --location \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/mjw3177109/motafukepygame/actions/artifacts/17634259422/zip" \
+            --output "$artifact_zip"
+          mkdir -p "$export_dir"
+          unzip -q "$artifact_zip" -d "$export_dir"
+          test -s "$export_dir/resources/scripts/frame_4346/DoAction_2.as"
+          echo "MOTA_FFDEC_EXPORT_DIR=$export_dir" >> "$GITHUB_ENV"
+      - name: Verify pinned evidence and original artifact bytes
+        run: |
+          python -m unittest discover -s tests -p 'test_floor00_tile24_action_evidence.py' -v
+          python -m unittest discover -s tests -p 'test_tile24_artifact_source.py' -v
