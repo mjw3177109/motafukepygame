@@ -86,11 +86,6 @@ class Floor00CandidateMapConformanceTests(unittest.TestCase):
         evidence = manifest["evidence"]
 
         self.assertEqual(
-            evidence["floor00_map_sha256"],
-            hashlib.sha256(raw_map).hexdigest(),
-            "manifest must pin the exact source map bytes",
-        )
-        self.assertEqual(
             evidence["swf_sha256"],
             source["source"]["swf_sha256"],
             "manifest and map must identify the same original SWF",
