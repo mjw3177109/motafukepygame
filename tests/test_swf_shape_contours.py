@@ -238,3 +238,28 @@ class ExactContourAreaTests(unittest.TestCase):
         ]}}}
         with self.assertRaisesRegex(ValueError, "does not account for every edge"):
             audit_closed_contour_areas({"fills": {"1": edges}}, topology)
+
+
+    def test_area_audit_rejects_disconnected_cycles_claimed_as_one_component(self):
+        edges = [
+            {"record_index": 0, "type": "line", "start_twips": [0, 0], "end_twips": [1, 0]},
+            {"record_index": 1, "type": "line", "start_twips": [1, 0], "end_twips": [0, 0]},
+            {"record_index": 2, "type": "line", "start_twips": [10, 0], "end_twips": [11, 0]},
+            {"record_index": 3, "type": "line", "start_twips": [11, 0], "end_twips": [10, 0]},
+        ]
+        topology = {"fills": {"1": {"components": [
+            {"classification": "closed", "record_indices": [0, 1, 2, 3]}
+        ]}}}
+        with self.assertRaisesRegex(ValueError, "disconnected cycles"):
+            audit_closed_contour_areas({"fills": {"1": edges}}, topology)
+
+    def test_area_audit_rejects_open_chain_claimed_as_closed(self):
+        edges = [
+            {"record_index": 0, "type": "line", "start_twips": [0, 0], "end_twips": [1, 0]},
+            {"record_index": 1, "type": "line", "start_twips": [1, 0], "end_twips": [2, 0]},
+        ]
+        topology = {"fills": {"1": {"components": [
+            {"classification": "closed", "record_indices": [0, 1]}
+        ]}}}
+        with self.assertRaisesRegex(ValueError, "not a simple directed cycle"):
+            audit_closed_contour_areas({"fills": {"1": edges}}, topology)
