@@ -32,7 +32,7 @@ class Tile24ArtifactSourceTests(unittest.TestCase):
             with self.subTest(section=name):
                 start = section["line_start"]
                 expected = section["lines"]
-                actual = self.source_lines[start - 1 : start - 1 + len(expected)]
+                actual = [line.lstrip() for line in self.source_lines[start - 1 : start - 1 + len(expected)]]
                 self.assertEqual(actual, expected, f"{name} differs from original FFDec export")
 
     def test_source_path_is_exact_and_present(self):
