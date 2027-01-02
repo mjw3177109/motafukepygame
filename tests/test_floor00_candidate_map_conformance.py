@@ -23,7 +23,7 @@ class Floor00CandidateMapConformanceTests(unittest.TestCase):
     def test_candidate_cell_counts_match_source_pinned_floor00(self):
         map_path = ROOT / "data/original_floors.json"
         raw_map = map_path.read_bytes()
-        git_blob = b"blob " + str(len(raw_map)).encode("ascii") + b"\0" + raw_map
+        git_blob = b"blob " + str(len(raw_map)).encode("ascii") + b"\\0" + raw_map
         self.assertEqual(hashlib.sha1(git_blob).hexdigest(), EXPECTED_MAP_BLOB_SHA)
 
         source = json.loads(raw_map.decode("utf-8"))
@@ -77,6 +77,29 @@ class Floor00CandidateMapConformanceTests(unittest.TestCase):
                 actual_counts.get(tile_id, 0),
                 f"tile {tile_id} candidate count must match the original Floor 00 map",
             )
+
+    def test_manifest_provenance_matches_source_pinned_map(self):
+        map_path = ROOT / "data/original_floors.json"
+        raw_map = map_path.read_bytes()
+        source = json.loads(raw_map.decode("utf-8"))
+        manifest = json.loads((ROOT / "data/floor00_asset_candidates.json").read_text(encoding="utf-8"))
+        evidence = manifest["evidence"]
+
+        self.assertEqual(
+            evidence["floor00_map_sha256"],
+            hashlib.sha256(raw_map).hexdigest(),
+            "manifest must pin the exact source map bytes",
+        )
+        self.assertEqual(
+            evidence["swf_sha256"],
+            source["source"]["swf_sha256"],
+            "manifest and map must identify the same original SWF",
+        )
+        self.assertEqual(
+            evidence["actionscript_sha256"],
+            source["source"]["renderer_actionscript_sha256"],
+            "manifest candidate evidence must match the map's renderer ActionScript",
+        )
 
 
 if __name__ == "__main__":
