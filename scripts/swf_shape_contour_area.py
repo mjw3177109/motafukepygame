@@ -121,6 +121,34 @@ def audit_closed_contour_areas(fill_edge_sets: dict, topology: dict) -> dict:
                     "reason": "component is not a proven directed closed cycle",
                 })
                 continue
+            # A topology label is evidence supplied by another module, not a
+            # substitute for checking the geometry consumed by this area audit.
+            # Require one connected directed cycle before assigning an area.
+            outgoing = {}
+            incoming = {}
+            incident = {}
+            for edge in selected:
+                start = tuple(edge["start_twips"])
+                end = tuple(edge["end_twips"])
+                outgoing.setdefault(start, []).append(end)
+                incoming.setdefault(end, []).append(start)
+                incident.setdefault(start, set()).add(end)
+                incident.setdefault(end, set()).add(start)
+            vertices = set(incident)
+            if any(len(outgoing.get(point, ())) != 1 or
+                   len(incoming.get(point, ())) != 1 for point in vertices):
+                raise ValueError("closed topology component is not a simple directed cycle")
+            reached = set()
+            pending = [next(iter(vertices))]
+            while pending:
+                point = pending.pop()
+                if point in reached:
+                    continue
+                reached.add(point)
+                pending.extend(incident[point] - reached)
+            if reached != vertices:
+                raise ValueError("closed topology component contains disconnected cycles")
+
             area2 = sum((_segment_area2(edge) for edge in selected), Fraction(0))
             area = area2 / 2
             components.append({
