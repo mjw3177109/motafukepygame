@@ -31,7 +31,7 @@ class Tile24ArtifactSourceTests(unittest.TestCase):
         for name, section in self.evidence["sections"].items():
             with self.subTest(section=name):
                 start = section["line_start"]
-                expected = section["lines"]
+                expected = [line.lstrip() for line in section["lines"]]
                 actual = [line.lstrip() for line in self.source_lines[start - 1 : start - 1 + len(expected)]]
                 self.assertEqual(actual, expected, f"{name} differs from original FFDec export")
 
