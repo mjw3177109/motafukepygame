@@ -1,4 +1,7 @@
 name: Floor 00 Tile 24 ActionScript evidence
+permissions:
+  actions: read
+  contents: read
 on:
   pull_request:
     paths:
