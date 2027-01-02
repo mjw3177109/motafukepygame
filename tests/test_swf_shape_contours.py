@@ -205,6 +205,17 @@ class ExactContourAreaTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unsupported topology classification"):
             audit_closed_contour_areas({"fills": {"1": [edge]}}, topology)
 
+    def test_area_audit_rejects_non_string_topology_classification(self):
+        edge = {"record_index": 0, "type": "line", "start_twips": [0, 0],
+                "end_twips": [1, 0]}
+        for classification in (None, [], {}, 1):
+            with self.subTest(classification=classification):
+                topology = {"fills": {"1": {"components": [
+                    {"classification": classification, "record_indices": [0]}
+                ]}}}
+                with self.assertRaisesRegex(ValueError, "unsupported topology classification"):
+                    audit_closed_contour_areas({"fills": {"1": [edge]}}, topology)
+
     def test_area_audit_rejects_record_reused_across_components(self):
         edge = {"record_index": 0, "type": "line", "start_twips": [0, 0],
                 "end_twips": [1, 0]}
